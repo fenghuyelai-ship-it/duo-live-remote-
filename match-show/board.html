@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>解答一致させまSHOW 色の板（Canvaの下に敷く）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+#scaler{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.board{position:absolute;border-radius:22px;background:#1A4FD6;transition:background-color .35s ease-out}
+.board .flash{position:absolute;inset:0;border-radius:22px;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.35),rgba(255,255,255,0) 70%)}
+.board.pop .flash{animation:pop .7s ease-out}
+@keyframes pop{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+#remoteNote{position:fixed;left:24px;top:24px;max-width:1200px;background:rgba(17,20,24,.92);color:#fff;font:700 40px/1.35 sans-serif;padding:20px 28px;border-radius:16px;border:4px solid #e3142d;z-index:99;display:none}
+#remoteNote.on{display:block}
+</style>
+</head>
+<body>
+<!--
+  このページはOBSで「Canvaの取り込み（ウィンドウキャプチャ）」より“下”に置きます。
+  Canvaのホワイトボードの青い背景を、OBSの「カラーキー」フィルターで透明にすると、
+  その下に、このページの色の板（記入中＝青／一致＝赤／不一致＝黒）が見えます。
+  位置は配信画面（match_show.html）の解答パネルのくりぬきと同じです。
+-->
+<div id="scaler">
+  <div class="board" id="bL"><div class="flash"></div></div>
+  <div class="board" id="bR"><div class="flash"></div></div>
+</div>
+<div id="remoteNote"></div>
+<script src="../vdo_common.js"></script>
+<script>
+"use strict";
+const HOLES={L:{x:185,y:684,w:710,h:364},R:{x:1025,y:684,w:710,h:364}};
+const PAD=6; // くりぬきより少し大きく（ふちのすき間が出ないように）
+const $=id=>document.getElementById(id);
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('scaler').style.transform=`scale(${s})`;}
+addEventListener('resize',fit);fit();
+for(const k of ['L','R']){const h=HOLES[k];Object.assign($('b'+k).style,{left:h.x-PAD+'px',top:h.y-PAD+'px',width:h.w+PAD*2+'px',height:h.h+PAD*2+'px'});}
+const DEF_COLORS={base:'#1A4FD6',match:'#E3142D',miss:'#111418'};
+let last='';
+function colorOf(st){const c=Object.assign({},DEF_COLORS,st.colors||{});const r=st.results&&st.results[st.qIndex];
+  if((st.phase==='judged'||st.phase==='final')&&r==='o')return c.match;
+  if((st.phase==='judged'||st.phase==='final')&&r==='x')return c.miss;
+  return c.base;}
+function render(st){const col=colorOf(st);
+  for(const k of ['L','R']){const b=$('b'+k);b.style.backgroundColor=col;if(last&&col!==last){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}}
+  last=col;}
+function handle(m){if(!m||m.app!=='duomatch'||!m.state)return;render(m.state);}
+/* 遠隔操作（VDO.Ninja の部屋）から受け取る。部屋の名前と合言葉はURLの「#」より後ろ */
+(function(){if(new URLSearchParams(location.search).has('monitor'))return;const note=$('remoteNote');
+  addEventListener('hashchange',()=>location.reload());
+  const {room,pw}=DuoVdo.readHash();
+  if(!room||!pw){note.textContent='URLに部屋の名前と合言葉が入っていません。操作ページの［色の板のURLをコピー］で作ったURLを貼ってください。';note.classList.add('on');return;}
+  note.textContent='色の板：操作ページを待っています…（合図が届くと消えます）';note.classList.add('on');
+  const hideT=setTimeout(()=>note.classList.remove('on'),60000);let got=false;
+  const conn=DuoVdo.connect(room,pw,'duomatch_board',d=>{
+    if(d.kind==='m'&&d.m){if(!got){got=true;clearTimeout(hideT);note.classList.remove('on');}handle(d.m);if(d.ping)conn.send({kind:'pong',role:'board',ping:d.ping});}
+    else if(d.kind==='reload'){conn.send({kind:'bye'});setTimeout(()=>location.reload(),300);}
+  });})();
+window.addEventListener('message',e=>{let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}handle(d);});
+render({phase:'idle',results:[],qIndex:-1});
+</script>
+</body>
+</html>
