@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>DUO Live!! 遠隔操作（合図テスト）表示</title>
+<style>
+html,body{margin:0;background:transparent;font-family:"Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden}
+#card{position:fixed;left:50%;top:50%;width:720px;transform:translate(-50%,-50%);background:#fff;border-radius:24px;box-shadow:0 16px 40px rgba(0,0,0,.3);border:4px solid #088a4c;padding:32px 40px;text-align:center}
+#lbl{font-size:28px;font-weight:800;color:#088a4c}
+#num{font-size:220px;font-weight:900;line-height:1.05;color:#111}
+#num.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(1.35);color:#e3142d}100%{transform:scale(1);color:#111}}
+#msg{min-height:56px;font-size:40px;font-weight:900;color:#e3142d}
+#st{margin-top:12px;font-size:22px;color:#555}#st b{color:#088a4c}#st b.ng{color:#e3142d}
+</style></head><body>
+<div id="card">
+  <div id="lbl">合図テスト</div>
+  <div id="num">0</div>
+  <div id="msg"></div>
+  <div id="st">状態：<b id="link" class="ng">つないでいます…</b>　受信：<span id="cnt">0</span>回</div>
+</div>
+<script src="vdo_common.js"></script>
+<script>
+{
+  // 部屋の名前と合言葉は、OBSのブラウザソースのURLの「#」より後ろ（#r=…&p=…）で受け取る。画面には出さない。
+  const $=id=>document.getElementById(id);
+  addEventListener('hashchange',()=>location.reload());
+  const {room,pw}=DuoVdo.readHash();
+  const setLink=(ok,t)=>{const b=$('link');b.textContent=t;b.className=ok?'':'ng';};
+  if(!room||!pw){setLink(false,'URLに部屋の名前と合言葉が入っていません');}
+  else{
+    let cnt=0,lastSeq=-1,lastAt=0;
+    const conn=DuoVdo.connect(room,pw,'display',m=>{
+      if(m.kind!=='state')return;
+      cnt++;$('cnt').textContent=cnt;lastAt=Date.now();setLink(true,'つながっています');
+      if(m.seq!==lastSeq){
+        lastSeq=m.seq;
+        const n=$('num'),v=String(Number(m.n)||0);
+        if(n.textContent!==v){n.textContent=v;n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop');}
+        $('msg').textContent=String(m.text||'');
+      }
+      if(m.ping)conn.send({kind:'pong',ping:m.ping});
+    });
+    setInterval(()=>{if(lastAt&&Date.now()-lastAt>8000)setLink(false,'合図が届いていません');},2000);
+  }
+}
+</script>
+</body></html>
