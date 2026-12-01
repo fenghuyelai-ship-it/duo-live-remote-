@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VDO.Ninja 合図テスト：操作</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:#f4f6f5;color:#111}
+header{background:#088a4c;color:#fff;padding:14px 20px;font-weight:800;font-size:20px;border-bottom:4px solid #e3142d}
+main{max-width:720px;margin:0 auto;padding:16px}
+.box{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h2{margin:0 0 8px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input{font-size:18px;padding:10px;border:2px solid #ccc;border-radius:10px;flex:1;min-width:200px}
+button{font-size:20px;font-weight:800;min-height:56px;padding:0 20px;border-radius:12px;border:2px solid #088a4c;background:#fff;color:#088a4c}
+button.pri{background:#088a4c;color:#fff}
+button.red{border-color:#e3142d;color:#e3142d}
+button:active{transform:scale(.97)}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big button{min-height:88px;font-size:28px}
+#now{font-size:64px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.st{font-size:16px;line-height:1.8}
+.st b.ok{color:#088a4c}.st b.ng{color:#e3142d}
+.muted{color:#666;font-size:14px}
+#log{font-size:13px;color:#444;max-height:140px;overflow:auto;background:#f7f7f7;border-radius:8px;padding:8px;white-space:pre-wrap}
+#vdo{position:fixed;right:0;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none}
+</style></head><body>
+<header>VDO.Ninja 合図テスト（操作）</header>
+<main>
+  <div class="box">
+    <h2>① 部屋に入る</h2>
+    <div class="row"><input id="room" autocomplete="off" spellcheck="false"><button class="pri" id="btnJoin">入る</button></div>
+    <div class="muted" style="margin-top:6px">OBSの表示ページの下に出ている部屋の名前を入れて［入る］。一度入ると、このアドレスをホーム画面に追加すれば次から自動で入ります。</div>
+  </div>
+  <div class="box st">
+    <div>VDO.Ninja：<b id="sVdo" class="ng">まだ入っていません</b></div>
+    <div>表示ページ：<b id="sPeer" class="ng">見つかっていません</b></div>
+    <div>届くまでの時間（往復）：<b id="sRtt">―</b></div>
+  </div>
+  <div class="box">
+    <h2>② 合図を送る</h2>
+    <div id="now">0</div>
+    <div class="big">
+      <button class="pri" data-add="1">＋1</button>
+      <button class="pri" data-add="8">＋8</button>
+      <button id="btnBJ">「BLACK JACK!!」</button>
+      <button class="red" id="btnReset">0に戻す</button>
+    </div>
+    <div class="muted" style="margin-top:8px">押すと、表示ページの数字と文字が変わります。3秒ごとにも今の状態を送り直します。</div>
+  </div>
+  <div class="box"><h2>記録</h2><div id="log"></div></div>
+</main>
+<script>
+{
+  const DEF='';
+  const $=id=>document.getElementById(id);
+  let room=(location.hash||'').slice(1);if(!room){try{room=localStorage.getItem('duobjTestRoom')||'';}catch(e){}}
+  $('room').value=room;
+  let ifr=null,n=0,text='',seq=0,peers=new Set(),lastPong=0;
+  const log=t=>{const l=$('log');l.textContent=(new Date().toLocaleTimeString()+' '+t+'\n'+l.textContent).slice(0,3000);};
+  function set(id,ok,t){const b=$(id);b.textContent=t;b.className=ok?'ok':'ng';}
+  function join(){
+    room=$('room').value.trim().replace(/[^A-Za-z0-9_-]/g,'');$('room').value=room;if(!room){set('sVdo',false,'部屋の名前を入れてください');return;}history.replaceState(null,'','#'+room);
+    try{localStorage.setItem('duobjTestRoom',room);}catch(e){}
+    if(ifr)ifr.remove();peers.clear();
+    ifr=document.createElement('iframe');ifr.id='vdo';ifr.allow='autoplay;fullscreen';
+    ifr.src='https://vdo.ninja/?room='+encodeURIComponent(room)+'&cleanish&dataonly&label=control';
+    ifr.onload=()=>{set('sVdo',true,'読み込みました（部屋：'+room+'）');log('VDO.Ninja を読み込みました');};
+    document.body.appendChild(ifr);
+    set('sVdo',false,'つないでいます…');set('sPeer',false,'さがしています…');
+  }
+  function send(ping){
+    if(!ifr)return;
+    const m={kind:'state',n,text,seq};if(ping)m.ping=Date.now();
+    try{ifr.contentWindow.postMessage({sendData:{duobjTest:m},type:'pcs'},'*');}catch(e){log('送れませんでした：'+e.message);}
+  }
+  addEventListener('message',e=>{
+    if(!ifr||e.source!==ifr.contentWindow)return;
+    const d=e.data||{};
+    if('dataReceived' in d&&d.dataReceived&&d.dataReceived.duobjTest){
+      const m=d.dataReceived.duobjTest;
+      if(m.kind==='pong'&&m.ping){const rtt=Date.now()-m.ping;$('sRtt').textContent=rtt+' ミリ秒';lastPong=Date.now();set('sPeer',true,'つながっています');}
+    }
+    if('action' in d){
+      log('できごと：'+d.action+(d.value===false?'（抜けた）':''));
+      if(d.action==='push-connection'&&d.value===false){}
+    }
+  });
+  $('btnJoin').onclick=join;
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{n+=+b.dataset.add;text='';seq++;$('now').textContent=n;send(true);log('＋'+b.dataset.add+' を送りました（合計 '+n+'）');});
+  $('btnBJ').onclick=()=>{text='BLACK JACK!!';seq++;send(true);log('「BLACK JACK!!」を送りました');};
+  $('btnReset').onclick=()=>{n=0;text='';seq++;$('now').textContent=n;send(true);log('0に戻しました');};
+  setInterval(()=>{send(true);if(lastPong&&Date.now()-lastPong>8000)set('sPeer',false,'返事がありません');},3000);
+  if(room)join();else set('sVdo',false,'部屋の名前を入れてください');
+}
+</script>
+</body></html>
