@@ -5,7 +5,7 @@ DUO Live!! の配信で使うゲームを、iPad などから操作するため�
 ## ゲームごとのフォルダ
 | フォルダ | ゲーム | 状態 |
 |---|---|---|
-| `blackjack/` | DUO MISSION「BLACK JACK」 | 準備中 |
+| `blackjack/` | DUO MISSION「BLACK JACK」 | 準備中（効果音の聞き比べ `blackjack/se-test/` あり） |
 | `match-show/` | DUO MISSION「解答一致させまSHOW」 | 遠隔操作版あり（実地テスト前） |
 | `shosuha-nerae/` | DUO MISSION「少数派を狙え！」 | 準備中 |
 | `shosuha-hunter/` | 少数派ハンター | 準備中 |

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>配信画面【1枚版・確認用】</title>
+<!--
+  DUO MISSION「BLACK JACK」配信画面【1枚版・確認用】（1920×1080）
+  操作画面のモニターと、予備方式（ウィンドウキャプチャ）で使う1枚版です。OBSでは【背面】と【前面】を使ってください。
+  中身（見た目と動き）は bj_screen.css / bj_screen.js にまとまっています。このフォルダから動かさないでください。
+-->
+<link rel="stylesheet" href="bj_screen.css">
+</head>
+<body class="nolink" data-layer="all">
+<div id="stage">
+  <div id="bg"></div>
+  <div id="header">
+    <div class="hchip red">DUO MISSION</div>
+    <div class="htitle">BLACK <b>JACK</b></div>
+    <div class="hsuits"><span class="g">♠</span><span class="r">♥</span><span class="r">♦</span><span class="g">♣</span></div>
+    <div class="hrule"><em>21</em>でブラックジャック ／ <strong>22以上</strong>でバースト</div>
+  </div>
+  <div id="board"></div>
+  <div id="wipe"><div class="lbl" id="wipeLabel">GUEST DUO</div></div>
+  <div id="gplate"><div class="gl" id="gplbl">GUEST DUO</div><div class="gn" id="gname"></div><div class="gs"><span class="g">♠</span><span class="r">♥</span><span class="r">♦</span><span class="g">♣</span></div></div>
+  <div id="total"><div id="tlbl">GUEST DUO</div><div class="tl">合計</div><div class="tn" id="tnum">0</div><div class="ts"><div class="of">/21</div><div class="left" id="tleft">あと21</div></div><div class="badge" id="tbadge"></div></div>
+  <div id="felt"><div class="who" id="who"></div><div class="tick"><span id="tickText"></span></div>
+    <div class="jbadge" id="jbadge"></div><div id="house" class="unset"><div class="hl">HOUSE<br>基礎点</div><div class="hv" id="houseVal">？</div></div></div>
+  <div id="waiting">操作画面からの合図を待っています</div>
+  <div id="dim"></div>
+  <canvas id="confetti" width="1920" height="1080"></canvas>
+  <div id="fx"></div>
+</div>
+<script>
+/* 問題ファイル（mondai.js）の読み込み口。操作画面とつながるまでの仮表示に使う */
+window.BJ_MONDAI_TEXT='';
+function BJ_MONDAI(t){window.BJ_MONDAI_TEXT=t;}
+</script>
+<script src="mondai.js"></script>
+<script src="bj_sound.js"></script>
+<script src="bj_screen.js"></script>
+</body>
+</html>

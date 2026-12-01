@@ -1,0 +1,275 @@
+:root{
+  --red:#e3142d; --green:#088a4c; --gold:#e0a21a; --gold2:#f7cf4a;
+  --ink:#16202c; --mute:#7c8794; --line:#dfe3e8; --paper:#ffffff;
+  --font-jp:"Noto Sans JP","Yu Gothic UI","YuGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+  --font-num:"Bahnschrift","Arial Black","Segoe UI Black","Helvetica Neue",Arial,sans-serif;
+  --font-title:Georgia,"Times New Roman","Yu Mincho",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:transparent}
+body{font-family:var(--font-jp);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+
+/* ---------- 背景（白いテーブル） ---------- */
+#bg{position:absolute;inset:0;background:
+  radial-gradient(ellipse at 50% 40%,rgba(255,255,255,0) 55%,rgba(150,160,175,.18) 100%),
+  repeating-linear-gradient(45deg,rgba(130,140,155,.045) 0 2px,transparent 2px 34px),
+  repeating-linear-gradient(-45deg,rgba(130,140,155,.045) 0 2px,transparent 2px 34px),
+  #f7f8fa}
+#bg:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(150,158,170,.22) 1.4px,transparent 1.6px);background-size:22px 22px;opacity:.55}
+
+/* ---------- 見出しの帯 ---------- */
+#header{position:absolute;left:48px;top:16px;width:1360px;height:40px;display:flex;align-items:center;gap:16px}
+.hchip{height:32px;padding:0 16px;border-radius:8px;display:flex;align-items:center;font-weight:900;font-size:22px;color:#fff;letter-spacing:.06em}
+.hchip.red{background:var(--red)}
+.htitle{font-family:var(--font-title);font-weight:700;font-size:32px;letter-spacing:.08em;color:var(--ink)}
+.htitle b{color:var(--green)}
+.hsuits{font-size:24px;letter-spacing:6px}
+.hsuits .r{color:var(--red)} .hsuits .g{color:var(--green)}
+.hrule{margin-left:auto;font-size:22px;font-weight:800;color:var(--mute)}
+.hrule em{font-style:normal;color:var(--green)} .hrule strong{color:var(--red)}
+
+/* ---------- パネル（トランプ） ---------- */
+.card{position:absolute;width:432px;height:288px;perspective:1600px}
+.card .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.25,.5,1)}
+.card.done .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+  background:var(--paper);box-shadow:0 4px 12px rgba(20,30,45,.12);border:0}
+.face:before{content:"";position:absolute;inset:10px;border-radius:16px;border:2px solid var(--sc);opacity:.35}
+.face.back{transform:rotateY(180deg)}
+.corner{position:absolute;font-family:var(--font-num);font-weight:900;line-height:.95;text-align:center;color:var(--sc);font-size:28px}
+.corner small{display:block;font-size:22px}
+.corner.tl{left:16px;top:16px} .corner.br{right:16px;bottom:16px;transform:rotate(180deg)}
+.qtext{position:absolute;left:48px;right:48px;top:28px;bottom:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:900;line-height:1.16;color:var(--ink);text-align:center;white-space:nowrap}
+.qtext div{transform-origin:center}
+/* キラッ（車の塗装に映り込むハイライト） */
+.shine{position:absolute;inset:0;border-radius:22px;overflow:hidden;pointer-events:none;backface-visibility:hidden}
+.shine:after{content:"";position:absolute;top:-40%;bottom:-40%;width:90px;left:-160px;transform:rotate(22deg);
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95),rgba(255,255,255,0))}
+.card.glint .shine:after{animation:glint .9s ease-out}
+@keyframes glint{from{left:-160px}to{left:560px}}
+/* 公開後の面 */
+.ans{position:absolute;left:0;right:0;top:20px;text-align:center;font-family:var(--font-num);font-weight:900;font-size:168px;line-height:1;color:var(--sc);
+  text-shadow:0 4px 0 rgba(0,0,0,.06)}
+.anssuit{display:none}
+.ansq{position:absolute;left:56px;right:56px;bottom:16px;height:72px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;line-height:1.15;font-weight:900;color:#4a5563;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.opentag{position:absolute;left:16px;top:16px;background:var(--sc);color:#fff;font-weight:900;font-size:18px;padding:2px 10px;border-radius:8px;letter-spacing:.08em}
+.card.done{z-index:2}
+.card.done .face.back{box-shadow:inset 0 0 0 4px var(--sc),0 4px 12px rgba(20,30,45,.12)}
+.card.dimmed{filter:blur(2px);opacity:.45;transition:opacity .35s,filter .35s}
+.card.away{opacity:0;transition:opacity .2s}
+.card.grey .face{filter:grayscale(1);opacity:.55}
+
+/* ---------- ワイプ枠と合計欄 ---------- */
+#wipe{position:absolute;left:1440px;top:16px;width:432px;height:192px;border-radius:16px;border:6px solid #fff;box-shadow:inset 0 0 0 2px var(--green),0 0 0 2px var(--green),0 4px 12px rgba(20,30,45,.12);z-index:4}
+#wipe .lbl{display:none;position:absolute;left:8px;bottom:8px;background:var(--green);color:#fff;font-weight:900;font-size:18px;padding:2px 12px;border-radius:8px;letter-spacing:.1em}
+#total{position:absolute;z-index:6;left:1440px;top:224px;width:432px;height:136px;border-radius:24px;background:#fff;border:4px solid var(--green);
+  box-shadow:0 4px 12px rgba(20,30,45,.12);display:flex;align-items:center;transition:border-color .4s,box-shadow .4s,background .4s}
+#total .tl{writing-mode:vertical-rl;font-weight:900;font-size:32px;letter-spacing:.1em;margin-left:24px;color:var(--green)}
+#total .tn{font-family:var(--font-num);font-weight:900;font-size:108px;line-height:1;margin-left:auto;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+#total .ts{display:flex;flex-direction:column;margin:0 24px 0 12px;line-height:1.1;min-width:120px}
+#total .ts .of{font-family:var(--font-num);font-weight:900;font-size:34px;color:var(--mute)}
+#total .ts .left{font-weight:900;font-size:26px;color:var(--green);white-space:nowrap}
+#total .chips{position:absolute;right:16px;top:12px;display:flex;gap:3px}
+#total.warn{border-color:var(--gold)} #total.warn .ts .left{color:var(--red)}
+#total.danger{border-color:var(--red);animation:beat 1.2s ease-in-out infinite}
+#total.danger .ts .left{color:var(--red)}
+#total.danger:before{content:"";position:absolute;inset:-12px;border-radius:32px;background:radial-gradient(rgba(227,20,45,.30),rgba(227,20,45,0) 70%);z-index:-1}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+#total.bj{border-color:var(--gold);background:linear-gradient(135deg,#fffaf0,#fff1c9)}
+#total.bj .tn{color:#b57d06}
+#total.bust{border-color:#9aa3ad;background:#f1f2f4}
+#total.bust .tn{color:#9aa3ad;text-decoration:line-through;text-decoration-thickness:8px;text-decoration-color:var(--red)}
+#total.stop{border-color:var(--green);background:#effaf4}
+#total .badge{position:absolute;right:16px;bottom:-14px;font-weight:900;font-size:22px;color:#fff;padding:2px 12px;border-radius:8px;display:none;letter-spacing:.06em}
+#total.bj .badge{display:block;background:linear-gradient(90deg,#d4930d,#f5c542);color:#4a2f00}
+#total.bust .badge{display:block;background:var(--red)}
+#total.stop .badge{display:block;background:var(--green)}
+#total.pop{animation:tpop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tpop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+#total.shake{animation:tshake .45s linear}
+@keyframes tshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
+
+/* ---------- 下の帯（緑のフェルト） ---------- */
+#felt{position:absolute;left:0;top:1016px;width:1920px;height:64px;background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 6px),linear-gradient(#0a9a55,#067a43);
+  box-shadow:inset 0 2px 0 var(--red);display:flex;align-items:center;color:#fff;overflow:hidden}
+#felt .who{font-weight:900;font-size:30px;padding:0 32px 0 48px;white-space:nowrap;letter-spacing:.04em}
+#felt .who span{font-size:20px;opacity:.85;margin-right:12px}
+#felt .tick{flex:1;overflow:hidden;white-space:nowrap;font-weight:800;font-size:24px;opacity:.9;margin-right:32px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+#felt .tick span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
+#felt.dz .tick span{color:#ffe3e6;animation-duration:12s}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+#house{display:flex;align-items:center;gap:12px;padding:0 48px 0 0;white-space:nowrap}
+#house .hl{font-size:20px;font-weight:800;opacity:.9;line-height:1.05;text-align:right}
+#house .hv{font-family:var(--font-num);font-weight:900;font-size:50px;background:#fff;color:var(--green);border-radius:12px;padding:0 16px;min-width:96px;text-align:center;line-height:56px}
+#house.unset .hv{color:#a8b3ad}
+#house.hbust .hv{color:#9aa3ad;text-decoration:line-through;text-decoration-color:#e3142d;text-decoration-thickness:6px}
+#house .hv{position:relative}
+#house.hbust .hv:after{content:'BUST';position:absolute;top:-12px;right:-12px;font-size:18px;line-height:24px;background:#e3142d;color:#fff;border-radius:7px;padding:0 7px}
+#house.pop .hv{animation:tpop .45s cubic-bezier(.3,1.6,.5,1)}
+
+/* ---------- 演出レイヤー ---------- */
+#board{position:absolute;inset:0;z-index:1}
+#dim{position:absolute;inset:0;z-index:5;background:rgba(14,22,32,.0);pointer-events:none;transition:background .35s}
+#dim.on{background:rgba(14,22,32,.50)}
+#dim.soft{background:rgba(255,255,255,.35)}
+#dim.strong{background:rgba(10,16,24,.74)}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:7}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:8}
+
+/* 拡大カード */
+.zoom{position:absolute;perspective:2600px;z-index:20}
+.zoom .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.25,.5,1)}
+.zoom .inner{transition:transform .26s ease-in}
+.zoom.half .inner{transform:rotateY(90deg)}
+.zoom.flip .face.front{display:none}
+.zoom.flip .face.back{transform:none}
+.zoom .face{border-radius:40px;box-shadow:0 16px 40px rgba(0,0,0,.30)}
+.zoom .face:before{inset:16px;border-radius:24px;border-width:3px}
+.zoom .corner{font-size:64px} .zoom .corner small{font-size:52px}
+.zoom .corner.tl{left:36px;top:30px} .zoom .corner.br{right:36px;bottom:30px}
+.zoom .qtext{left:110px;right:110px;top:90px;bottom:90px;line-height:1.18}
+.zoom .ans{font-size:430px;top:40px}
+.zoom .anssuit{top:500px;font-size:84px}
+.zoom .ansq{font-size:44px;bottom:42px;height:auto}
+.zribbon{position:absolute;left:50%;top:-34px;transform:translateX(-50%);background:var(--red);color:#fff;font-family:var(--font-title);font-weight:700;font-size:44px;padding:6px 40px;border-radius:12px;letter-spacing:.14em;
+  box-shadow:0 8px 18px rgba(0,0,0,.25);white-space:nowrap;backface-visibility:hidden;z-index:3}
+.zsub{position:absolute;left:50%;bottom:-74px;transform:translateX(-50%);color:#fff;font-weight:900;font-size:46px;white-space:nowrap;text-shadow:0 3px 10px rgba(0,0,0,.6)}
+.zoom.flip .zsub,.zoom.flip .zribbon{opacity:0;transition:opacity .2s}
+
+/* ＋N が飛ぶ */
+.plus{position:absolute;font-family:var(--font-num);font-weight:900;font-size:120px;color:#fff;-webkit-text-stroke:6px var(--sc);paint-order:stroke fill;z-index:30;text-shadow:0 8px 18px rgba(0,0,0,.3)}
+.chip{position:absolute;width:44px;height:44px;border-radius:50%;z-index:29;
+  background:radial-gradient(circle,#fff 0 30%,transparent 31%),repeating-conic-gradient(var(--cc) 0 30deg,#fff 30deg 45deg);box-shadow:0 3px 6px rgba(0,0,0,.3)}
+
+/* 大見出し（STOP / BLACK JACK / バースト） */
+.big{position:absolute;left:0;right:0;text-align:center;z-index:40;white-space:nowrap}
+.bigword{font-family:var(--font-title);font-weight:900;line-height:1;letter-spacing:.04em}
+.bigsub{display:inline-block;background:rgba(10,16,24,.88);padding:4px 40px 10px;border-radius:20px;font-weight:900;font-size:72px;margin-top:18px;color:#fff;-webkit-text-stroke:10px #121a24;paint-order:stroke fill;text-shadow:0 6px 16px rgba(0,0,0,.6)}
+.stopband{position:absolute;left:0;width:1920px;height:0;background:linear-gradient(#0a9a55,#067a43);z-index:35;transition:height .45s cubic-bezier(.3,1.1,.5,1)}
+.stopband.top{top:0} .stopband.bot{bottom:0}
+.stopsign{width:300px;height:300px;margin:0 auto 10px;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:var(--red);display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-num);font-weight:900;font-size:84px;color:#fff;box-shadow:none;position:relative}
+.stopsign:before{content:"";position:absolute;inset:10px;clip-path:inherit;border:0;background:transparent;outline:6px solid #fff}
+.rays{position:absolute;left:960px;top:470px;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;z-index:33;
+  background:repeating-conic-gradient(rgba(247,207,74,.30) 0 7deg,rgba(247,207,74,0) 7deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#000 25%,transparent 62%);mask:radial-gradient(circle,#000 0,#000 25%,transparent 62%);animation:spin 10s linear infinite;opacity:0;transition:opacity .4s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vignette{position:absolute;inset:0;z-index:32;background:radial-gradient(ellipse at center,rgba(227,20,45,0) 45%,rgba(120,0,15,.42) 100%);opacity:0;transition:opacity .3s}
+.crack{position:absolute;z-index:31;pointer-events:none}
+.fan{position:absolute;width:250px;height:340px;z-index:36;border-radius:20px;background:#fff;border:4px solid var(--sc);box-shadow:0 14px 30px rgba(0,0,0,.35);
+  font-family:var(--font-num);font-weight:900;color:var(--sc);display:flex;align-items:center;justify-content:center;font-size:170px;transition:transform .7s cubic-bezier(.3,1.3,.5,1),opacity .4s}
+
+/* ダイス */
+.diceRow{position:absolute;left:0;right:0;top:300px;height:260px;display:flex;justify-content:center;gap:70px;z-index:40}
+.die{width:210px;height:210px;perspective:1200px;position:relative}
+.cube{position:absolute;inset:0;transform-style:preserve-3d}
+.cube .f{position:absolute;inset:0;border-radius:30px;background:linear-gradient(145deg,#fff,#eef1f4);border:3px solid #dfe3e8;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:26px;box-shadow:inset 0 0 18px rgba(0,0,0,.08)}
+.cube .f i{width:38px;height:38px;border-radius:50%;background:var(--red);align-self:center;justify-self:center;box-shadow:inset 0 3px 4px rgba(0,0,0,.35)}
+.cube .f1{transform:translateZ(105px)} .cube .f6{transform:rotateY(180deg) translateZ(105px)}
+.cube .f3{transform:rotateY(90deg) translateZ(105px)} .cube .f4{transform:rotateY(-90deg) translateZ(105px)}
+.cube .f2{transform:rotateX(90deg) translateZ(105px)} .cube .f5{transform:rotateX(-90deg) translateZ(105px)}
+.dchip small{position:absolute;right:16px;bottom:10px;font-size:28px;color:#e3142d;opacity:.7}
+.dchip{position:relative;width:210px;height:210px;border-radius:34px;background:#fff;border:6px solid var(--red);display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-weight:900;font-size:120px;color:var(--red);box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.diceSum{position:absolute;left:0;right:0;top:620px;text-align:center;z-index:40;color:#fff;font-weight:900;text-shadow:0 4px 14px rgba(0,0,0,.6)}
+.diceSum .eq{font-family:var(--font-num);font-size:88px}
+.diceSum .hv{display:inline-block;font-family:var(--font-num);font-size:150px;color:var(--green);background:#fff;border-radius:24px;padding:0 34px;margin-left:16px;text-shadow:none;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.diceSum .cap{font-size:46px;margin-top:10px}
+
+/* お知らせ（接続テストなど） */
+.toast{position:absolute;left:50%;top:430px;transform:translateX(-50%);background:#fff;border:6px solid var(--green);border-radius:26px;padding:26px 60px;font-weight:900;font-size:64px;color:var(--green);z-index:60;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+
+/* 状態に応じた見た目のはっきり化 */
+.fadein{animation:fadein .35s ease-out both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.slam{animation:slam .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes slam{0%{transform:scale(2.6) rotate(var(--rot,0deg));opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(var(--rot,0deg));opacity:1}}
+.pophi{animation:pophi .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pophi{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+
+
+/* 勝敗発表 */
+.vsRow{position:absolute;left:0;right:0;top:250px;display:flex;justify-content:center;align-items:center;gap:70px;z-index:40}
+.plate{width:600px;height:400px;border-radius:34px;background:#fff;border:10px solid var(--pc);box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .5s cubic-bezier(.3,1.5,.5,1),filter .5s,opacity .5s}
+.plate .who{font-family:var(--font-title);font-weight:900;font-size:54px;letter-spacing:.12em;color:var(--pc)}
+.plate .jp{font-weight:900;font-size:44px;color:var(--ink);margin-top:2px}
+.plate .num{font-family:var(--font-num);font-weight:900;font-size:170px;line-height:1.05;color:var(--ink)}
+.plate .num.bust{font-size:120px;color:#9aa3ad;text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:10px}
+.plate.win{transform:scale(1.08)}
+.plate.lose{transform:scale(.86);filter:grayscale(1);opacity:.65}
+.vs{font-family:var(--font-num);font-weight:900;font-size:120px;color:#fff;-webkit-text-stroke:10px #121a24;paint-order:stroke fill}
+.judge{position:absolute;left:0;right:0;top:700px;text-align:center;z-index:41}
+.judge .jw{display:inline-block;font-weight:900;font-size:150px;line-height:1.1;padding:6px 60px 16px;border-radius:30px;color:#fff;-webkit-text-stroke:0;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.judge .jw.ch{background:linear-gradient(180deg,#12b062,#067a43);border:8px solid #ffd84a}
+.judge .jw.ho{background:linear-gradient(180deg,#f0263d,#b0001a);border:8px solid #fff}
+.judge .jw.dr{background:linear-gradient(180deg,#5c6875,#2f3944);border:8px solid #ffd84a}
+.judge .js{display:block;font-weight:900;font-size:52px;color:#fff;margin-top:14px;-webkit-text-stroke:8px #121a24;paint-order:stroke fill}
+#felt .jbadge{font-weight:900;font-size:26px;padding:2px 16px;border-radius:8px;background:#fff;margin-right:32px;white-space:nowrap;display:none}
+body.clear #bg{display:none}
+#waiting{position:absolute;left:52px;bottom:80px;font-size:18px;color:var(--mute);font-weight:700;display:none}
+body.nolink #waiting{display:block}
+
+/* ===== 重ね順（背面・前面）===== */
+body.L-back #dim,body.L-back #fx,body.L-back #confetti,body.L-back #wipe,body.L-back #total{display:none}
+body.L-front #bg,body.L-front #header,body.L-front #board,body.L-front #felt,body.L-front #waiting{display:none}
+
+#tlbl{position:absolute;left:16px;top:-14px;background:var(--green);color:#fff;font-weight:900;font-size:18px;padding:2px 12px;border-radius:8px;letter-spacing:.1em;z-index:2}
+#total.danger #tlbl{background:var(--red)}
+
+/* ===== スタート前の緑のテーブルと、カードを配る演出 ===== */
+#bg:after{z-index:0}
+#feltbg{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .9s ease;
+  background:
+   radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.10) 0,rgba(255,255,255,0) 55%),
+   radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.38) 100%),
+   repeating-linear-gradient(35deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),
+   repeating-linear-gradient(-35deg,rgba(0,0,0,.035) 0 1px,transparent 1px 3px),
+   #0b7a45}
+#feltbg .slot{position:absolute;width:432px;height:288px;border-radius:24px;border:2px dashed rgba(255,255,255,.22)}
+#feltbg svg{position:absolute;left:0;top:0}
+body.prestart #feltbg,body.dealing #feltbg{opacity:1}
+#header,#total,#board{transition:opacity .6s ease}
+body.prestart #header,body.prestart #total,body.prestart #board{opacity:0}
+body.prestart.dealing #board{opacity:1}
+body.prestart #felt .tick{opacity:0}
+.card.dealhide{opacity:0}
+#deal{position:absolute;inset:0;pointer-events:none;z-index:3}
+body.L-front #deal{display:none}
+.dealcard{position:absolute;width:432px;height:288px;border-radius:24px;background:#fff;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.35);transform-origin:50% 50%}
+.dealcard i{display:block;width:100%;height:100%;border-radius:16px;position:relative;
+  background-color:#c8162a;
+  background-image:linear-gradient(45deg,rgba(255,255,255,.16) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.16) 75%),
+                   linear-gradient(45deg,rgba(255,255,255,.16) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.16) 75%);
+  background-size:32px 32px;background-position:0 0,16px 16px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.85),inset 0 0 0 8px #c8162a,inset 0 0 0 10px rgba(255,255,255,.5)}
+.dealcard i:after{content:"21";position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 6px var(--green);display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-weight:900;font-size:56px;color:var(--green)}
+.dealtitle{position:absolute;left:0;right:0;top:380px;text-align:center;z-index:40;white-space:nowrap}
+
+/* カード裏の丸：大会ロゴ（bj_logo.png）があれば差し替え */
+.dealcard.haslogo i:after{content:"";width:150px;height:150px;margin:-75px 0 0 -75px;box-shadow:0 0 0 6px #fff,0 0 0 9px var(--green);
+  background:#fff var(--logo) center/86% no-repeat}
+
+/* ===== ワイプ（1人用・小窓版と同じ形）の右の名札 ===== */
+#gplate{position:absolute;left:1664px;top:16px;width:208px;height:192px;border-radius:16px;background:#fff;
+  box-shadow:inset 0 0 0 2px var(--green),0 4px 12px rgba(20,30,45,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:2;overflow:hidden}
+#gplate .gl{position:absolute;left:0;right:0;top:0;height:40px;background:var(--green);color:#fff;font-weight:900;font-size:20px;letter-spacing:.12em;display:flex;align-items:center;justify-content:center}
+#gplate .gn{margin-top:32px;font-weight:900;color:var(--ink);text-align:center;line-height:1.15;font-size:40px;word-break:keep-all;overflow-wrap:anywhere}
+#gplate .gs{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-family:var(--font-num);font-size:20px;letter-spacing:6px}
+#gplate .gs .r{color:var(--red)} #gplate .gs .g{color:var(--green)}
+body.L-front #gplate{display:none}
+#tlbl.inplate{display:none}
+
+/* ===== 配り終えたあとも緑のフェルトのテーブルのまま（お嬢「せっかく芝生置いたならそのままで」2026-12-01） ===== */
+#feltbg{opacity:1}
+#feltbg .slot,#feltbg svg{transition:opacity .9s ease}
+body:not(.prestart):not(.dealing) #feltbg .slot{opacity:0}
+body:not(.prestart):not(.dealing) #feltbg svg{opacity:.55}
+.htitle{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.htitle b{color:#9ff0c4}
+.hsuits .g{color:#9ff0c4}
+.hsuits .r{color:#ff8fa0}
+.hrule{color:rgba(255,255,255,.85)}
+.hrule em{color:#9ff0c4}.hrule strong{color:#ffb3bf}
+.face{box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#felt{box-shadow:0 -6px 16px rgba(0,0,0,.35)}

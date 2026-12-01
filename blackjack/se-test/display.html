@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>BLACK JACK 効果音 聞き比べ 表示</title>
+<!--
+  DUO MISSION「BLACK JACK」配信画面【1枚版・確認用】（1920×1080）
+  操作画面のモニターと、予備方式（ウィンドウキャプチャ）で使う1枚版です。OBSでは【背面】と【前面】を使ってください。
+  中身（見た目と動き）は bj_screen.css / bj_screen.js にまとまっています。このフォルダから動かさないでください。
+-->
+<link rel="stylesheet" href="bj_screen.css">
+</head>
+<body class="nolink" data-layer="all">
+<div id="stage">
+  <div id="bg"></div>
+  <div id="header">
+    <div class="hchip red">DUO MISSION</div>
+    <div class="htitle">BLACK <b>JACK</b></div>
+    <div class="hsuits"><span class="g">♠</span><span class="r">♥</span><span class="r">♦</span><span class="g">♣</span></div>
+    <div class="hrule"><em>21</em>でブラックジャック ／ <strong>22以上</strong>でバースト</div>
+  </div>
+  <div id="board"></div>
+  <div id="wipe"><div class="lbl" id="wipeLabel">GUEST DUO</div></div>
+  <div id="gplate"><div class="gl" id="gplbl">GUEST DUO</div><div class="gn" id="gname"></div><div class="gs"><span class="g">♠</span><span class="r">♥</span><span class="r">♦</span><span class="g">♣</span></div></div>
+  <div id="total"><div id="tlbl">GUEST DUO</div><div class="tl">合計</div><div class="tn" id="tnum">0</div><div class="ts"><div class="of">/21</div><div class="left" id="tleft">あと21</div></div><div class="badge" id="tbadge"></div></div>
+  <div id="felt"><div class="who" id="who"></div><div class="tick"><span id="tickText"></span></div>
+    <div class="jbadge" id="jbadge"></div><div id="house" class="unset"><div class="hl">HOUSE<br>基礎点</div><div class="hv" id="houseVal">？</div></div></div>
+  <div id="waiting">操作画面からの合図を待っています</div>
+  <div id="dim"></div>
+  <canvas id="confetti" width="1920" height="1080"></canvas>
+  <div id="fx"></div>
+</div>
+<style>
+html,body{background:#0d0f0e}
+#gate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,10,9,.82);cursor:pointer;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif}
+#gate .box{background:#fff;color:#141716;border-radius:16px;border-top:8px solid #088a4c;padding:28px 36px;max-width:560px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+#gate b{display:block;font-size:28px;line-height:1.3;margin-bottom:8px}
+#gate p{margin:0;font-size:16px;line-height:1.6;color:#4a524e}
+#gate .btn{display:inline-block;margin-top:16px;background:#088a4c;color:#fff;font-weight:700;font-size:20px;padding:12px 28px;border-radius:12px}
+#gate.off{display:none}
+#gate{display:none}#gate.need{display:flex}
+#vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
+</style>
+<div id="vst">つないでいます…</div>
+<div id="gate" role="button" tabindex="0" aria-label="クリックして音をオンにする"><div class="box"><b>表示ページ（効果音の聞き比べ）</b><p>ブラウザの決まりで、この画面を一度クリックしないと音が出ません。<br>OBSのブラウザソースでは、この案内は出ません。</p><span class="btn">🔊 クリックして音をオン</span></div></div>
+<script>
+/* 問題ファイル（mondai.js）の読み込み口。操作画面とつながるまでの仮表示に使う */
+window.BJ_MONDAI_TEXT='';
+function BJ_MONDAI(t){window.BJ_MONDAI_TEXT=t;}
+</script>
+<script src="mondai.js"></script>
+<script src="bj_sound.js"></script>
+<script src="bj_screen.js"></script>
+<script src="../../vdo_common.js"></script>
+<script>
+/* 聞き比べ用：VDO.Ninja の部屋で操作ページから合図を受け取り、実際に鳴らした結果を返事する
+   部屋の名前と合言葉はURLの「#」より後ろ（#r=…&p=…）で受け取る。画面には出さない */
+(function(){
+const $=id=>document.getElementById(id);
+addEventListener('hashchange',()=>location.reload());
+const {room,pw}=DuoVdo.readHash();
+const vst=$('vst');let hideT=0;
+const setV=(t,keep)=>{vst.textContent=t;vst.classList.remove('hide');clearTimeout(hideT);if(!keep)hideT=setTimeout(()=>vst.classList.add('hide'),4000);};
+if(!room||!pw){setV('URLに部屋の名前と合言葉が入っていません（操作ページの［OBSに入れる表示ページのURLをコピー］で作ったURLを使ってください）',true);return;}
+const g=$('gate');
+const hello=(ping)=>conn&&conn.send({kind:'bjse-hello',audio:BJS.audioState(),unlocked:BJS.audioState()==='running',ping:ping||0});
+BJS.onReport(r=>{conn&&conn.send(Object.assign({kind:'bjse-played',t:Date.now()},r));});
+const tryUnlock=()=>BJS.unlock().then(st=>{if(st==='running')g.classList.remove('need');else g.classList.add('need');hello();});
+g.addEventListener('click',tryUnlock);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')tryUnlock();});
+let lastAt=0;
+const conn=DuoVdo.connect(room,pw,'bjse-display',m=>{
+  if(!m||!m.kind)return;lastAt=Date.now();
+  if(m.kind==='bjse-ping'){if(vst.textContent!=='つながっています')setV('つながっています');hello(m.ping);return;}
+  if(m.kind==='bjse'&&m.m){window.__bj.handle(m.m);}
+});
+// OBSでは最初から音が出せる。ふつうのブラウザでは1回クリックが要るので案内を出す
+setTimeout(tryUnlock,600);
+setInterval(()=>{if(lastAt&&Date.now()-lastAt>8000)setV('操作ページからの合図が届いていません',true);},2000);
+})();
+</script>
+</body>
+</html>
