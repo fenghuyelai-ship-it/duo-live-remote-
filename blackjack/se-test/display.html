@@ -43,7 +43,7 @@ html,body{background:#0d0f0e}
 #vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
 </style>
 <div id="vst">つないでいます…</div>
-<div id="gate" role="button" tabindex="0" aria-label="クリックして音をオンにする"><div class="box"><b>表示ページ（効果音の聞き比べ）</b><p>ブラウザの決まりで、この画面を一度クリックしないと音が出ません。<br>OBSのブラウザソースでは、この案内は出ません。</p><span class="btn">🔊 クリックして音をオン</span></div></div>
+<div id="gate" role="button" tabindex="0" aria-label="クリックして音をオンにする"><div class="box"><b>表示ページ（効果音の聞き比べ）</b><p>ブラウザの決まりで、この画面に一度タップ（クリック）しないと音が出ません。<br>iPad で音が出ないときは、消音モード（コントロールセンターのベル）を切って、音量を上げてください。<br>OBSのブラウザソースでは、この案内は出ません。</p><span class="btn">🔊 タップして音をオン</span></div></div>
 <script>
 /* 問題ファイル（mondai.js）の読み込み口。操作画面とつながるまでの仮表示に使う */
 window.BJ_MONDAI_TEXT='';
@@ -67,7 +67,10 @@ const g=$('gate');
 const hello=(ping)=>conn&&conn.send({kind:'bjse-hello',audio:BJS.audioState(),unlocked:BJS.audioState()==='running',ping:ping||0});
 BJS.onReport(r=>{conn&&conn.send(Object.assign({kind:'bjse-played',t:Date.now()},r));});
 const tryUnlock=()=>BJS.unlock().then(st=>{if(st==='running')g.classList.remove('need');else g.classList.add('need');hello();});
-g.addEventListener('click',tryUnlock);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')tryUnlock();});
+// iPad では、指を離した瞬間（touchend）に音をオンにしないと効かないことがある。画面のどこを触ってもオンにする
+['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(BJS.audioState()!=='running')tryUnlock();},{passive:true}));
+// ほかのアプリに切り替えたあとなどで音が止まったら、また案内を出す
+setInterval(()=>{const a=BJS.audioState();if(a!=='running'&&a!=='none')g.classList.add('need');},1500);
 let lastAt=0;
 const conn=DuoVdo.connect(room,pw,'bjse-display',m=>{
   if(!m||!m.kind)return;lastAt=Date.now();

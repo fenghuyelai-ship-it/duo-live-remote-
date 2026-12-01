@@ -43,14 +43,29 @@ function playFile(n,file,vol,fallback){
   if(p&&p.then)p.then(()=>{if(done)return;done=true;rep({n,mode:'file',file,res:'ok',vol:a.volume});}).catch(err=>{PLAYING.delete(a);if(done)return;done=true;
     if(err&&err.name==='NotAllowedError')rep({n,mode:'file',file,res:'blocked'});else fallback('fallback');});
 }
-function stopSounds(){PLAYING.forEach(a=>{try{a.pause();}catch(e){}});PLAYING.clear();}
+/* iPad（Safari）では、音声ファイルを1つずつ鳴らすと「タップしていない」と止められる。
+   音のオンにした AudioContext の上で鳴らせば、1回タップしたあとはずっと鳴る。読めないときは今までの鳴らし方に戻す */
+const BUF={},SRC=new Set();
+function loadBuf(file){const a=AC;if(!a)return Promise.reject();
+  if(!BUF[file])BUF[file]=fetch('se/'+encodeURIComponent(file)).then(r=>{if(!r.ok)throw new Error('404');return r.arrayBuffer();})
+    .then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej))).catch(e=>{delete BUF[file];throw e;});
+  return BUF[file];}
+function playBuf(n,file,vol,fallback){
+  loadBuf(file).then(buf=>{const a=AC;const s=a.createBufferSource();s.buffer=buf;const g=a.createGain();g.gain.value=Math.max(0,VOL*vol);
+    s.connect(g).connect(a.destination);s.onended=()=>SRC.delete(s);SRC.add(s);s.start();
+    rep({n,mode:'file',file,res:a.state==='running'?'ok':'blocked',vol:VOL*vol});})
+  .catch(()=>{if(location.protocol==='file:')playFile(n,file,vol,fallback);else fallback('fallback');});
+}
+function stopSounds(){PLAYING.forEach(a=>{try{a.pause();}catch(e){}});PLAYING.clear();SRC.forEach(s=>{try{s.stop();}catch(e){}});SRC.clear();}
 function sfx(n,force){
   if(!force&&!ALLOW())return;
   const c=SOUNDS[n]||{};const mode=c.mode||'synth';const vol=typeof c.vol==='number'?c.vol:1;
   if(mode==='off'){rep({n,mode:'off',res:'off'});return;}
   const synth=(why)=>{const v0=VOL;VOL=v0*vol;FORCE=!!force;let st='none';try{const a=ac();st=a?a.state:'none';SFX[n]&&SFX[n]();}catch(e){}VOL=v0;FORCE=false;
     rep({n,mode:'synth',file:why?c.file:undefined,res:st==='running'?(why||'ok'):'blocked'});};
-  if(mode==='file'&&c.file){try{playFile(n,c.file,vol,synth);}catch(e){synth('fallback');}return;}
+  if(mode==='file'&&c.file){
+    if(location.protocol!=='file:'){FORCE=!!force;const a=ac();FORCE=false;if(a){try{playBuf(n,c.file,vol,synth);}catch(e){synth('fallback');}return;}}
+    try{playFile(n,c.file,vol,synth);}catch(e){synth('fallback');}return;}
   synth();
 }
 
@@ -58,7 +73,7 @@ function sfx(n,force){
 window.BJS={
   sfx,stopSounds,
   setVol(v){if(typeof v==='number')VOL=v;},
-  setSounds(o){SOUNDS=o||{};},
+  setSounds(o){SOUNDS=o||{};if(AC&&location.protocol!=='file:')Object.values(SOUNDS).forEach(c=>{if(c&&c.mode==='file'&&c.file)loadBuf(c.file).catch(()=>{});});},
   setAllow(f){ALLOW=f;},
   onReport(f){REPORT=f;},
   audioState(){return AC?AC.state:'none';},
