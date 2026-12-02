@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>BLACK JACK 操作ページ（遠隔）</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<style>
+:root{--red:#e3142d;--green:#088a4c;--gold:#e0a21a;--ink:#1b2430;--mute:#6b7682;--line:#dde2e8;--bg:#f3f5f7;--warn:#fff4cc;
+  --font:"Noto Sans JP","Yu Gothic UI","YuGothic","Hiragino Sans","Meiryo",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px}
+button{font-family:inherit;font-size:15px;cursor:pointer;border-radius:10px;border:2px solid var(--line);background:#fff;padding:8px 14px;font-weight:700;color:var(--ink)}
+button:hover:not(:disabled){border-color:#9aa6b2}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:var(--green);border-color:var(--green);color:#fff}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button.ghostred{border-color:var(--red);color:var(--red)}
+input,select,textarea{font-family:inherit;font-size:15px;padding:7px 9px;border:2px solid var(--line);border-radius:8px}
+header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:3px solid var(--green);display:flex;align-items:center;gap:14px;padding:8px 16px}
+header h1{font-size:19px;margin:0;white-space:nowrap}
+header h1 span{color:var(--red)}
+.tabs{display:flex;gap:4px}
+.tabs button{border:none;border-radius:10px 10px 0 0;background:#eef1f4;padding:10px 18px}
+.tabs button.on{background:var(--green);color:#fff}
+.lamps{margin-left:auto;display:flex;gap:8px}
+.lamp{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:6px 12px;border-radius:20px;background:#f1f3f5;white-space:nowrap}
+.lamp i{width:12px;height:12px;border-radius:50%;background:#b8c0c8;display:inline-block}
+.lamp.ok i{background:#16b364;box-shadow:0 0 0 3px rgba(22,179,100,.2)} .lamp.ng i{background:var(--red)} .lamp.mid i{background:var(--gold)}
+main{padding:16px;max-width:1500px;margin:0 auto}
+.row{gap:12px}
+.tab{display:none}.tab.on{display:block}
+.box{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.box h2{font-size:18px;margin:0 0 16px;display:flex;align-items:center;gap:10px}
+.step{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;align-items:center;justify-content:center;font-weight:900}
+.step.done{background:#16b364}.step.todo{background:#b8c0c8}
+.help{background:#f7f9fb;border-left:4px solid var(--green);padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.7}
+.help.ng{border-color:var(--red);background:#fff2f3}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--mute);font-size:13px}
+kbd{background:#eef1f4;border:1px solid #d3d9df;border-radius:5px;padding:1px 6px;font-family:inherit;font-weight:700}
+
+/* ドラッグするカード */
+.dragcard{display:flex;align-items:center;gap:16px;border:3px dashed var(--green);border-radius:16px;padding:16px 22px;background:#f0faf4;text-decoration:none;color:var(--ink);cursor:grab;user-select:none;max-width:560px}
+.dragcard:active{cursor:grabbing}
+.dragcard .ic{font-size:44px}
+.dragcard b{font-size:20px;display:block}
+.dragcard.dragging{opacity:.6}
+.layerpic{display:flex;flex-direction:column;gap:4px;max-width:720px}
+.lp{padding:8px 14px;border-radius:10px;font-size:14px}
+.lp.front{background:#fff2f3;border:2px solid #e3142d}.lp.wipe{background:#fff8e0;border:2px dashed #e0a21a}.lp.back{background:#effaf4;border:2px solid #088a4c}
+
+/* 本番 */
+.live{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px}
+#statusBar{font-size:22px;font-weight:900;padding:16px;border-radius:16px;background:#fff;border:3px solid var(--line);margin-bottom:16px;min-height:62px;display:flex;align-items:center;gap:12px}
+#statusBar.zoom{background:var(--warn);border-color:var(--gold)}
+#statusBar.end{background:#effaf4;border-color:var(--green)}
+#statusBar.bust{background:#fff2f3;border-color:var(--red)}
+#statusBar .sub{font-size:15px;font-weight:700;color:var(--mute);margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pbtn{position:relative;height:118px;border-radius:14px;border:3px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:17px;line-height:1.25;padding:6px;white-space:nowrap;overflow:hidden}
+.pbtn .lab{position:absolute;left:8px;top:5px;font-size:12px;color:var(--mute);font-weight:800}
+.pbtn .ansS{position:absolute;right:8px;top:4px;font-size:12px;color:var(--mute)}
+.pbtn.zoom{background:var(--warn);border-color:var(--gold);box-shadow:0 0 0 4px rgba(224,162,26,.35)}
+.pbtn.zoom .lab{color:#8a5a00}
+.pbtn.zoom:after{content:"もう一度押すと正答を公開";position:absolute;bottom:6px;left:0;right:0;font-size:13px;color:#8a5a00;text-align:center}
+.pbtn.done{background:#eef1f4;color:#9aa4ae;border-style:dashed}
+.pbtn.done .big{font-size:40px;color:var(--ink);font-family:"Bahnschrift","Arial Black",sans-serif}
+.pbtn.wait{opacity:.6}
+.grid.focusing .pbtn:not(.zoom):not(.done){opacity:.55}
+.sumcell{border-radius:14px;background:#fff;border:3px solid var(--green);display:flex;flex-direction:column;justify-content:center;align-items:center;height:118px}
+.sumcell .n{font-size:52px;font-weight:900;font-family:"Bahnschrift","Arial Black",sans-serif;line-height:1}
+.sumcell .h{font-size:14px;color:var(--mute);font-weight:800}
+.sumcell.warn{border-color:var(--gold)}.sumcell.danger{border-color:var(--red);background:#fff2f3}.sumcell.bj{border-color:var(--gold);background:#fff6dc}.sumcell.bust{border-color:#9aa4ae;background:#eef1f4}
+.actions{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;margin-top:24px}
+.actions button{height:64px;font-size:19px}
+#btnStop{font-size:24px}
+.side .box{padding:16px}
+#monitorWrap{width:100%;aspect-ratio:16/9;background:#222;border-radius:10px;overflow:hidden;position:relative}
+#monitor{width:1920px;height:1080px;border:0;transform-origin:0 0;position:absolute;left:0;top:0;pointer-events:none}
+.dicebox input{width:70px}
+.undo{display:flex;flex-direction:column;gap:12px}
+.undo .danger{margin-top:20px;padding-top:16px;border-top:2px dashed #f0c2c8;display:flex;flex-direction:column;gap:12px}
+.undo .danger .dh{font-size:13px;font-weight:800;color:var(--red)}
+.undo button{min-height:44px}
+.undo button{text-align:left}
+#btnReset{position:relative;overflow:hidden}
+#btnReset .g{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(227,20,45,.18)}
+.toast{position:fixed;right:24px;bottom:24px;background:#1b2430;color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:99;display:none;max-width:90vw}
+.toast button{margin-left:12px;padding:4px 10px}
+.modal{position:fixed;inset:0;background:rgba(10,20,30,.45);display:none;align-items:center;justify-content:center;z-index:98}
+.modal .in{background:#fff;border-radius:16px;padding:24px;max-width:520px;line-height:1.7}
+.notsent{background:#fff2f3;color:var(--red);font-weight:800;border-radius:8px;padding:6px 10px;display:none;margin-bottom:10px}
+
+/* 問題 */
+.qtable{width:100%;border-collapse:collapse}
+.qtable td,.qtable th{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle}
+.qtable th{font-size:13px;color:var(--mute);text-align:left}
+.qtable input.l{width:150px}
+.cnt{font-size:12px;font-weight:800;color:var(--mute);margin-left:4px}
+.cnt.over{color:var(--red)}
+input.over{border-color:var(--red);background:#fff2f3}
+#distMsg{font-weight:800}
+.ok{color:#0f8a4c}.ng{color:var(--red)}
+details summary{cursor:pointer;font-weight:800}
+.sndtbl{border-collapse:collapse;width:100%;font-size:14px}
+.sndtbl th{text-align:left;font-weight:700;color:#555;border-bottom:2px solid #ddd;padding:6px 8px;white-space:nowrap}
+.sndtbl td{border-bottom:1px solid #eee;padding:6px 8px;vertical-align:middle}
+.sndtbl tr.changed td:first-child{border-left:4px solid #088a4c}
+.sndtbl select{padding:3px 4px}
+.sndtbl .fname{width:190px}
+.sndtbl .fst{font-size:12px;margin-left:6px;white-space:nowrap}
+.sndtbl .fst.ok{color:#088a4c}.sndtbl .fst.ng{color:#e3142d;font-weight:700}
+.sndtbl td.dis .fname,.sndtbl td.dis button{opacity:.4}
+.sndtbl button{padding:3px 10px}
+.sndtbl input[type=range]{width:90px;vertical-align:middle}
+/* 遠隔版：部屋・iPad */
+.join label.f{display:block;font-weight:700;margin:8px 0 4px}
+.join input.t{width:100%;max-width:480px;font-size:17px}
+.warnbox{font-size:13px;line-height:1.6;border:2px solid var(--red);border-radius:10px;padding:8px 10px;margin-top:10px}
+.copyrow button{min-height:48px}
+.lampbig{display:flex;align-items:center;gap:10px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-weight:800;margin-top:12px;background:#fff}
+.lampbig i{width:14px;height:14px;border-radius:50%;background:#b8c0c8;flex:none}
+.lampbig.ok{border-color:#16b364}.lampbig.ok i{background:#16b364}.lampbig.mid{border-color:var(--gold)}.lampbig.mid i{background:var(--gold)}.lampbig.ng{border-color:var(--red)}.lampbig.ng i{background:var(--red)}
+.lampbig small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.samplewarn{background:#fff4cc;border:2px solid var(--gold);border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:12px;display:none}
+button,select{touch-action:manipulation}
+.pbtn{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@media (max-width:1100px){header{flex-wrap:wrap}.lamps{margin-left:0}.live{grid-template-columns:minmax(0,1fr)}.grid{gap:10px}.actions{gap:10px}}
+@media (max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>DUO MISSION <span>BLACK JACK</span> 操作ページ</h1>
+  <div class="tabs">
+    <button data-tab="setup">① はじめに</button>
+    <button data-tab="live">② 本番</button>
+    <button data-tab="mondai">③ 問題</button>
+    <button data-tab="conf">④ 設定</button>
+  </div>
+  <div class="lamps">
+    <div class="lamp" id="lampObs"><i></i><span>部屋：まだ入っていません</span></div>
+    <div class="lamp" id="lampOv"><i></i><span>表示ページ：？</span></div>
+  </div>
+</header>
+<main>
+
+<!-- ===================== ① はじめに ===================== -->
+<section class="tab" id="tab-setup">
+  <div class="box join">
+    <h2><span class="step" id="st1">1</span>部屋に入る（VDO.Ninja・合言葉つき）</h2>
+    <div class="help">この操作ページと、視点主さんのOBSに入れる表示ページは、VDO.Ninja の部屋（データだけ・映像なし）を通って合図をやりとりします。<br>
+      はじめての配信なら［新しい部屋と合言葉を作る］→［入る］。前に入ったことがあれば、自動で入ります。</div>
+    <label class="f" for="room">部屋の名前（英数字）</label><input class="t" id="room" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <label class="f" for="pw">合言葉（英数字・大文字小文字を区別）</label><input class="t" id="pw" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <div class="row" style="margin-top:10px"><button class="pri" id="btnJoin">入る</button><button id="btnShowPw">合言葉を見る</button><button id="btnNew">新しい部屋と合言葉を作る</button><button id="btnLeave">部屋を出る</button></div>
+    <div class="lampbig" id="lampBig"><i></i><span id="lampBigT">まだ部屋に入っていません<small>部屋の名前と合言葉を入れて［入る］を押してください</small></span></div>
+  </div>
+
+  <div class="box">
+    <h2><span class="step" id="st2">2</span>視点主さんに表示ページのURLを渡す</h2>
+    <p style="margin:0 0 10px">表示ページは <b>【背面】と【前面】の2枚</b> です。視点主さんがOBSのブラウザソースに<b>URLで</b>入れます（ファイルを渡す必要はありません）。ワイプ（ゲストDUOの映像）は <b>いちばん上</b> に置きます。</p>
+    <div class="layerpic">
+      <div class="lp wipe">いちばん上（手前）　<b>ワイプ</b>（discord-wipe-css の StreamKit）　(1464, 16)・384×216 の白い枠の内側（368×200）に合わせる</div>
+      <div class="lp front">まんなか　<b>【前面】</b>　ワイプの枠・合計・演出・<b>効果音</b></div>
+      <div class="lp back">いちばん下（奥）　<b>【背面】</b>　背景・カード・見出し・下の帯（音なし）</div>
+    </div>
+    <div class="row copyrow" style="margin-top:12px">
+      <button class="pri" id="btnCopyGuide">視点主さん向けの手順をコピー（URLつき）</button>
+      <button id="btnCopyBack">【背面】のURLだけコピー</button>
+      <button id="btnCopyFront">【前面】のURLだけコピー</button>
+    </div>
+    <div class="row copyrow" style="margin-top:8px"><button id="btnCopyOp">ほかの操作する人に渡すリンクをコピー</button></div>
+    <div class="warnbox">どのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。配信画面やチャットには貼らないでください。配信ごとに合言葉を作り直すと、古いリンクは使えなくなります。</div>
+    <details style="margin-top:12px"><summary>視点主さんがOBSでやること（コピーされる手順と同じ）</summary>
+      <ol style="line-height:1.9" id="guideList"></ol>
+    </details>
+  </div>
+
+  <div class="box">
+    <h2><span class="step" id="st3">3</span>映るか確かめる</h2>
+    <div class="row">
+      <button class="pri" id="btnTest">テスト表示を送る</button>
+      <span>→ 視点主さんのOBSに「接続テスト OK！」が3秒出て、音が鳴れば準備完了です。</span>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button id="btnTestYes">出た</button><button id="btnTestNo">出ない</button>
+    </div>
+    <div id="testHelp" class="help ng" style="display:none">
+      ・上のランプで【背面】【前面】が「つながっています」になっているか（なっていなければ、視点主さんのURLの部屋・合言葉がこのページと同じか）<br>
+      ・ソースの <b>目のマーク</b> が消えていないか、ほかのソースの下に隠れていないか<br>
+      ・視点主さんに、ソースを右クリック →「プロパティ」→ <b>「現在のページのキャッシュを更新」</b> を押してもらう<br>
+      ・音だけ出ないとき：【前面】のプロパティの「OBSで音声を制御する」にチェックがあるなら、音声ミキサーで【前面】がミュートになっていないか
+    </div>
+    <div class="row" style="margin-top:24px"><button class="pri" id="btnGoLive" style="font-size:18px;padding:12px 26px">準備完了 → 本番へ</button></div>
+  </div>
+</section>
+
+<!-- ===================== ② 本番 ===================== -->
+<section class="tab" id="tab-live">
+  <div class="samplewarn" id="sampleWarn">いまは見本の問題です。本番の問題は「③ 問題」で読み込んでください（問題はこの端末にだけ保存されます）。</div>
+  <div class="notsent" id="notSent">表示ページ（OBS）が見つかりません。この操作はまだ届いていないかもしれません。つながったら最新の状態を自動で送ります。</div>
+  <div class="live">
+    <div>
+      <div id="startRow" class="row" style="margin-bottom:16px"><button class="pri" id="btnStart" style="height:64px;font-size:22px;padding:0 32px">▶ スタート（カードを配る）</button><span class="muted">押すまでは配信画面に緑のテーブルだけが出ています（ワイプ・下の帯は出たまま）</span></div>
+      <div id="statusBar"><span id="statusText">待機中：パネルを選んでください</span><span class="sub" id="statusSub"></span></div>
+      <div class="grid" id="pgrid"></div>
+      <div class="actions">
+        <button class="pri" id="btnStop">✋ ストップ（ここで勝負）</button>
+        <button id="btnReplay">演出をもう一度</button>
+        <button id="btnUnzoom">拡大を閉じる</button>
+      </div>
+      <div class="box" id="judgeBox" style="margin-top:24px">
+        <b>勝敗（最後に）</b>
+        <div class="muted" id="judgeHint" style="margin:6px 0"></div>
+        <button class="pri" id="btnJudge" style="width:100%;height:56px;font-size:18px">⚖ 勝敗を発表</button>
+        <details style="margin-top:8px"><summary>手で決める（司会の判断で）</summary>
+          <div class="row" style="margin-top:6px"><button id="btnJC" style="color:#088a4c">ゲストDUOの勝ち</button><button id="btnJH" style="color:#e3142d">運営の勝ち</button><button id="btnJD">引き分け</button></div>
+        </details>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>モニター（配信画面と同じ見た目・音なし）</b></div>
+        <div id="monitorWrap"><iframe id="monitor" src="bj_overlay.html?monitor"></iframe></div>
+        <div class="row" style="margin-top:8px"><button id="btnClearFx">演出を止める</button><button id="btnResend">今の状態を送り直す</button></div>
+      </div>
+      <div class="box dicebox">
+        <b>基礎点（主催のダイス）</b>
+        <div class="row" style="margin:8px 0"><span id="diceRule" class="muted"></span></div>
+        <div class="row"><button class="pri" id="btnDice">🎲 ダイスを振る</button><span id="baseNow" class="muted"></span></div>
+        <details style="margin-top:8px"><summary>手で振った出目を入れる</summary>
+          <div class="row" style="margin-top:6px"><input id="diceManual" placeholder="例：3,5" style="width:120px"><button id="btnDiceManual">この出目で演出</button></div>
+          <div class="muted">サイコロ1つずつの目を「,」で区切って入れます。足す数は設定のまま足されます。</div>
+        </details>
+      </div>
+      <div class="box undo">
+        <button id="btnUndo">↩ 1つ戻す</button>
+        <div class="danger">
+          <div class="dh">取り消せない操作</div>
+          <button id="btnReset" class="ghostred"><span class="g" id="resetGauge"></span>⟲ 最初からやり直す（長押し1.5秒）</button>
+          <button id="btnRefreshOv">表示ページ（OBS）を再読み込み</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ③ 問題 ===================== -->
+<section class="tab" id="tab-mondai">
+  <div class="box">
+    <h2>問題文と正答</h2>
+    <div class="help">1行は <b>全角5文字</b> までが一番大きく出ます（半角の英数字は0.5文字で数えます）。超えたぶんは配信画面で文字が少し小さくなります。<br>
+      書き換えたら <b>「保存して反映」</b> を押してください。並び順はここでは変わりません（下の「シャッフル」で並べ替えます）。</div>
+    <table class="qtable"><thead><tr><th>#</th><th>1行目</th><th>2行目</th><th>3行目</th><th>正答</th></tr></thead><tbody id="qbody"></tbody></table>
+    <p id="distMsg"></p>
+    <div class="row" style="margin-bottom:16px"><button id="btnShuffle">🔀 出題順をシャッフル</button><span class="muted">本番を始める前だけ使えます（最初からやり直すと自動でシャッフルされます）</span></div>
+    <div class="row">
+      <button class="pri" id="btnSaveQ">保存して反映</button>
+      <button id="btnOpenQ">ファイルから読み込む（mondai.js・.txt）</button><input type="file" id="qFile" accept=".js,.txt,text/plain,text/javascript" style="display:none">
+      <button id="btnSaveQFile">ファイルに書き出す（mondai.js）</button>
+      <button id="btnExportQ">mondai.js の書式でコピー</button>
+      <button id="btnLoadFile">見本の問題に戻す</button>
+    </div>
+    <div class="help" style="margin-top:12px">本番の問題と答えは、このページ（公開されているGitHub）には置いていません。<b>この端末の中にだけ</b>保存されます。<br>
+      読み込めるのは、配布版の <b>mondai.js</b> か、同じ書式（「正答：数字」のあとに問題文の行、問題どうしは「---」で区切る）の .txt ファイルです。iPad では「ファイル」アプリから選べます。<br>
+      表示ページ（OBS）には、めくる前の正答は送りません（拡大したときに、その1問の正答だけを送ります）。</div>
+  </div>
+</section>
+
+<!-- ===================== ④ 設定 ===================== -->
+<section class="tab" id="tab-conf">
+  <div class="box">
+    <h2>配信画面に出す文字</h2>
+    <div class="row"><label>ゲストDUOの名前（ワイプの右の札・下の帯） <input id="cfChallenger" size="22" placeholder="例：○○DUO"></label></div>
+    <div class="row" style="margin-top:8px"><label>流れる文字（空なら自動） <input id="cfTicker" size="60"></label></div>
+    <div class="row" style="margin-top:8px"><label>合計欄の札 <input id="cfWipe" size="16" placeholder="GUEST DUO"></label><span class="muted">「なし」と書くと札を消します</span></div>
+  </div>
+  <div class="box">
+    <h2>ワイプの場所</h2>
+    <div class="help">ワイプはOBSで<b>いちばん上</b>に置きます。ここではワイプの白い枠の位置・大きさを決めます（ワイプの中身はこの枠の内側に合わせます）。<br>
+      ワイプ側に自前の枠があるときは、BLACK JACK の枠は「なし」にすると二重になりません。「透明の穴にする」は、ワイプを配信画面の下に置く特別な使い方のときだけオンにします（ふだんはオフ）。</div>
+    <div class="row"><label><input type="checkbox" id="cfWHole"> 透明の穴にする（下のソースが見える）</label>
+      <label>枠 <select id="cfWFrame"><option value="1">BLACK JACK の白い枠を付ける</option><option value="0">なし（ワイプ側の枠を使う）</option></select></label></div>
+    <div class="row" style="margin-top:8px">
+      <label>左 x <input id="cfWX" type="number" style="width:80px"></label><label>上 y <input id="cfWY" type="number" style="width:80px"></label>
+      <label>幅 <input id="cfWW" type="number" style="width:80px"></label><label>高さ <input id="cfWH" type="number" style="width:80px"></label>
+      <label>角の丸み <input id="cfWR" type="number" min="0" style="width:70px"></label>
+      <button id="btnWReset" style="padding:4px 10px">最初の値に戻す</button>
+    </div>
+    <div class="muted" style="margin-top:6px">最初の値：x 1464・y 16・幅 384・高さ 216・丸み 16（16:9。解答一致させまSHOWと同じ大きさ。白い枠8pxの内側の透明部分は 368×200）。下の合計欄は y 248 から始まるので、高さは 216 のままがおすすめです（すき間16）。</div>
+  </div>
+  <div class="box">
+    <h2>基礎点のダイス</h2>
+    <div class="row">
+      <label>サイコロの数 <input id="cfDiceN" type="number" min="1" max="5" value="2" style="width:70px"></label>
+      <label>面の数 <input id="cfDiceF" type="number" min="2" max="100" value="6" style="width:70px"></label>
+      <label>足す数 <input id="cfDiceAdd" type="number" min="0" max="99" value="0" style="width:70px"></label>
+      <span class="muted">合計が22以上なら運営もバースト（ゲストDUOがバーストしていなければゲストDUOの勝ち）。6面はサイコロが転がり、それ以外は数字の札がくるくる回ります</span>
+    </div>
+  </div>
+  <div class="box" id="sndBox">
+    <h2>効果音</h2>
+    <div class="help">場面ごとに、最初から入っている音（合成音）・自分で用意した音声ファイル・鳴らさない、を選べます。<br>
+      ファイルは、聞き比べページと同じ Kenney の CC0 の音（このページといっしょに置いてある se フォルダの中）から選びます。<br>
+      ［聞き比べで選んだ音を取り込む］を押すと、この端末で効果音の聞き比べページ（遠隔版）で選んだ音がそのまま入ります。<br>
+      ▶ここ＝この端末で試し聞き（OBSには流れません）。▶OBS＝視点主さんのOBSの【前面】で鳴らします（配信中は気をつけて）。<br>
+      変えたら下の［保存して反映］を押すと配信画面に届きます。</div>
+    <div class="row" style="margin-bottom:8px"><label>全体の音の大きさ <input id="cfVol" type="range" min="0" max="1" step="0.05" value="0.6"></label><span class="muted" id="cfVolTxt"></span></div>
+    <table class="sndtbl"><thead><tr><th>場面</th><th>鳴らす音</th><th>ファイル（se の中）</th><th>大きさ</th><th>試し聞き</th></tr></thead><tbody id="sndRows"></tbody></table>
+    <div class="row" style="margin-top:12px"><button class="pri" id="btnSaveSnd">保存して反映</button><button id="btnSndReset">全部「最初の音」に戻す</button><button id="btnSndStop">止める</button><button id="btnSndImport">聞き比べで選んだ音を取り込む</button>
+      <span class="muted">ファイルが見つからないときや読めないときは、本番では自動で最初の音が鳴ります</span></div>
+  </div>
+  <div class="box">
+    <h2>そのほか</h2>
+    <div class="row"><label><input type="checkbox" id="cfShowAns"> 操作画面のパネルに正答を小さく出す</label></div>
+    <div class="row" style="margin-top:8px"><label>文字のフォント <input id="cfFont" size="40" placeholder="空ならおまかせ（例：'M PLUS Rounded 1c'）"></label>
+      <span class="muted">ほかのDUO Live!!画面と同じフォント名を入れるとそろいます（視点主さんのPCに入っているフォント）</span></div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="btnSaveConf">保存して反映</button></div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="resumeModal"><div class="in">
+  <h3 style="margin-top:0">前回の続きがあります</h3>
+  <p id="resumeText"></p>
+  <div class="row"><button class="pri" id="btnResume">続きから</button><button id="btnFresh">新しく始める</button></div>
+</div></div>
+
+<script>
+window.BJ_MONDAI_TEXT='';function BJ_MONDAI(t){window.BJ_MONDAI_TEXT=t;}
+</script>
+<script src="mondai.js"></script>
+<script src="bj_sound.js"></script>
+<script src="../vdo_common.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LS='duobj_ctl_remote_v1';
+const LAYERS=[{key:'back',file:'bj_back.html',name:'BLACKJACK【背面】'},{key:'front',file:'bj_front.html',name:'BLACKJACK【前面】'}];
+const ONE_FILE='bj_overlay.html';
+
+/* ================= 問題の読み取り ================= */
+function parseMondai(t){
+  const out=[];String(t||'').split(/^\s*-{3,}\s*$/m).forEach(b=>{
+    const lines=b.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
+    let ans=0;const q=[];
+    lines.forEach(l=>{const m=l.match(/^正答\s*[:：]\s*([0-9０-９]+)/);if(m)ans=parseInt(m[1].replace(/[０-９]/g,c=>c.charCodeAt(0)-65248),10);else q.push(l);});
+    out.push({lines:q.slice(0,3),answer:ans});
+  });
+  return out.slice(0,11).map((q,i)=>({id:'q'+(i+1),lines:q.lines,answer:q.answer,status:'idle'}));
+}
+function toMondaiText(qs){return '\n'+qs.map(q=>'正答：'+q.answer+'\n'+q.lines.filter(Boolean).join('\n')).join('\n---\n')+'\n';}
+function width(s){let w=0;for(const ch of s){w+=/[\x20-\x7e｡-ﾟ]/.test(ch)?0.5:1;}return w;}
+
+/* ================= 状態 ================= */
+const fileQs=parseMondai(window.BJ_MONDAI_TEXT);
+function freshGame(qs){return{questions:qs.map(q=>({...q,status:'idle'})),focus:null,total:0,result:null,base:null,judge:null,started:false};}
+let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null');}catch(e){}
+let conf=Object.assign({wipeSource:'',wHole:false,wFrame:true,wX:1464,wY:16,wW:384,wH:216,wR:16,challenger:'',ticker:'',wipe:'',diceN:3,diceF:10,diceAdd:0,volume:0.6,sounds:{},showAns:false,font:'',wsHost:'127.0.0.1',wsPort:4455,wsPass:''},saved&&saved.conf||{});
+if(saved&&saved.conf&&!saved.conf.confV&&saved.conf.diceN==2&&saved.conf.diceF==6&&!(+saved.conf.diceAdd)){conf.diceN=3;conf.diceF=10;}
+if(conf.wX==1438&&conf.wY==14&&conf.wW==430&&conf.wR==18){conf.wX=1440;conf.wY=16;conf.wW=432;conf.wR=16;}
+if(conf.wX==1440&&conf.wY==16&&conf.wW==432&&conf.wH==192){conf.wW=208;}
+if(conf.wX==1440&&conf.wY==16&&conf.wW==208&&conf.wH==192){conf.wX=1464;conf.wW=384;conf.wH=216;}
+if(!conf.wTop){conf.wTop=1;conf.wHole=false;}  // 2026-12-02 ワイプはいちばん上に置くので、背面の穴は最初は使わない  // 2026-12-02 ワイプを16:9へ
+conf.confV=4;
+let bank=(saved&&saved.bank&&saved.bank.length)?saved.bank:fileQs;          // 問題の元（並び替え前）
+let G=(saved&&saved.game)?saved.game:freshGame(bank);
+if(G.started===undefined)G.started=true;
+let hist=[];let fxSeq=Date.now()%1000000;let seq=0;let focusAt=0;let lastResultFx=null;
+
+function persist(){try{localStorage.setItem(LS,JSON.stringify({conf,bank,game:G}));}catch(e){}}
+function snapshot(label){hist.push({label,game:JSON.parse(JSON.stringify(G))});if(hist.length>60)hist.shift();}
+
+/* ================= 送る ================= */
+function publicState(){
+  return{questions:G.questions,focus:G.focus,total:G.total,result:G.result,base:G.base,judge:G.judge||null,started:G.started!==false,
+    challenger:conf.challenger,ticker:conf.ticker,wipeLabel:conf.wipe==='なし'?'':(conf.wipe||'GUEST DUO'),wipe:{hole:!!conf.wHole,frame:!!conf.wFrame,x:+conf.wX,y:+conf.wY,w:+conf.wW,h:+conf.wH,r:+conf.wR},volume:+conf.volume,sounds:conf.sounds||{},
+    style:conf.font?{fontJP:`${/["']/.test(conf.font)?conf.font:"'"+conf.font+"'"},"Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif`}:null};
+}
+function send(fx,cmd){
+  const m={app:'duobj',v:1,seq:++seq,state:publicState()};
+  if(fx){m.fx=fx;m.fxId=++fxSeq;}
+  if(cmd)m.cmd=cmd;
+  // モニター（このページの中・音なし）は、正答を含むそのままの状態
+  try{$('monitor').contentWindow.postMessage(m,'*');}catch(e){}
+  // 表示ページ（OBS）へは VDO.Ninja の部屋で
+  const ok=obsEmit(m);
+  $('notSent').style.display=(conn&&!ok)?'block':'none';
+  persist();renderLive();
+}
+
+
+/* ================= VDO.Ninja の部屋（遠隔） ================= */
+const RK='duoLiveRemote_v1';   // ほかのDUO Live!!ゲームと共通の保存名（部屋の名前と合言葉）
+let conn=null,joined=false;const seenAt={back:0,front:0};let frontAudio='';let rtt=null;
+// 表示ページへは、めくる前の正答を送らない（拡大中の1問とめくった問題だけ）
+function maskState(st){if(!st||!st.questions)return st;
+  return Object.assign({},st,{questions:st.questions.map(q=>(q.status==='done'||q.id===st.focus)?q:Object.assign({},q,{answer:0}))});}
+function obsEmit(m){
+  if(!conn)return false;
+  const dm=Object.assign({},m);if(dm.state)dm.state=maskState(dm.state);
+  conn.send({kind:'bj',m:dm});
+  return isLive('back')||isLive('front');
+}
+function isLive(k){return Date.now()-seenAt[k]<7000;}
+function onData(d){
+  if(!d||!d.kind)return;
+  if(d.kind==='bj-hello'){
+    const k=d.layer==='back'?'back':'front';const was=isLive(k);seenAt[k]=Date.now();
+    if(k==='front')frontAudio=d.audio||'';if(d.ping)rtt=Date.now()-d.ping;
+    if(!was){setTimeout(()=>obsEmit({app:'duobj',v:1,seq:++seq,cmd:'clear',state:publicState()}),300);}
+    lamps();
+  }
+}
+function lamps(){
+  const b=isLive('back'),f=isLive('front');
+  if(!conn)setLamp('obs','','部屋：まだ入っていません');else if(!joined)setLamp('obs','mid','部屋：入っています…');else setLamp('obs','ok','部屋：入りました');
+  const t='背面'+(b?'○':'×')+'　前面'+(f?'○':'×');
+  setLamp('ov',!conn?'':(b&&f)?'ok':(b||f)?'mid':'ng','表示ページ：'+(conn?t:'？'));
+  const L=$('lampBig'),T=$('lampBigT');let cls='',h='',sm='';
+  if(!conn){h='まだ部屋に入っていません';sm='部屋の名前と合言葉を入れて［入る］を押してください';}
+  else if(!joined){cls='mid';h='部屋に入っています…';sm='VDO.Ninja につないでいます';}
+  else if(!b&&!f){cls='ng';h='部屋に入りました ／ 表示ページ（OBS）が見つかりません';sm='視点主さんのOBSに、同じ部屋の【背面】【前面】のURLが入っているか確かめてください（OBSで映していない間は見つからないことがあります）';}
+  else if(!(b&&f)){cls='mid';h=(b?'【背面】':'【前面】')+'だけつながっています';sm=(b?'【前面】':'【背面】')+'のURLが視点主さんのOBSに入っているか確かめてください';}
+  else if(frontAudio&&frontAudio!=='running'){cls='mid';h='【背面】【前面】とつながりました（【前面】の音はまだオフ）';sm='ふつうのブラウザで開いた【前面】は、1回タップ（クリック）すると音が出ます（OBSでは要りません）';}
+  else{cls='ok';h='【背面】【前面】とつながっています';sm='往復 '+(rtt==null?'―':rtt+' ミリ秒')+'。準備ができたら 3 の［テスト表示を送る］へ';}
+  L.className='lampbig '+cls;T.innerHTML='';const bb=document.createElement('b');bb.textContent=h;const s2=document.createElement('small');s2.textContent=sm;T.append(bb,s2);
+  $('st1').className='step'+(joined?' done':'');$('st2').className='step'+(b&&f?' done':'');
+}
+function join(){
+  const room=DuoVdo.clean($('room').value.trim()),pw=DuoVdo.cleanPw($('pw').value.trim());$('room').value=room;$('pw').value=pw;
+  if(!room||!pw){toast('部屋の名前と合言葉の両方を入れてください');return;}
+  try{localStorage.setItem(RK,JSON.stringify({room,pw}));}catch(e){}
+  if(conn)conn.close();joined=false;seenAt.back=seenAt.front=0;
+  conn=DuoVdo.connect(room,pw,'bj-control',onData);
+  conn.iframe.onload=()=>{joined=true;lamps();};
+  lamps();buildGuide();
+}
+function leave(){if(conn)conn.close();conn=null;joined=false;seenAt.back=seenAt.front=0;lamps();$('notSent').style.display='none';}
+const BASE=location.origin+location.pathname.replace(/[^/]*$/,'');
+function roomHash(){const r=DuoVdo.clean($('room').value),p=DuoVdo.cleanPw($('pw').value);return (r&&p)?DuoVdo.makeHash(r,p):'';}
+function urlOf(file){const h=roomHash();return h?BASE+file+h:'';}
+function guideSteps(){
+  return [
+    'OBSで、BLACK JACK を映すシーンを開く',
+    'ソースの［＋］→［ブラウザ］で新しいソースを作り、名前を「BLACKJACK【背面】」にする',
+    'プロパティで「ローカルファイル」のチェックを外し、URL欄に【背面】のURLを貼る。幅 1920・高さ 1080。ほかはそのままでOK',
+    'もう1つ［ブラウザ］を足して「BLACKJACK【前面】」。URL欄に【前面】のURL、幅 1920・高さ 1080。「OBSで音声を制御する」にチェック（効果音はこちらから出ます）',
+    'どちらも「表示されていないときにソースをシャットダウン」と「シーンがアクティブになったときブラウザの表示を更新」はチェックなしがおすすめ（切れずにつながったままになります）',
+    'ソースの並びを、上から「ワイプ（StreamKit）」→「【前面】」→「【背面】」にする（ワイプがいちばん上）。どちらも位置 (0,0)・拡大縮小なし',
+    'ワイプは (1464,16) 384×216 の白い枠の内側（368×200）に合わせる。discord-wipe-css の設定値は配布版の「ワイプ（discord-wipe-css）の設定.txt」のとおり',
+    '操作する人に「入れました」と伝える（操作ページのランプが緑になります）'
+  ];
+}
+function buildGuide(){const ol=$('guideList');ol.innerHTML='';guideSteps().forEach(t=>{const li=document.createElement('li');li.textContent=t;ol.appendChild(li);});}
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg);}catch(e){prompt('この文字をコピーしてください',t);}}
+function needRoom(){if(!roomHash()){toast('先に部屋の名前と合言葉を入れてください');return true;}return false;}
+async function refreshOverlay(){
+  if(!conn){toast('部屋に入っていません');return;}
+  conn.send({kind:'bj-reload'});
+  toast('表示ページ（OBS）に再読み込みをお願いしました');setTimeout(()=>send(null,'clear'),3000);
+}
+function setLamp(which,cls,text){const el=$(which==='obs'?'lampObs':'lampOv');el.className='lamp '+(cls||'');el.querySelector('span').textContent=text;}
+
+/* ================= 本番の操作 ================= */
+function qIndex(id){return G.questions.findIndex(q=>q.id===id);}
+function qLabel(q){return q.lines.join('');}
+function clickPanel(id){
+  if(G.started===false){toast('先に「▶ スタート（カードを配る）」を押してください');return;}
+  if(G.result){toast('もう決着しています。続けるときは「1つ戻す」か「最初からやり直す」');return;}
+  const q=G.questions[qIndex(id)];if(!q||q.status==='done')return;
+  if(G.focus===id){
+    if(Date.now()-focusAt<800)return; // ダブルクリック防止
+    reveal(q);return;
+  }
+  const prev=G.focus;
+  G.focus=id;focusAt=Date.now();
+  send([{name:'zoom',id,answer:q.answer}]);
+  if(prev){const pq=G.questions[qIndex(prev)];toast(`「${qLabel(pq)}」の拡大を閉じて、「${qLabel(q)}」を拡大しました`);}
+}
+function reveal(q){
+  snapshot(`「${qLabel(q)}」の +${q.answer} を取り消す`);
+  q.status='done';G.total+=q.answer;G.focus=null;
+  const fx=[{name:'reveal',id:q.id,answer:q.answer,total:G.total}];
+  if(G.total===21){G.result='bj';fx.push({name:'bj',total:G.total});}
+  else if(G.total>21){G.result='bust';fx.push({name:'bust',total:G.total});}
+  lastResultFx=fx.slice(1);
+  send(fx);
+}
+function doStop(){
+  if(G.started===false){toast('まだスタートしていません');return;}
+  if(G.result){toast('もう決着しています');return;}
+  if(G.focus){toast('拡大中の問題があります。先に「拡大を閉じる」か、もう一度押して公開してください');return;}
+  snapshot('ストップを取り消す');G.result='stop';lastResultFx=[{name:'stop',total:G.total}];send(lastResultFx);
+}
+function replay(){
+  const map={stop:'stop',bj:'bj',bust:'bust'};
+  if(!G.result){toast('まだストップ・ブラックジャック・バーストになっていません');return;}
+  if(G.judge){send([{name:'judge',winner:G.judge,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);return;}
+  send([{name:map[G.result],total:G.total}]);
+}
+function autoWinner(){
+  if(!G.result)return{w:null,why:'先に「ストップ」か、ブラックジャック／バーストで決着させてください'};
+  if(G.result==='bust')return{w:'house',why:'ゲストDUOがバーストなので運営の勝ち'};
+  if(!(G.base&&G.base.shown))return{w:null,why:'先に「ダイスを振る」で運営の基礎点を出してください'};
+  if(G.base.value>21)return{w:'challenger',why:`運営がバースト（基礎点 ${G.base.value}）なのでゲストDUOの勝ち`};
+  const t=G.total,b=G.base.value;
+  if(t>b)return{w:'challenger',why:`合計 ${t} ＞ 基礎点 ${b} なのでゲストDUOの勝ち`};
+  if(t<b)return{w:'house',why:`合計 ${t} ＜ 基礎点 ${b} なので運営の勝ち`};
+  return{w:'draw',why:`合計 ${t} ＝ 基礎点 ${b} なので引き分け`};
+}
+function judge(w){
+  if(!w){const a=autoWinner();if(!a.w){toast(a.why);return;}w=a.w;}
+  if(!G.result){toast('先に「ストップ」か、ブラックジャック／バーストで決着させてください');return;}
+  snapshot('勝敗の発表を取り消す');G.judge=w;
+  send([{name:'judge',winner:w,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);
+}
+function startGame(){
+  if(G.started!==false){toast('もうスタートしています（最初からやり直すと、また緑のテーブルに戻ります）');return;}
+  snapshot('スタートを取り消す（緑のテーブルに戻す）');G.started=true;send([{name:'deal'}]);
+}
+function unzoom(){if(!G.focus)return;G.focus=null;send([{name:'unzoom'}]);}
+function undo(){
+  const h=hist.pop();if(!h){toast('戻せる操作がありません');return;}
+  G=h.game;send(null,'clear');toast('戻しました：'+h.label.replace(/を(取り消す|戻す)$/,''));
+}
+function rollDice(manual){
+  const n=Math.max(1,Math.min(5,+conf.diceN||1)),f=Math.max(2,+conf.diceF||6),add=+conf.diceAdd||0;
+  let dice;
+  if(manual){dice=manual.split(/[,、，\s]+/).filter(Boolean).map(x=>parseInt(String(x).replace(/[０-９]/g,c=>c.charCodeAt(0)-65248),10));
+    if(!dice.length||dice.some(v=>!(v>=1&&v<=f))){toast(`出目は 1〜${f} の数字を「,」で区切って入れてください`);return;}}
+  else dice=Array.from({length:n},()=>1+Math.floor(Math.random()*f));
+  const value=dice.reduce((a,b)=>a+b,0)+add;
+  snapshot('基礎点のダイスを取り消す');
+  G.base={value,dice,shown:true};
+  send([{name:'dice',dice,faces:f,add,value}]);
+}
+function shuffle(){
+  if(G.questions.some(q=>q.status==='done')){toast('本番中はシャッフルできません（最初からやり直すと使えます）');return;}
+  snapshot('シャッフル前に戻す');
+  const a=G.questions.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  G.questions=a;G.focus=null;send(null,'clear');
+  toastUndo('出題順をシャッフルしました');
+}
+function resetGame(){
+  snapshot('やり直す前に戻す');
+  G=freshGame(bank);
+  // 新しく始めるときは毎回シャッフル
+  const a=G.questions;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  send(null,'clear');toastUndo('最初からやり直しました（出題順もシャッフル。配信画面は緑のテーブルに戻りました）',30000);
+}
+
+/* ================= 本番の表示 ================= */
+const SLOT_ORDER=[0,1,2,'sum',3,4,5,6,7,8,9,10];
+function renderLive(){
+  {const w=$('sampleWarn');if(w)w.style.display=G.questions.length&&G.questions.every(q=>/^見本の/.test(q.lines[0]||''))?'block':'none';}
+  const g=$('pgrid');g.innerHTML='';g.classList.toggle('focusing',!!G.focus);
+  SLOT_ORDER.forEach(k=>{
+    if(k==='sum'){
+      const c=document.createElement('div');c.className='sumcell';const t=G.total;
+      if(G.result==='bj'||t===21)c.classList.add('bj');else if(G.result==='bust'||t>21)c.classList.add('bust');else if(t>=18)c.classList.add('danger');else if(t>=15)c.classList.add('warn');
+      c.innerHTML=`<div class="h">合計（ワイプの下）</div><div class="n">${t}</div><div class="h">${t>21?(t-21)+'オーバー':'あと'+(21-t)}</div>`;g.appendChild(c);return;}
+    const q=G.questions[k];if(!q)return;
+    const b=document.createElement('button');b.className='pbtn';
+    if(q.status==='done'){b.classList.add('done');b.innerHTML=`<span class="lab">公開済</span><span class="big">${q.answer}</span><span style="font-size:13px">${q.lines.join(' ')}</span>`;b.disabled=true;}
+    else{
+      if(G.focus===q.id)b.classList.add('zoom');
+      b.innerHTML=`<span class="lab">${G.focus===q.id?'拡大中':'未選択'}</span>${conf.showAns?`<span class="ansS">正答 ${q.answer}</span>`:''}${q.lines.map(l=>`<span>${l.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')}</span>`).join('')}`;
+      if(G.result)b.disabled=true;
+      b.onclick=()=>clickPanel(q.id);
+    }
+    g.appendChild(b);
+  });
+  // 状態バー
+  const sb=$('statusBar');sb.className='';let txt,sub='';
+  const doneN=G.questions.filter(q=>q.status==='done').length;
+  if(G.judge){txt=G.judge==='challenger'?'🏆 ゲストDUOの勝ち！':G.judge==='house'?'🏠 運営の勝ち！':'🤝 引き分け';sb.className='end';}
+  else if(G.result==='bj'){txt='🎉 ブラックジャック達成！（合計21）';sb.className='end';}
+  else if(G.result==='bust'){txt=`💥 バースト（合計 ${G.total}）`;sb.className='bust';}
+  else if(G.result==='stop'){txt=`✋ ストップ（合計 ${G.total} で勝負）`;sb.className='end';}
+  else if(G.focus){const q=G.questions[qIndex(G.focus)];txt=`「${q.lines.join('')}」を拡大中 → もう一度押すと正答を公開して加点`;sb.className='zoom';}
+  else if(G.started===false)txt='スタート前：配信画面は緑のテーブルだけです。「▶ スタート」でカードを配ります';
+  else txt=doneN?'パネルを選んでください（続けるか、ストップか）':'待機中：パネルを選んでください';
+  sub=`合計 ${G.total} ／ 公開 ${doneN}問 ／ 基礎点 ${G.base&&G.base.shown?G.base.value+(G.base.value>21?'（BUST）':''):'未決定'}`;
+  $('statusText').textContent=txt;$('statusSub').textContent=sub;
+  $('btnStart').disabled=G.started!==false;$('startRow').style.display=G.started!==false?'none':'';$('pgrid').style.opacity=G.started===false?.45:1;
+  $('btnStop').disabled=!!G.result||G.started===false;$('btnReplay').disabled=!G.result;$('btnUnzoom').disabled=!G.focus;
+  $('btnShuffle').disabled=G.questions.some(q=>q.status==='done');
+  const h=hist[hist.length-1];$('btnUndo').textContent='↩ 1つ戻す'+(h?`（${h.label}）`:'');$('btnUndo').disabled=!h;
+  $('diceRule').textContent=`${conf.diceF}面のサイコロ ${conf.diceN}個${+conf.diceAdd?` ＋ ${conf.diceAdd}`:''}／22以上で運営もバースト（④設定で変更）`;
+  {const a=autoWinner();$('judgeHint').textContent=G.judge?('発表済み：'+(G.judge==='challenger'?'ゲストDUOの勝ち':G.judge==='house'?'運営の勝ち':'引き分け')+'（もう一度出すときは「演出をもう一度」）'):a.why;$('btnJudge').disabled=!a.w||!!G.judge;$('btnJudge').textContent='⚖ 勝敗を発表'+(a.w&&!G.judge?`（${a.w==='challenger'?'ゲストDUOの勝ち':a.w==='house'?'運営の勝ち':'引き分け'}）`:'');['btnJC','btnJH','btnJD'].forEach(id=>$(id).disabled=!G.result);}
+  $('baseNow').textContent=G.base&&G.base.shown?`いまの基礎点：${G.base.value}${G.base.value>21?'（運営バースト）':''}`:'';
+}
+
+/* ================= 問題タブ ================= */
+function renderQ(){
+  const tb=$('qbody');tb.innerHTML='';
+  bank.forEach((q,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${i+1}</td>`+[0,1,2].map(k=>`<td><input class="l" data-i="${i}" data-k="${k}" value="${(q.lines[k]||'').replace(/"/g,'&quot;')}"><span class="cnt"></span></td>`).join('')+
+      `<td><select data-i="${i}" data-a="1">${[1,2,3,4,5,6,7,8].map(n=>`<option ${n===q.answer?'selected':''}>${n}</option>`).join('')}</select></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input.l').forEach(inp=>{const f=()=>{const w=width(inp.value);const c=inp.nextElementSibling;c.textContent=w?`${w}/5`:'';c.classList.toggle('over',w>5);inp.classList.toggle('over',w>5);};inp.oninput=()=>{f();distCheck();};f();});
+  tb.querySelectorAll('select').forEach(s=>s.onchange=distCheck);
+  distCheck();
+}
+function readQ(){
+  const out=bank.map(q=>({...q,lines:[...q.lines]}));
+  document.querySelectorAll('#qbody input.l').forEach(inp=>{out[+inp.dataset.i].lines[+inp.dataset.k]=inp.value.trim();});
+  document.querySelectorAll('#qbody select').forEach(s=>{out[+s.dataset.i].answer=+s.value;});
+  out.forEach(q=>{q.lines=q.lines.filter((l,i,a)=>l||a.slice(i+1).some(Boolean));});
+  return out;
+}
+function distCheck(){
+  const want={1:1,2:2,3:2,4:2,5:1,6:1,7:1,8:1};const have={};
+  document.querySelectorAll('#qbody select').forEach(s=>{have[s.value]=(have[s.value]||0)+1;});
+  const bad=Object.keys(want).filter(k=>(have[k]||0)!==want[k]).map(k=>`${k}が${have[k]||0}問`);
+  const over=[...document.querySelectorAll('#qbody input.over')].length;
+  $('distMsg').innerHTML=(bad.length?`<span class="ng">⚠ 正答の内訳が元の決まり（1が1問・2〜4が各2問・5〜8が各1問）と違います：${bad.join('、')}</span>`:'<span class="ok">✓ 正答の内訳は元の決まりどおりです</span>')+
+    (over?`<br><span class="ng">⚠ 5文字を超えている行が ${over} 行あります（配信画面では少し小さく出ます）</span>`:'');
+}
+function saveQ(){
+  const nb=readQ();
+  bank=nb;
+  // 本番中の問題にも文言を反映（並び・公開状態はそのまま）
+  G.questions=G.questions.map(q=>{const n=nb.find(x=>x.id===q.id);return n?{...q,lines:n.lines,answer:q.status==='done'?q.answer:n.answer}:q;});
+  send(null,'clear');toast('問題を保存して反映しました');
+}
+
+/* ================= 設定タブ ================= */
+function loadConf(){
+  $('cfChallenger').value=conf.challenger;$('cfTicker').value=conf.ticker;$('cfWipe').value=conf.wipe;$('cfWHole').checked=!!conf.wHole;$('cfWFrame').value=conf.wFrame?'1':'0';$('cfWX').value=conf.wX;$('cfWY').value=conf.wY;$('cfWW').value=conf.wW;$('cfWH').value=conf.wH;$('cfWR').value=conf.wR;
+  $('cfDiceN').value=conf.diceN;$('cfDiceF').value=conf.diceF;$('cfDiceAdd').value=conf.diceAdd;$('cfVol').value=conf.volume;$('cfShowAns').checked=!!conf.showAns;$('cfFont').value=conf.font;
+}
+function saveConf(){
+  Object.assign(conf,{challenger:$('cfChallenger').value.trim(),ticker:$('cfTicker').value.trim(),wipe:$('cfWipe').value.trim(),wHole:$('cfWHole').checked,wFrame:$('cfWFrame').value==='1',wX:+$('cfWX').value||0,wY:+$('cfWY').value||0,wW:Math.max(40,+$('cfWW').value||384),wH:Math.max(40,+$('cfWH').value||216),wR:Math.max(0,+$('cfWR').value||0),
+    diceN:+$('cfDiceN').value||1,diceF:+$('cfDiceF').value||6,diceAdd:+$('cfDiceAdd').value||0,volume:+$('cfVol').value,showAns:$('cfShowAns').checked,font:$('cfFont').value.trim()});
+  send(null,'clear');toast('設定を保存して反映しました');
+}
+
+
+/* ================= 効果音 ================= */
+// se フォルダの音（Kenney・CC0。聞き比べページと同じもの）
+const SE_FILES=['bong_001.wav','confirmation_001.wav','confirmation_002.wav','confirmation_003.wav','confirmation_004.wav','drop_001.wav','drop_002.wav','drop_003.wav','drop_004.wav','error_003.wav','error_005.wav','error_006.wav','glass_001.wav','glass_002.wav','glass_004.wav','glitch_004.wav','maximize_002.wav','maximize_004.wav','maximize_005.wav','maximize_006.wav','maximize_008.wav','open_002.wav','pluck_002.wav','question_001.wav','scratch_004.wav','scratch_005.wav','scroll_001.wav','scroll_002.wav','scroll_003.wav','scroll_005.wav','select_001.wav','select_002.wav','select_004.wav','switch_002.wav','tick_001.wav','tick_002.wav','ui_click1.wav','ui_click3.wav','ui_switch7.wav'];
+function sndRow(key){return document.querySelector('#sndRows tr[data-k="'+key+'"]');}
+function readSnd(){const o={};BJS.SLOTS.forEach(([k])=>{const r=sndRow(k);const mode=r.querySelector('.mode').value,file=r.querySelector('.fname').value.trim(),vol=+r.querySelector('.vol').value;
+  if(mode!=='synth'||file||vol!==1)o[k]={mode,file,vol};});return o;}
+function checkFile(r){const st=r.querySelector('.fst'),mode=r.querySelector('.mode').value,file=r.querySelector('.fname').value.trim();
+  r.querySelector('td.ftd').classList.toggle('dis',mode!=='file');
+  r.classList.toggle('changed',mode!=='synth'||+r.querySelector('.vol').value!==1);
+  r.querySelector('.vtxt').textContent=Math.round(+r.querySelector('.vol').value*100)+'%';
+  if(mode!=='file'){st.textContent='';st.className='fst';return;}
+  if(!file){st.textContent='ファイルを選んでください';st.className='fst ng';return;}
+  st.textContent='確認中…';st.className='fst';
+  const a=new Audio();const my=r.dataset.chk=String(Math.random());
+  a.oncanplaythrough=()=>{if(r.dataset.chk!==my)return;st.textContent='✓ 見つかりました（'+(a.duration?a.duration.toFixed(1)+'秒':'')+'）';st.className='fst ok';};
+  a.onerror=()=>{if(r.dataset.chk!==my)return;st.textContent='✗ 読めません';st.className='fst ng';};
+  a.preload='auto';a.src=BJS.base+encodeURIComponent(file);a.load();}
+function buildSnd(){
+  const tb=$('sndRows');tb.innerHTML='';
+  BJS.SLOTS.forEach(([k,label])=>{const c=(conf.sounds||{})[k]||{};const tr=document.createElement('tr');tr.dataset.k=k;
+    tr.innerHTML=`<td>${label}</td>
+      <td><select class="mode"><option value="synth">最初の音</option><option value="file">ファイル</option><option value="off">鳴らさない</option></select></td>
+      <td class="ftd"><select class="fname">${SE_FILES.map(f=>`<option value="${f}">${f.replace(/\.wav$/,'')}</option>`).join('')}</select><span class="fst"></span></td>
+      <td><input class="vol" type="range" min="0" max="2" step="0.1"> <span class="vtxt muted"></span></td>
+      <td style="white-space:nowrap"><button class="here">▶ここ</button> <button class="obs">▶OBS</button></td>`;
+    tb.appendChild(tr);
+    if(c.file&&!SE_FILES.includes(c.file)){const o=document.createElement('option');o.value=c.file;o.textContent=c.file+'（se に無い）';tr.querySelector('.fname').appendChild(o);}
+    tr.querySelector('.mode').value=c.mode||'synth';tr.querySelector('.fname').value=c.file||SE_FILES[0];tr.querySelector('.vol').value=typeof c.vol==='number'?c.vol:1;
+    tr.querySelector('.mode').onchange=()=>checkFile(tr);tr.querySelector('.fname').onchange=()=>{tr.querySelector('.mode').value='file';checkFile(tr);};
+    tr.querySelector('.vol').oninput=()=>checkFile(tr);
+    tr.querySelector('.here').onclick=()=>{BJS.stopSounds();BJS.setVol(+$('cfVol').value);BJS.setSounds(readSnd());BJS.sfx(k,true);};
+    tr.querySelector('.obs').onclick=()=>{
+      if(!conn){toast('部屋に入っていません（① はじめに で入ってください）');return;}
+      const st=publicState();st.volume=+$('cfVol').value;st.sounds=readSnd();
+      obsEmit({app:'duobj',v:1,seq:++seq,cmd:'sfx',name:k,state:st});toast('OBSで「'+label+'」を鳴らしました');};
+    checkFile(tr);
+  });
+  $('cfVolTxt').textContent=Math.round(+$('cfVol').value*100)+'%';
+}
+$('cfVol').addEventListener('input',()=>{$('cfVolTxt').textContent=Math.round(+$('cfVol').value*100)+'%';});
+$('btnSaveSnd').onclick=()=>{conf.sounds=readSnd();conf.volume=+$('cfVol').value;send(null,'clear');
+  const ng=[...document.querySelectorAll('#sndRows .fst.ng')].length;toast(ng?'保存しました。見つからないファイルが'+ng+'つあります（その場面は最初の音が鳴ります）':'効果音を保存して反映しました');};
+$('btnSndReset').onclick=()=>{document.querySelectorAll('#sndRows tr').forEach(r=>{r.querySelector('.mode').value='synth';r.querySelector('.vol').value=1;checkFile(r);});toast('全部「最初の音」にしました。［保存して反映］で配信画面に届きます');};
+$('btnSndStop').onclick=()=>BJS.stopSounds();
+
+/* ================= こまごま ================= */
+let toastT=0;
+function toast(msg,ms){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||3500);}
+function toastUndo(msg,ms){const t=$('toast');t.innerHTML='';t.append(msg);const b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{undo();t.style.display='none';};t.appendChild(b);t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||8000);}
+function showTab(name){document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+name));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));fitMonitor();try{localStorage.setItem('duobj_tab',name);}catch(e){}}
+function fitMonitor(){const w=$('monitorWrap').clientWidth;if(w)$('monitor').style.transform=`scale(${w/1920})`;}
+addEventListener('resize',fitMonitor);
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('btnTest').onclick=()=>{if(!conn){toast('先に部屋に入ってください');return;}send([{name:'toast',text:'接続テスト OK！'}]);};
+$('btnTestYes').onclick=()=>{$('st3').className='step done';$('testHelp').style.display='none';toast('準備完了です！ 本番タブへどうぞ');};
+$('btnTestNo').onclick=()=>{$('testHelp').style.display='block';};
+$('btnGoLive').onclick=()=>showTab('live');
+$('btnJoin').onclick=join;$('btnLeave').onclick=leave;
+$('btnShowPw').onclick=()=>{const p=$('pw');p.type=p.type==='password'?'text':'password';$('btnShowPw').textContent=p.type==='password'?'合言葉を見る':'合言葉をかくす';};
+$('btnNew').onclick=()=>{$('room').value='duo-'+DuoVdo.randomWord(8);$('pw').value=DuoVdo.randomWord(16);$('pw').type='text';$('btnShowPw').textContent='合言葉をかくす';toast('新しい部屋と合言葉を作りました。［入る］を押してください');};
+$('btnCopyBack').onclick=()=>{if(needRoom())return;copyText(urlOf('display_back.html'),'【背面】のURLをコピーしました');};
+$('btnCopyFront').onclick=()=>{if(needRoom())return;copyText(urlOf('display_front.html'),'【前面】のURLをコピーしました');};
+$('btnCopyOp').onclick=()=>{if(needRoom())return;copyText(urlOf(''),'操作する人に渡すリンクをコピーしました');};
+$('btnCopyGuide').onclick=()=>{if(needRoom())return;
+  const t='DUO MISSION「BLACK JACK」表示ページの入れ方（OBS）\n\n'+guideSteps().map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n【背面】のURL\n'+urlOf('display_back.html')+'\n\n【前面】のURL\n'+urlOf('display_front.html')+'\n\n※URLには部屋の名前と合言葉が入っています。人に見せないでください。';
+  copyText(t,'視点主さん向けの手順をコピーしました（DMで渡してください）');};
+
+$('btnStop').onclick=doStop;$('btnStart').onclick=startGame;$('btnReplay').onclick=replay;$('btnUnzoom').onclick=unzoom;
+$('btnClearFx').onclick=()=>send(null,'clear');$('btnResend').onclick=()=>{send(null,'clear');toast('今の状態を送り直しました');};
+$('btnRefreshOv').onclick=refreshOverlay;
+$('btnDice').onclick=()=>rollDice();$('btnDiceManual').onclick=()=>rollDice($('diceManual').value);
+$('btnUndo').onclick=undo;$('btnJudge').onclick=()=>judge();$('btnJC').onclick=()=>judge('challenger');$('btnJH').onclick=()=>judge('house');$('btnJD').onclick=()=>judge('draw');$('btnShuffle').onclick=shuffle;
+// 最初からやり直す：長押し1.5秒
+(function(){const b=$('btnReset'),g=$('resetGauge');let t0=0,raf=0;
+  const start=e=>{e.preventDefault();t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/1500);g.style.width=(k*100)+'%';if(k>=1){g.style.width='0';t0=0;resetGame();return;}raf=requestAnimationFrame(step);};raf=requestAnimationFrame(step);};
+  const end=()=>{cancelAnimationFrame(raf);if(t0&&performance.now()-t0<1500)toast('最初からやり直すときは、1.5秒長押ししてください');t0=0;g.style.width='0';};
+  b.addEventListener('pointerdown',start);b.addEventListener('pointerup',end);b.addEventListener('pointerleave',()=>{cancelAnimationFrame(raf);t0=0;g.style.width='0';});})();
+$('btnSaveQ').onclick=saveQ;
+$('btnLoadFile').onclick=()=>{bank=parseMondai(window.BJ_MONDAI_TEXT);renderQ();toast('見本の問題を入れました。「保存して反映」で配信画面にも出ます');};
+$('btnOpenQ').onclick=()=>$('qFile').click();
+$('qFile').onchange=()=>{const f=$('qFile').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let t=String(r.result||'');const m=t.match(/BJ_MONDAI\(\s*`([\s\S]*?)`\s*\)/);if(m)t=m[1];
+  const qs=parseMondai(t);$('qFile').value='';if(!qs.length){toast('問題が読み取れませんでした（「正答：数字」の行があるか確かめてください）');return;}
+  bank=qs;renderQ();toast(f.name+' から '+qs.length+' 問を読み込みました。「保存して反映」を押してください');};r.readAsText(f,'utf-8');};
+$('btnSaveQFile').onclick=()=>{const t='BJ_MONDAI(`'+toMondaiText(readQ())+'`);\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));a.download='mondai.js';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);toast('mondai.js を書き出しました');};
+$('btnSndImport').onclick=()=>{let sel=null;try{sel=JSON.parse(localStorage.getItem('bj_audition_v1')||'null');}catch(e){}
+  if(!sel){toast('この端末には聞き比べで選んだ音がありません（聞き比べページを、この端末の同じブラウザで使ったときだけ取り込めます）');return;}
+  const AUD=['start','deal','flipl','zoom','flip','coin','tick','stop','bj','bust','roll','land','hbust','drum','win','lose','draw'];
+  let n=0;BJS.SLOTS.forEach(([k])=>{const r=sndRow(k);if(!r)return;const f=sel[k];
+    if(f){if(![...r.querySelector('.fname').options].some(o=>o.value===f)){const o=document.createElement('option');o.value=f;o.textContent=f;r.querySelector('.fname').appendChild(o);}r.querySelector('.mode').value='file';r.querySelector('.fname').value=f;n++;}
+    else if(AUD.includes(k)){r.querySelector('.mode').value='synth';}
+    checkFile(r);});
+  toast('聞き比べで選んだ音を入れました（ファイルの音 '+n+' 場面・ほかは合成音）。［保存して反映］で表示ページに届きます');};
+$('btnExportQ').onclick=()=>{const t=toMondaiText(readQ());navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('コピーできませんでした'));};
+$('btnSaveConf').onclick=saveConf;
+$('btnWReset').onclick=()=>{$('cfWX').value=1464;$('cfWY').value=16;$('cfWW').value=384;$('cfWH').value=216;$('cfWR').value=16;toast('最初の値に戻しました。「保存して反映」で配信画面に出ます');};
+// キーボード：Escで拡大を閉じるだけ（取り返しのつかない操作には割り当てない）
+addEventListener('keydown',e=>{if(e.key==='Escape')unzoom();});
+
+/* ================= 起動 ================= */
+loadConf();renderQ();buildSnd();
+// 初回はシャッフルしておく（元要件：出題順はランダム）
+if(!saved||!saved.game){const a=G.questions;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+renderLive();
+const progressed=G.total>0||G.result||G.questions.some(q=>q.status==='done');
+if(saved&&saved.game&&progressed){
+  $('resumeText').textContent=`合計 ${G.total}・公開 ${G.questions.filter(q=>q.status==='done').length}問${G.result?'（決着済み）':''} の状態から再開できます。`;
+  $('resumeModal').style.display='flex';
+}
+$('btnResume').onclick=()=>{$('resumeModal').style.display='none';send(null,'clear');};
+$('btnFresh').onclick=()=>{$('resumeModal').style.display='none';resetGame();};
+{const h=DuoVdo.readHash();let sv={};try{sv=JSON.parse(localStorage.getItem(RK)||'{}');}catch(e){}
+ $('room').value=h.room||sv.room||'';$('pw').value=h.pw||sv.pw||'';if(location.hash)history.replaceState(null,'',location.pathname);}
+buildGuide();lamps();
+let firstTab='setup';try{firstTab=localStorage.getItem('duobj_tab')||'setup';}catch(e){}
+if(!($('room').value&&$('pw').value))firstTab='setup';
+showTab(firstTab);
+$('monitor').addEventListener('load',()=>setTimeout(()=>{send(null);fitMonitor();},200));
+if($('room').value&&$('pw').value)join();
+// 表示ページが再読み込みされても戻るよう、3秒おきに今の状態を送る（演出なし）。合わせて相手がいるか確かめる
+setInterval(()=>{if(!conn)return;conn.send({kind:'bj-ping',ping:Date.now()});obsEmit({app:'duobj',v:1,seq,state:publicState()});lamps();},3000);
+setInterval(lamps,1000);
+persist();
+})();
+</script>
+</body>
+</html>

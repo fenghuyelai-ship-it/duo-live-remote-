@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>BLACK JACK 表示ページ【背面】</title>
+<meta name="referrer" content="no-referrer">
+<!--
+  DUO MISSION「BLACK JACK」表示ページ【背面】（遠隔版・1920×1080）
+  視点主さんのOBSのブラウザソースにURLで入れます（#r=部屋&p=合言葉 つき）。いちばん下（奥）に置きます。
+  この上に【前面】、いちばん上にワイプ。背景・カード・見出し・下の帯を描きます。音は鳴りません。
+-->
+<link rel="stylesheet" href="bj_screen.css">
+</head>
+<body class="nolink" data-layer="back">
+<div id="stage">
+  <div id="bg"></div>
+  <div id="header">
+    <div class="hchip red">DUO MISSION</div>
+    <div class="htitle">BLACK <b>JACK</b></div>
+    <div class="hsuits"><span class="g">♠</span><span class="r">♥</span><span class="r">♦</span><span class="g">♣</span></div>
+    <div class="hrule"><em>21</em>でブラックジャック ／ <strong>22以上</strong>でバースト</div>
+  </div>
+  <div id="board"></div>
+  <div id="wipe"><div class="lbl" id="wipeLabel">GUEST DUO</div></div>
+  <div id="total"><div id="tlbl">GUEST DUO</div><div class="tl">合計</div><div class="tn" id="tnum">0</div><div class="ts"><div class="of">/21</div><div class="left" id="tleft">あと21</div></div><div class="badge" id="tbadge"></div></div>
+  <div id="felt"><div class="who" id="who"></div><div class="tick"><span id="tickText"></span></div>
+    <div class="jbadge" id="jbadge"></div><div id="house" class="unset"><div class="hl" id="houseLbl">HOUSE<br>基礎点</div><div class="hv" id="houseVal">？</div></div></div>
+  <div id="waiting">操作画面からの合図を待っています</div>
+  <div id="dim"></div>
+  <canvas id="confetti" width="1920" height="1080"></canvas>
+  <div id="fx"></div>
+</div>
+<style>
+#gate{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:rgba(8,10,9,.82);cursor:pointer;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif}
+#gate.need{display:flex}
+#gate .box{background:#fff;color:#141716;border-radius:16px;border-top:8px solid #088a4c;padding:28px 36px;max-width:560px;text-align:center}
+#gate b{display:block;font-size:28px;margin-bottom:8px}#gate p{margin:0;font-size:16px;line-height:1.6;color:#4a524e}
+#gate .btn{display:inline-block;margin-top:16px;background:#088a4c;color:#fff;font-weight:700;font-size:20px;padding:12px 28px;border-radius:12px}
+#vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
+</style>
+<div id="vst">つないでいます…</div>
+<script>
+/* 問題ファイル（mondai.js）の読み込み口。操作画面とつながるまでの仮表示に使う */
+window.BJ_MONDAI_TEXT='';
+function BJ_MONDAI(t){window.BJ_MONDAI_TEXT=t;}
+</script>
+<script src="mondai.js"></script>
+<script src="bj_sound.js"></script>
+<script src="bj_screen.js"></script>
+<script src="../vdo_common.js"></script>
+<script>
+/* 遠隔版：VDO.Ninja の部屋（データだけ）で操作ページからの合図を受け取る。
+   部屋の名前と合言葉はURLの「#」より後ろ（#r=…&p=…）。画面には出さない */
+(function(){
+const LAYER='back';
+const $=id=>document.getElementById(id);
+addEventListener('hashchange',()=>location.reload());
+const {room,pw}=DuoVdo.readHash();
+const vst=$('vst');let hideT=0;
+const setV=(t,keep)=>{vst.textContent=t;vst.classList.remove('hide');clearTimeout(hideT);if(!keep)hideT=setTimeout(()=>vst.classList.add('hide'),4000);};
+if(!room||!pw){setV('URLに部屋の名前と合言葉が入っていません（操作ページの［【背面】のURLだけコピー］で作ったURLを使ってください）',true);return;}
+const g=$('gate');
+let conn=null,lastAt=0;
+const hello=ping=>conn&&conn.send({kind:'bj-hello',layer:LAYER,audio:LAYER==='front'?BJS.audioState():'none',ping:ping||0});
+if(g){
+  const tryUnlock=()=>BJS.unlock().then(st=>{if(st==='running')g.classList.remove('need');else g.classList.add('need');hello();});
+  ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(BJS.audioState()!=='running')tryUnlock();},{passive:true}));
+  setInterval(()=>{const a=BJS.audioState();if(a!=='running'&&a!=='none')g.classList.add('need');},1500);
+  setTimeout(tryUnlock,600);
+}
+conn=DuoVdo.connect(room,pw,'bj-'+LAYER,m=>{
+  if(!m||!m.kind)return;
+  if(!lastAt||Date.now()-lastAt>8000)setV('つながっています');
+  lastAt=Date.now();
+  if(m.kind==='bj-ping'){hello(m.ping);return;}
+  if(m.kind==='bj-reload'){location.reload();return;}
+  if(m.kind==='bj'&&m.m)window.__bj.handle(m.m);
+});
+setInterval(()=>{if(lastAt&&Date.now()-lastAt>8000)setV('操作ページからの合図が届いていません',true);},2000);
+})();
+</script>
+</body>
+</html>
