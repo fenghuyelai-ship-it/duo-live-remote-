@@ -34,13 +34,21 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
 (function(){
 const $=id=>document.getElementById(id);
 const MONITOR=location.search.includes('monitor');   // 操作ページの中の小さなモニター（音なし・VDOにつながない）
-/* ---- 3つの演出（見本の問題） ---- */
-// 場面の合図：s=演出の時間（シーケンス秒）、d=一本道ダッシュの始まりからの秒
+/* ---- 4つの演出（見本の問題） ---- */
+// cues：s=演出の時間（シーケンス秒）、d=一本道ダッシュの始まりからの秒
+// holds：本番と同じく、ここで止まって次の合図を待つ（name＝次に押す合図）
+// hush：判定の直前、走行音を一瞬止めて溜める区間（シーケンス秒）
 const SEQ={
-  fail:{src:'seq/fail3d.html',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['fall',{s:2.4}],['land',{s:3.15}],['wrong',{s:3.57}],['half',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:6.0}]]},
-  ok:{src:'seq/ok3d.html?ok',cues:[['pick',{s:.6}],['go',{s:1.0}],['glow',{s:1.9}],['ok',{s:3.57}],['coin',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:6.0}]]},
-  q4:{src:'seq/q43d.html?q4',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['feint',{s:3.0}],['catch',{s:3.9}],['glow',{s:4.4}],['ok',{s:5.65}],['coin',{s:6.25}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:8.3}]]}
+  fail:{src:'seq/fail3d.html?live',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['fall',{s:2.4}],['land',{s:3.15}],['wrong',{s:3.5}],['half',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:6.0}]],
+    holds:[{s:.75,n:'go',l:'発進'},{s:3.9,n:'score',l:'得点（÷2）からダッシュへ'},{s:5.85,n:'next',l:'次の問題を出す'}]},
+  ok:{src:'seq/ok3d.html?ok&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['glow',{s:2.05}],['ok',{s:3.5}],['coin',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:6.0}]],
+    holds:[{s:.75,n:'go',l:'発進'},{s:5.85,n:'next',l:'次の問題を出す'}]},
+  q4:{src:'seq/q43d.html?q4&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['feint',{s:3.0}],['catch',{s:3.9}],['glow',{s:4.4}],['ok',{s:5.65}],['coin',{s:6.2}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:8.3}]],
+    holds:[{s:.75,n:'go',l:'発進'},{s:2.99,n:'end',l:'結末（正解：線路が戻る）'},{s:8.25,n:'next',l:'次の問題を出す'}]},
+  q4ng:{src:'seq/q4ng3d.html?q4ng&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['fall',{s:3.05}],['land',{s:3.8}],['wrong',{s:4.2}]],
+    holds:[{s:.75,n:'go',l:'発進'},{s:2.99,n:'end',l:'結末（不正解：落ちる）'}]}
 };
+const HUSH=[1.93,2.05];
 const FR={};
 function frameOf(k){
   if(FR[k])return FR[k];
@@ -48,45 +56,67 @@ function frameOf(k){
 }
 const ready=k=>{try{const w=FR[k]&&FR[k].contentWindow;return !!(w&&w.ready&&w.renderAt);}catch(e){return false;}};
 function invRemap(w,s){const m=w.TIME_MAP;if(!m)return s;for(let i=1;i<m.length;i++)if(s<=m[i][1]){const[a0,b0]=m[i-1],[a1,b1]=m[i];return b1===b0?a0:a0+(a1-a0)*(s-b0)/(b1-b0);}return m[m.length-1][0];}
+function remap(w,t){const m=w.TIME_MAP;if(!m)return t;for(let i=1;i<m.length;i++)if(t<=m[i][0]){const[a0,b0]=m[i-1],[a1,b1]=m[i];return b0+(b1-b0)*(t-a0)/(a1-a0);}return m[m.length-1][1];}
 function cueTimes(k){const w=FR[k].contentWindow;return SEQ[k].cues.map(([n,c])=>[n,c.d!=null?(w.DASH_START||0)+c.d:invRemap(w,c.s)]);}
+function holdTimes(k){const w=FR[k].contentWindow;return SEQ[k].holds.map(h=>Object.assign({r:invRemap(w,h.s)},h));}
 /* ---- 再生の状態 ---- */
-let cur='ok',mode='idle',t0=performance.now(),startAt=0,fired=new Set(),pending=null,idleT0=performance.now();
+const T0=performance.now();const wall=()=>(performance.now()-T0)/1000;
+let cur='ok',mode='idle',seqReal=0,lastWall=wall(),fired=new Set(),pending=null,held=null,passed=new Set(),auto=false,heldAt=0,dash0=null,lastCreak=0;
 frameOf('ok').classList.add('on');
 function show(k){Object.entries(FR).forEach(([kk,f])=>f.classList.toggle('on',kk===k));}
-function play(k,fromSlot){
-  frameOf(k);pending={k,fromSlot};$('load').style.display=ready(k)?'none':'block';
-}
+function play(k,opt){frameOf(k);pending=Object.assign({k},opt||{});$('load').style.display=ready(k)?'none':'block';}
 function startPending(){
-  const {k,fromSlot}=pending;pending=null;$('load').style.display='none';
+  const {k,from,autoGo}=pending;pending=null;$('load').style.display='none';
   cur=k;show(k);BDS.stopSounds();
-  const ct=cueTimes(k);let from=0;
-  if(fromSlot){const c=ct.find(x=>x[0]===fromSlot);if(c)from=Math.max(0,c[1]-2.6);}
-  startAt=from;t0=performance.now();fired=new Set(ct.filter(x=>x[1]<from-0.01).map(x=>x[0]+'@'+x[1]));mode='play';
+  const w=FR[k].contentWindow;const ct=cueTimes(k);let r=invRemap(w,.5);   // 「監督の選択」の札の少し前から
+  if(from&&from!=='start'){const c=ct.find(x=>x[0]===from);if(c)r=Math.max(0,c[1]-2.6);}
+  seqReal=r;lastWall=wall();dash0=null;held=null;auto=!!autoGo;
+  fired=new Set(ct.filter(x=>x[1]<r-0.01).map(x=>x[0]+'@'+x[1]));
+  passed=new Set(holdTimes(k).filter(h=>h.r<r-0.01).map(h=>h.n+'@'+h.r));mode='play';report();
 }
-function idle(){mode='idle';idleT0=performance.now();BDS.stopSounds();}
+function idle(){mode='idle';held=null;BDS.stopSounds();report();}
+function cue(){if(mode==='play'&&held){passed.add(held.n+'@'+held.r);held=null;report();}}
+let lastRep='';
+function report(force){
+  const st={kind:'bdse-state',mode,seq:cur,held:held?held.n:null,label:held?held.l:null,auto,ended:false};
+  if(mode==='play'&&!held){const w=FR[cur]&&FR[cur].contentWindow;const hs=w?holdTimes(cur):[];st.ended=!hs.some(h=>!passed.has(h.n+'@'+h.r))&&w&&seqReal>=(w.TIME_MAP?w.TIME_MAP[w.TIME_MAP.length-1][0]:0);}
+  const j=JSON.stringify(st);if(!force&&j===lastRep)return;lastRep=j;if(window.__sendState)window.__sendState(st);
+}
 function tick(){
   requestAnimationFrame(tick);
   if(pending&&ready(pending.k))startPending();
   if(!ready(cur))return;
-  const w=FR[cur].contentWindow,now=performance.now();
+  const w=FR[cur].contentWindow,now=wall(),dt=Math.min(.25,now-lastWall);lastWall=now;
+  w.WALL=now;
   if(mode==='play'){
-    const real=startAt+(now-t0)/1000;w.HOLD_SEQ=null;w.renderAt(real);
-    if(!MONITOR)cueTimes(cur).forEach(([n,t])=>{const id=n+'@'+t;if(!fired.has(id)&&real>=t){fired.add(id);BDS.sfx(n);}});
-  }else{w.HOLD_SEQ=0;w.renderAt((now-idleT0)/1000);}
-  if(!MONITOR)BDS.running(w.CART_SPEED||0,now/1000);
+    if(!held){
+      const nxt=seqReal+dt;
+      const h=holdTimes(cur).find(h=>!passed.has(h.n+'@'+h.r)&&h.r>=seqReal-1e-6&&h.r<=nxt);
+      if(h){seqReal=h.r;held=h;heldAt=now;report();}else seqReal=nxt;
+    }else if(auto&&now-heldAt>1.6){cue();}
+    if(held&&held.n==='end'&&!MONITOR&&now-lastCreak>2.4&&now-heldAt>1.0){lastCreak=now;BDS.sfx('creak');}
+    w.HOLD_SEQ=null;
+    if(w.DASH_START!=null&&seqReal>=w.DASH_START){if(dash0==null)dash0=now-(seqReal-w.DASH_START);w.DASH_D=now-dash0;}else{w.DASH_D=null;dash0=null;}
+    w.renderAt(seqReal);
+    if(!MONITOR)cueTimes(cur).forEach(([n,t])=>{const id=n+'@'+t;if(!fired.has(id)&&seqReal>=t){fired.add(id);BDS.sfx(n);}});
+    report();
+  }else{w.HOLD_SEQ=0;w.DASH_D=null;w.renderAt(0);}
+  if(!MONITOR){const s=mode==='play'?remap(w,seqReal):0;const hush=mode==='play'&&s>=HUSH[0]&&s<HUSH[1];BDS.running(hush?0:(w.CART_SPEED||0),now);}
 }
 requestAnimationFrame(tick);
 /* ---- 合図を受け取る ---- */
 function handle(m){
   if(!m)return;
   if(m.sounds)BDS.setSounds(m.sounds);if(typeof m.volume==='number')BDS.setVol(m.volume);
-  if(m.cmd==='play'&&SEQ[m.seq])play(m.seq,m.from);
+  if(m.cmd==='play'&&SEQ[m.seq])play(m.seq,{from:m.from,autoGo:m.auto});
+  else if(m.cmd==='cue')cue();
   else if(m.cmd==='idle')idle();
   else if(m.cmd==='sfx'){if(!MONITOR){if(m.name==='rumble'){BDS.sfx('rumble');}else BDS.sfx(m.name);}}
 }
 if(MONITOR){
   BDS.setAllow(()=>false);$('vst').style.display='none';
   addEventListener('message',e=>{const d=e.data||{};if(d.app==='bdse')handle(d.m);});
+  window.__sendState=st=>{try{parent.postMessage({app:'bdse-mon',st},'*')}catch(e){}};
   return;
 }
 const vst=$('vst');let hideT=0;
@@ -101,9 +131,10 @@ const tryUnlock=()=>BDS.unlock().then(st=>{if(st==='running')g.classList.remove(
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(BDS.audioState()!=='running')tryUnlock();},{passive:true}));
 setInterval(()=>{const a=BDS.audioState();if(a!=='running'&&a!=='none')g.classList.add('need');},1500);
 let lastAt=0;
+window.__sendState=st=>{conn&&conn.send(st);};
 conn=DuoVdo.connect(room,pw,'bdse-display',d=>{
   if(!d||!d.kind)return;lastAt=Date.now();
-  if(d.kind==='bdse-ping'){if(vst.textContent!=='つながっています')setV('つながっています');hello(d.ping);return;}
+  if(d.kind==='bdse-ping'){if(vst.textContent!=='つながっています')setV('つながっています');hello(d.ping);report(true);return;}
   if(d.kind==='bdse'&&d.m)handle(d.m);
 });
 setTimeout(tryUnlock,600);

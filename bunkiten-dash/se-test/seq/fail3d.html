@@ -32,11 +32,11 @@
   .pick { opacity: 0; animation: pick 7s linear forwards; }
   @keyframes pick { 0%,8% { opacity: 0 } 10%,49% { opacity: 1 } 50%,100% { opacity: 0 } }
   .ah { opacity: 0; transform-origin: 50% 100%; animation: ah 7s ease-out forwards; }
-  @keyframes ah { 0%,31% { opacity: 0; transform: scale(0.4) } 33% { opacity: 1; transform: scale(1.15) } 35%,41% { opacity: 1; transform: scale(1) } 43%,100% { opacity: 0; transform: scale(1) } }
+  @keyframes ah { 0%,31% { opacity: 0; transform: scale(0.4) } 31.4% { opacity: 1; transform: scale(0.7) } 33% { opacity: 1; transform: scale(1.15) } 35%,41% { opacity: 1; transform: scale(1) } 43%,100% { opacity: 0; transform: scale(1) } }
   .dust { opacity: 0; animation: dust 7s ease-out forwards; }
   @keyframes dust { 0%,43% { opacity: 0; transform: scale(0.3) } 46% { opacity: 0.85; transform: scale(0.9) } 58% { opacity: 0; transform: scale(1.6) } 100% { opacity: 0 } }
   .band1 { transform: translateX(-900px); animation: band1 7s cubic-bezier(.2,.8,.2,1) forwards; }
-  @keyframes band1 { 0%,48% { transform: translateX(-900px) } 53%,72% { transform: translateX(0) } 75%,100% { transform: translateX(-900px) } }
+  @keyframes band1 { 0%,48% { transform: translateX(-900px) } 51%,72% { transform: translateX(0) } 75%,100% { transform: translateX(-900px) } }
   .band2 { transform: translateX(-900px); animation: band2 7s cubic-bezier(.2,.8,.2,1) forwards; }
   @keyframes band2 { 0%,73% { transform: translateX(-900px) } 78%,100% { transform: translateX(0) } }
   .verdict { opacity: 0; animation: verdict 7s linear forwards; }
@@ -150,16 +150,16 @@
     <div class="num" style="font-size:120px;line-height:1;color:#ff8a8a">落下！</div>
   </div>
   <div class="abs band2" style="left:30px;top:846px;width:780px;box-sizing:border-box;background:rgba(10,10,10,0.95);border:4px solid #ffd84a;border-radius:28px;padding:16px 32px;color:#fff">
-    <div style="font-size:44px;font-weight:900">ポイント半分で…</div>
-    <div style="font-size:72px;font-weight:900;line-height:1.3;color:#ffd84a">第4問から再出発！</div>
+    <div style="font-size:44px;font-weight:900">気を取り直して…</div>
+    <div style="font-size:72px;font-weight:900;line-height:1.3;color:#ffd84a">第4問へ再出発！</div>
   </div>
 
 </div>
 </div>
 <script>
 // slower pacing: [screen time, sequence time]. Long stretches = held pauses.
-window.TIME_MAP = [[0,0],[3.0,0.5],[3.9,0.75],[4.7,0.95],[9.2,2.2],[10.4,3.3],[11.2,3.6],[12.66,4.9],[14.4,4.95],[15.0,5.5],[16.8,5.55],[17.5,6.0],[18.3,6.4],[18.9,7.0]];
-window.DASH_START = 12.66;  // real time the straight-shaft dash begins
+window.TIME_MAP = [[0,0],[3.0,0.5],[3.9,0.75],[4.7,0.95],[9.2,2.2],[10.4,3.3],[11.5,3.9],[14.0,4.9],[14.4,5.5],[16.5,5.55],[17.3,5.85],[18.1,6.0],[18.9,6.4],[19.5,7.0]];
+window.DASH_START = 14.0;  // real time the straight-shaft dash begins
 </script>
 <script type="module" src="./scene.js"></script>
 </body>

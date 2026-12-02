@@ -19,22 +19,24 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 const MODE_OK = location.search.includes('ok');
 const MODE_Q4 = location.search.includes('q4');
+const MODE_Q4NG = location.search.includes('q4ng');   // 4th question, wrong answer: hangs like the feint, then falls (game over)
 
 // ---------- renderer / scene ----------
 const W = 1920, H = 1080;
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const LIVE = location.search.includes('live');   // live playback in OBS: no frame capture needed
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !LIVE });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.16;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById('gl').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0705);
-scene.fog = new THREE.Fog(0x0b0705, 9, 30);
+scene.background = new THREE.Color(0x140a05);
+scene.fog = new THREE.FogExp2(0x1a0d06, 0.045);   // dark amber haze instead of a black hole at the far end
 
 const camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 100);
 const CAM = new THREE.Vector3(0, 5.2, 12.5);
@@ -42,8 +44,8 @@ const LOOK = new THREE.Vector3(0, 0.9, -4);
 camera.position.copy(CAM);
 camera.lookAt(LOOK);
 
-scene.add(new THREE.AmbientLight(0x5a4434, 0.55));
-scene.add(new THREE.HemisphereLight(0x8a6a4a, 0x140c08, 0.35));
+scene.add(new THREE.AmbientLight(0x5a4434, 0.42));
+scene.add(new THREE.HemisphereLight(0x2a3548, 0x140c08, 0.5));   // cool sky side: shadows lean blue against the warm lanterns
 const key = new THREE.SpotLight(0xffd7a0, 60, 26, Math.PI / 5, 0.6, 1.4);
 key.position.set(0, 8, 9);
 key.target.position.set(0.4, 0, 1.5);
@@ -57,8 +59,8 @@ const rockDark = new THREE.MeshStandardMaterial({ color: 0x2c2119, roughness: 1,
 const dirtMat = new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 1, flatShading: true });
 const woodMat = new THREE.MeshStandardMaterial({ color: 0x7a4f2c, roughness: 0.85 });
 const woodDark = new THREE.MeshStandardMaterial({ color: 0x4f321c, roughness: 0.9 });
-const steel = new THREE.MeshStandardMaterial({ color: 0xa9b2b8, metalness: 0.85, roughness: 0.35 });
-const iron = new THREE.MeshStandardMaterial({ color: 0x3a3d40, metalness: 0.7, roughness: 0.5 });
+const steel = new THREE.MeshStandardMaterial({ color: 0xa9b2b8, metalness: 0.45, roughness: 0.32 });
+const iron = new THREE.MeshStandardMaterial({ color: 0x45484b, metalness: 0.35, roughness: 0.55 });
 
 // ---------- cave ----------
 const tunnel = noisify(new THREE.CylinderGeometry(8.5, 8.5, 60, 48, 30, true), 0.9);
@@ -159,13 +161,15 @@ scene.add(ground);
 // pit walls: jagged rock going down into darkness
 const DEPTH = 9;
 const wallPos = [];
+const pitC = rightC.getPointAt((U0 + U1) / 2);
 for (let i = 0; i < holePts.length; i++) {
   const a = holePts[i], b = holePts[(i + 1) % holePts.length];
   const steps = 6;
   for (let k = 0; k < steps; k++) {
     const y0 = -DEPTH * k / steps, y1 = -DEPTH * (k + 1) / steps;
     const j0 = (rand() - 0.5) * 0.35, j1 = (rand() - 0.5) * 0.35;
-    const A0 = [a.x + j0, y0, a.z], B0 = [b.x + j0, y0, b.z], A1 = [a.x * 0.96 + j1, y1, a.z], B1 = [b.x * 0.96 + j1, y1, b.z];
+    const A0 = [a.x + j0, y0, a.z], B0 = [b.x + j0, y0, b.z], A1 = [pitC.x + (a.x - pitC.x) * Math.pow(0.86, k + 1) + j1, y1, pitC.z + (a.z - pitC.z) * Math.pow(0.86, k + 1)], B1 = [pitC.x + (b.x - pitC.x) * Math.pow(0.86, k + 1) + j1, y1, pitC.z + (b.z - pitC.z) * Math.pow(0.86, k + 1)];
+    A0[0] = pitC.x + (a.x - pitC.x) * Math.pow(0.86, k) + j0; A0[2] = pitC.z + (a.z - pitC.z) * Math.pow(0.86, k); B0[0] = pitC.x + (b.x - pitC.x) * Math.pow(0.86, k) + j0; B0[2] = pitC.z + (b.z - pitC.z) * Math.pow(0.86, k);
     wallPos.push(...A0, ...B0, ...A1, ...B0, ...B1, ...A1);
   }
 }
@@ -173,12 +177,12 @@ const wallGeo = new THREE.BufferGeometry();
 wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
 const wallCol = [];
 for (let i = 0; i < wallPos.length; i += 3) {
-  const d = Math.min(1, -wallPos[i + 1] / 3.2); // 0 at the rim → 1 at 3.2 deep
+  const d = Math.min(1, -wallPos[i + 1] / 1.8); // 0 at the rim → 1 at 1.8 deep
   const k = Math.pow(1 - d, 2.2);
-  wallCol.push(0.22 * k, 0.15 * k, 0.10 * k);
+  wallCol.push(0.06 * k, 0.04 * k, 0.03 * k);
 }
 wallGeo.setAttribute('color', new THREE.Float32BufferAttribute(wallCol, 3));
-scene.add(new THREE.Mesh(wallGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })));
+scene.add(new THREE.Mesh(wallGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
 const pitFloorShape = new THREE.Shape(holePts.map(p => new THREE.Vector2(p.x, -p.z)));
 const pitFloor = new THREE.Mesh(new THREE.ShapeGeometry(pitFloorShape), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
 pitFloor.geometry.rotateX(-Math.PI / 2); pitFloor.position.y = -DEPTH + 0.2; scene.add(pitFloor);
@@ -222,27 +226,36 @@ for (let i = 0; i < 14; i++) {
 }
 
 // ---------- correct-answer effects: glowing rails + gold sparkles ----------
-const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, fog: false });
+const glowMat = new THREE.MeshBasicMaterial({ color: 0xffb53a, transparent: true, opacity: 0.95, fog: false, toneMapped: false });
+const glowHaloMat = new THREE.MeshBasicMaterial({ color: 0xff9a20, transparent: true, opacity: 0.25, fog: false, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
 const glowRails = [];
 for (const sOff of [-GAUGE, GAUGE]) {
   const c = offsetCurve(leftC, 0, 0.95, sOff, 80);
   const g = new THREE.TubeGeometry(c, 160, 0.075, 6, false);
   const m = new THREE.Mesh(g, glowMat); m.position.y = 0.02; m.visible = false;
   scene.add(m); glowRails.push(m);
+  const h = new THREE.Mesh(new THREE.TubeGeometry(c, 160, 0.17, 6, false), glowHaloMat); h.position.y = 0.02; h.visible = false;
+  scene.add(h); glowRails.push(h);
 }
 const glowRailsR = [];
 for (const sOff of [-GAUGE, GAUGE]) {
   const c = offsetCurve(rightC, 0, 0.95, sOff, 80);
   const m = new THREE.Mesh(new THREE.TubeGeometry(c, 160, 0.075, 6, false), glowMat); m.position.y = 0.02; m.visible = false;
   scene.add(m); glowRailsR.push(m);
+  const h = new THREE.Mesh(new THREE.TubeGeometry(c, 160, 0.17, 6, false), glowHaloMat); h.position.y = 0.02; h.visible = false;
+  scene.add(h); glowRailsR.push(h);
 }
 const railLight = new THREE.PointLight(0xffc46a, 0, 7, 1.6); scene.add(railLight);
-const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,250,210,1)'); r.addColorStop(0.35, 'rgba(255,210,110,0.85)'); r.addColorStop(1, 'rgba(255,190,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 10); r.addColorStop(0, 'rgba(255,255,235,1)'); r.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'lighter';
+  for (const [w, h] of [[30, 2.2], [2.2, 30]]) { const lg = g.createRadialGradient(32, 32, 0, 32, 32, 30); lg.addColorStop(0, 'rgba(255,240,190,1)'); lg.addColorStop(1, 'rgba(255,190,60,0)'); g.fillStyle = lg; g.fillRect(32 - w, 32 - h, w * 2, h * 2); }
+  return new THREE.CanvasTexture(c); })();
 const sparks = [];
 for (let i = 0; i < 40; i++) {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
-  sp.userData.dir = new THREE.Vector3((rand() - 0.5) * 3, 1 + rand() * 2.6, (rand() - 0.5) * 3);
-  sp.userData.delay = rand() * 0.5; sp.userData.size = 0.18 + rand() * 0.3;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffc84a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false, toneMapped: false }));
+  sp.userData.dir = new THREE.Vector3((rand() - 0.5) * 3, 0.6 + rand() * 1.2, (rand() - 0.5) * 3);
+  sp.userData.delay = rand() * 0.5; sp.userData.size = 0.12 + rand() * 0.2; sp.userData.ph = rand() * 6.28;
   scene.add(sp); sparks.push(sp);
 }
 
@@ -261,21 +274,29 @@ function frame(z, x = 0, rotY = 0) {
 }
 [8.5].forEach(z => frame(z));
 frame(-11.2, -3.4, 0).scale.set(0.62, 0.86, 1); frame(-11.2, 3.4, 0).scale.set(0.62, 0.86, 1);
-function lantern(x, y, z, power = 9) {
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffa830, emissiveIntensity: 2.2 }));
+const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,190,90,0.55)'); r.addColorStop(0.4, 'rgba(255,150,50,0.18)'); r.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const cageMat = new THREE.MeshStandardMaterial({ color: 0x2a2624, metalness: 0.3, roughness: 0.7 });
+function lanternBody(x, y, z) {
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.2), new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffa830, emissiveIntensity: 1.2 }));
   glass.position.set(x, y, z); scene.add(glass);
+  for (const [dx, dz] of [[-0.11, -0.11], [0.11, -0.11], [-0.11, 0.11], [0.11, 0.11]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.03), cageMat); b.position.set(x + dx, y, z + dz); scene.add(b); }
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.12, 4), cageMat); cap.position.set(x, y + 0.22, z); cap.rotation.y = Math.PI / 4; scene.add(cap);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.position.set(x, y, z); halo.scale.set(1.3, 1.3, 1); scene.add(halo);
+}
+function lantern(x, y, z, power = 9) {
+  lanternBody(x, y, z);
+  const glass = { position: new THREE.Vector3() };
   const l = new THREE.PointLight(0xffb060, power, 9, 1.6);
   l.position.set(x, y - 0.1, z); scene.add(l);
 }
 lantern(-5.6, 3.0, 3.6, 8); lantern(5.6, 3.0, 3.6, 8);
-lantern(-5.4, 3.2, -5.4, 7); lantern(5.4, 3.2, -5.4, 7);
+// (the pair at z -5.4 was removed: it sat right under the wipe in the pit close-up)
 // lights at the two tunnel mouths beyond the fork
 lantern(-5.4, 3.0, -10.4, 9); lantern(5.4, 3.0, -10.4, 9); lantern(-1.9, 3.3, -9.2, 7); lantern(1.9, 3.3, -9.2, 7);
 // faint glow deep in each tunnel mouth
-const glowL = new THREE.PointLight(0xff9a50, 5, 10, 1.5); glowL.position.set(-3.8, 1.5, -14); scene.add(glowL);
-const glowR = new THREE.PointLight(0xff9a50, 5, 10, 1.5); glowR.position.set(3.8, 1.5, -14); scene.add(glowR);
+
 // dim red light at the bottom of the pit to sell depth
-const pitGlow = new THREE.PointLight(0x7a2a10, 0, 6, 2); pitGlow.position.set(pitCenter.x, -3, pitCenter.z); scene.add(pitGlow);
+const pitGlow = { intensity: 0 };   // (the red light at the bottom was invisible; kept as a no-op)
 
 // ---------- cart with two directors ----------
 function directorTexture(label, shade) {
@@ -341,13 +362,14 @@ function buildOpenCart(cart, woodMat, ironMat) {
 function makeCart() {
   const cart = new THREE.Group();
   buildOpenCart(cart, woodMat, iron);
-  const d1 = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.03), new THREE.MeshBasicMaterial({ map: directorTexture('監督1', '#4a5258'), transparent: true }));
-  const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.03), new THREE.MeshBasicMaterial({ map: directorTexture('監督2', '#5f686e'), transparent: true }));
+  const d1 = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.03), new THREE.MeshBasicMaterial({ map: directorTexture('監督1', '#4a5258'), transparent: true, alphaTest: 0.5, color: 0xffeedd }));
+  const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.03), new THREE.MeshBasicMaterial({ map: directorTexture('監督2', '#5f686e'), transparent: true, alphaTest: 0.5, color: 0xffeedd }));
   d1.geometry.translate(0, 0.515, 0); d2.geometry.translate(0, 0.515, 0);
   d1.scale.setScalar(1.4); d2.scale.setScalar(1.4);
-  d1.position.set(-0.36, 0.5, 0.05); d2.position.set(0.36, 0.5, 0.05);
+  d1.position.set(-0.36, 0.5, 0.06); d2.position.set(0.36, 0.5, 0.0);   // slightly apart in depth: no flicker where they overlap
   d1.userData.bill = d2.userData.bill = true;
   cart.add(d1, d2);
+  const cl = new THREE.PointLight(0xffc080, 5, 7, 1.6); cl.position.set(0, 1.7, -0.9); cart.add(cl);   // a lamp on the cart: lights the walls as it runs
   scene.add(cart);
   return cart;
 }
@@ -355,7 +377,7 @@ const cart = makeCart();
 const cart2 = makeCart(); cart2.visible = false;
 
 // dust sprites
-const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(150,118,88,0.8)'); r.addColorStop(0.5, 'rgba(120,92,66,0.35)'); r.addColorStop(1, 'rgba(160,130,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(96,74,56,0.8)'); r.addColorStop(0.5, 'rgba(80,62,46,0.35)'); r.addColorStop(1, 'rgba(90,70,54,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 const dust = [];
 for (let i = 0; i < 16; i++) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false, opacity: 0 }));
@@ -409,7 +431,9 @@ for (const sx of [-GAUGE, GAUGE]) {
 {
   const n = SH_LEN / 0.6, m4 = new THREE.Matrix4();
   const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.09, 0.24), woodMat, n);
-  for (let i = 0; i < n; i++) { m4.makeTranslation(0, 0.05, SH_Z0 + 0.3 + i * 0.6); sl.setMatrixAt(i, m4); }
+  const q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { const j = i % 30, r1 = Math.sin(j * 12.9898) * 0.5, r2 = Math.sin(j * 78.233) * 0.5, r3 = Math.sin(j * 37.719) * 0.5;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r2 * 0.1); sc.set(1 + r3 * 0.14, 1, 1); pv.set(r3 * 0.05, 0.05, SH_Z0 + 0.3 + i * 0.6 + r1 * 0.16); m4.compose(pv, q, sc); sl.setMatrixAt(i, m4); }
   sl.receiveShadow = true; scene.add(sl);
   const nf = SH_LEN / 6;
   const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 3.8, 0.3), woodMat, nf * 2);
@@ -424,13 +448,13 @@ for (const sx of [-GAUGE, GAUGE]) {
 }
 const SH_LAMPS = [];
 {
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffa830, emissiveIntensity: 2.4 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffa830, emissiveIntensity: 1.4 });
   const nl = SH_LEN / 9;
   const g = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), glassMat, nl), m4 = new THREE.Matrix4();
   for (let i = 0; i < nl; i++) { const p = new THREE.Vector3(i % 2 ? 2.55 : -2.55, 2.9, SH_Z0 + 7 + i * 9); SH_LAMPS.push(p); m4.makeTranslation(p.x, p.y, p.z); g.setMatrixAt(i, m4); }
   scene.add(g);
 }
-const lampPool = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffb060, 0, 10, 1.6); scene.add(l); return l; });
+const lampPool = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 10, 1.6); scene.add(l); return l; });
 const sparkOrangeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,230,1)'); r.addColorStop(0.3, 'rgba(255,170,60,0.9)'); r.addColorStop(1, 'rgba(255,110,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const wheelSparks = [];
 for (let i = 0; i < 36; i++) {
@@ -445,11 +469,12 @@ const speedCtx = speedCv.getContext('2d');
 const SPEED_LINES = Array.from({ length: 90 }, () => ({ a: rand() * Math.PI * 2, ph: rand(), w: 1 + rand() * 2.5, sp: 0.8 + rand() * 0.6 }));
 function drawSpeedLines(time, amt) {
   speedCtx.clearRect(0, 0, 1920, 1080);
+  amt = clamp01((amt - 0.45) / 0.55);
   if (amt <= 0.02) return;
   const cx = 960, cy = 470;
   for (const L of SPEED_LINES) {
     const q = (time * 1.9 * L.sp + L.ph) % 1;
-    const r0 = 380 + q * 900, len = 90 + q * 320;
+    const r0 = 460 + q * 900, len = 90 + q * 320;
     speedCtx.strokeStyle = `rgba(255,236,200,${(0.05 + q * 0.28) * amt})`;
     speedCtx.lineWidth = L.w * (0.6 + q);
     speedCtx.beginPath();
@@ -482,7 +507,7 @@ const _tmp = new THREE.Object3D();
 function chaseView(o, back = 4.4, up = 2.15, ahead = 9) {
   const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(o.quaternion); fwd.y = 0; fwd.normalize();
   const base = new THREE.Vector3(o.position.x, 0, o.position.z);
-  return { pos: base.clone().addScaledVector(fwd, -back).setY(up), look: base.clone().addScaledVector(fwd, ahead).setY(0.95) };
+  return { pos: base.clone().addScaledVector(fwd, -back).setY(up), look: base.clone().addScaledVector(fwd, ahead).setY(0.72) };
 }
 function setCam(pos, look, shake, time, fov) {
   camera.position.set(pos.x + Math.sin(time * 71) * shake, pos.y + Math.cos(time * 93) * shake, pos.z);
@@ -504,8 +529,8 @@ function resetForkScene() {
 }
 // cruising while the question is up (sequence time < T_GO), then a run from the shaft to a target on the branch
 const T_GO = 1.0;
-function cruise(obj) { obj.position.set(0, 0, wrapZ(70 - CRUISE_V * REAL)); obj.rotation.set(0, 0, 0); rattle(obj, REAL, 0.45); }
-function goStart() { const z = wrapZ(70 - CRUISE_V * invRemap(T_GO)); return { d: 1.5 - z, v: CRUISE_V * slopeAt(T_GO) }; }
+function cruise(obj) { const z = wrapZ(70 - CRUISE_V * REAL); window.__cruiseZ = z; obj.position.set(0, 0, z); obj.rotation.set(0, 0, 0); rattle(obj, REAL, 0.45); }
+function goStart() { const z = window.__cruiseZ != null ? window.__cruiseZ : wrapZ(70 - CRUISE_V * invRemap(T_GO)); return { d: 1.5 - z, v: CRUISE_V * slopeAt(T_GO) }; }
 function approachD(t, t1, d1, v1real) { const g = goStart(); return herm(t, T_GO, g.d, g.v, t1, d1, v1real * slopeAt(t1)); }
 function realSpeed(fn, t) { const e = 0.005; return Math.abs(fn(t + e) - fn(t - e)) / (2 * e) / slopeAt(t); }
 function frameFx(speed, shakeBase = 0) {
@@ -523,21 +548,24 @@ function remapTime(t) { // stretch pauses: TIME_MAP = [[screenTime, sequenceTime
   return m[m.length - 1][1];
 }
 window.renderAt = function (real) {
-  REAL = real;
-  // HOLD_SEQ: hold the overlay/sequence at a fixed moment while the cart keeps cruising (idle between plays)
+  // WALL: a clock that keeps running even while the sequence is held (live playback). Video export leaves it unset.
+  REAL = window.WALL != null ? window.WALL : real;
   const HOLD = window.HOLD_SEQ;
   const t = HOLD != null ? HOLD : remapTime(real);
   document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
   const DS = HOLD != null ? null : window.DASH_START;
   const bo = document.querySelector('.blackout');
   if (DS != null && bo) { const g = real < DS ? clamp01(1 - (DS - real) / 0.2) : clamp01(1 - (real - DS) / 0.3); bo.style.animation = 'none'; bo.style.opacity = g; }
-  if (DS != null && real >= DS) return renderDash(real - DS);
+  if (DS != null && real >= DS) return renderDash(window.DASH_D != null ? window.DASH_D : real - DS);
+  renderer.shadowMap.autoUpdate = true;
   cart2.visible = false; hideSparks();
-  if (MODE_OK) renderOK(t); else if (MODE_Q4) renderQ4(t); else renderFail(t);
+  if (MODE_OK) renderOK(t); else if (MODE_Q4NG) renderQ4NG(t); else if (MODE_Q4) renderQ4(t); else renderFail(t);
   renderer.render(scene, camera);
   return true;
 };
 
+// light the rails from u0 (the judgement point) forward; the tube geometry covers u 0..0.95
+function revealFrom(m, u0, k) { const n = m.geometry.index.count, a = Math.floor(n * clamp01(u0 / 0.95) / 3) * 3, b = Math.floor((a + (n - a) * k) / 3) * 3; m.geometry.setDrawRange(a, Math.max(0, b - a)); }
 // edge of the pit on the right branch, as a distance past the junction
 const EDGE_U = U0 + 0.06 * UK;
 const D_EDGE = EDGE_U * rightC.getLength();
@@ -568,29 +596,31 @@ function renderFail(t) {
   debris.forEach(m => { const k = clamp01((t - 2.05 - m.userData.delay) / 0.9); m.visible = k > 0 && k < 1; m.position.copy(m.userData.base).setY(0.05 - k * k * 7); m.rotation.set(m.userData.spin.x * k, m.userData.spin.y * k, m.userData.spin.z * k); });
   scene.children.forEach(o => { if (o.userData.broken) o.visible = t > 2.2; });
   pitGlow.intensity = t > 2.2 ? 3 : 0;
-  dust.forEach(s => { const k = clamp01((t - 3.0 - s.userData.delay) / 1.1); s.material.opacity = k > 0 ? (1 - k) * 0.6 : 0; const sc = 0.5 + k * 1.5; s.scale.set(sc, sc, sc); s.position.set(pitCenter.x + s.userData.dir.x * k, -0.4 + s.userData.dir.y * k, pitCenter.z + s.userData.dir.z * k); });
+  dust.forEach(s => { const k = clamp01((t - 3.0 - s.userData.delay) / 1.1); s.material.opacity = k > 0 ? (1 - k) * 0.38 : 0; const sc = 0.5 + k * 1.5; s.scale.set(sc, sc, sc); s.position.set(pitCenter.x + s.userData.dir.x * k, -0.4 + s.userData.dir.y * k, pitCenter.z + s.userData.dir.z * k); });
   glowRails.forEach(m => m.visible = false); glowRailsR.forEach(m => m.visible = false); railLight.intensity = 0;
   sparks.forEach(sp => sp.material.opacity = 0);
 }
 
 function renderOK(t) {
   resetForkScene();
-  const L = leftC.getLength(), DA = 3.2, DB = 0.6 * L;
-  const dOf = (x) => x < 2.2 ? approachD(x, 2.2, DA, 5) : herm(x, 2.2, DA, 5 * slopeAt(2.2), 5.0, DB, 15 * slopeAt(5.0));
+  const L = leftC.getLength(), DB = 0.6 * L;
+  // same run as the miss up to the judgement point (no early give-away), then on into the tunnel
+  const dOf = (x) => x < 2.35 ? approachD(x, 2.35, D_EDGE, 6) : herm(x, 2.35, D_EDGE, 6 * slopeAt(2.35), 5.0, DB, 15 * slopeAt(5.0));
   let speed = CRUISE_V;
   if (t < T_GO) cruise(cart);
   else { placeRoute(cart, dOf(t), leftC); speed = realSpeed(dOf, t); rattle(cart, REAL, clamp01(speed / 14)); }
   cart.visible = true;
-  const { pos, look } = chaseView(cart, t < T_GO ? 4.4 : lerp(4.4, 5.2, clamp01(t - 1.3)), t < T_GO ? 2.15 : lerp(2.15, 3.0, clamp01(t - 1.3)), 10);
+  const { pos, look } = chaseView(cart, lerp(4.4, 5.0, clamp01(t - 1.3)), lerp(2.15, 2.9, clamp01(t - 1.3)), t < 2.3 ? 9 : 10);
+  if (t < T_GO) { pos.x += Math.sin(REAL * 1.05) * 0.4; look.x += Math.sin(REAL * 1.05 + 0.5) * 0.15; }
   const fx = frameFx(speed);
   setCam(pos, look, fx.shake, REAL, fx.fov);
   // golden rails ahead 1.9–2.7, fade 4.4–5.0
-  const reveal = clamp01((t - 1.9) / 0.8), fade = 1 - clamp01((t - 4.4) / 0.6);
-  glowRails.forEach(m => { m.visible = reveal > 0 && fade > 0; const n = m.geometry.index.count; m.geometry.setDrawRange(0, Math.floor(n * reveal / 3) * 3); });
-  glowMat.opacity = 0.95 * fade;
-  const rp = leftC.getPointAt(clamp01(reveal * 0.95)); railLight.position.set(rp.x, 0.8, rp.z); railLight.intensity = reveal > 0 ? 9 * fade : 0;
+  const reveal = clamp01((t - 2.05) / 0.8), fade = 1 - clamp01((t - 4.4) / 0.6);
+  glowRails.forEach(m => { m.visible = reveal > 0 && fade > 0; revealFrom(m, EDGE_U - 0.03, reveal); });
+  glowMat.opacity = 0.95 * fade; glowHaloMat.opacity = 0.25 * fade;
+  const rp = leftC.getPointAt(clamp01(EDGE_U + (0.95 - EDGE_U) * reveal)); railLight.position.set(rp.x, 0.8, rp.z); railLight.intensity = reveal > 0 ? 9 * fade : 0;
   const cp = cart.position.clone();
-  sparks.forEach(sp => { const q = clamp01((t - 2.6 - sp.userData.delay) / 1.0); sp.material.opacity = q > 0 && q < 1 ? Math.sin(q * Math.PI) : 0; const sz = sp.userData.size * (0.6 + q); sp.scale.set(sz, sz, sz); sp.position.copy(cp).add(new THREE.Vector3(sp.userData.dir.x * q, 1.0 + sp.userData.dir.y * q, sp.userData.dir.z * q)); });
+  sparks.forEach(sp => { const q = clamp01((t - 2.6 - sp.userData.delay) / 1.0); sp.material.opacity = q > 0 && q < 1 ? Math.sin(q * Math.PI) * (0.5 + 0.5 * Math.sin(REAL * 40 + sp.userData.ph)) : 0; const sz = sp.userData.size * (0.6 + q); sp.scale.set(sz, sz, sz); sp.position.copy(cp).add(new THREE.Vector3(sp.userData.dir.x * q, 1.0 + sp.userData.dir.y * q, sp.userData.dir.z * q)); });
 }
 
 function renderQ4(t) {
@@ -602,7 +632,7 @@ function renderQ4(t) {
   if (t < T_GO) { cruise(cart); }
   else if (t < 2.35) { onRoute = true; dR = dOf(t); speed = realSpeed(dOf, t); }
   else if (t < 2.95) { const k = clamp01((t - 2.35) / 0.6); u = EDGE_U + k * 0.03 * UK; tip = k * 0.75; drop = k * k * 1.3; speed = 0; }
-  else if (t < 3.9) { u = EDGE_U + 0.03 * UK; tip = 0.75 + Math.sin((t - 2.95) * 7) * 0.02; drop = 1.3; speed = 0; }
+  else if (t < 3.9) { u = EDGE_U + 0.03 * UK; tip = 0.75 + Math.sin(REAL * 7) * 0.025 + Math.sin(REAL * 23) * 0.008; drop = 1.3 + Math.sin(REAL * 5.3) * 0.02; speed = 0; }
   else if (t < 4.6) { const k = ease((t - 3.9) / 0.7); u = EDGE_U + 0.03 * UK; tip = 0.75 * (1 - k); drop = 1.3 * (1 - k); speed = 0; }
   else { u = rollU(t); speed = Math.abs(rollU(t + 0.005) - rollU(t - 0.005)) / 0.01 * L / slopeAt(t); }
   if (t >= T_GO) {
@@ -621,12 +651,12 @@ function renderQ4(t) {
   pitGlow.intensity = open ? 3 : 0;
   dust.forEach(d => d.material.opacity = 0);
   const reveal = clamp01((t - 4.4) / 0.8), fade = 1 - clamp01((t - 7.3) / 0.6);
-  glowRailsR.forEach(m => { m.visible = reveal > 0 && fade > 0; const n = m.geometry.index.count; m.geometry.setDrawRange(0, Math.floor(n * reveal / 3) * 3); });
+  glowRailsR.forEach(m => { m.visible = reveal > 0 && fade > 0; revealFrom(m, EDGE_U - 0.03, reveal); });
   glowRails.forEach(m => m.visible = false);
-  glowMat.opacity = 0.95 * fade;
-  const rp = rightC.getPointAt(clamp01(reveal * 0.95)); railLight.position.set(rp.x, 0.8, rp.z); railLight.intensity = reveal > 0 ? 9 * fade : 0;
+  glowMat.opacity = 0.95 * fade; glowHaloMat.opacity = 0.25 * fade;
+  const rp = rightC.getPointAt(clamp01(EDGE_U + (0.95 - EDGE_U) * reveal)); railLight.position.set(rp.x, 0.8, rp.z); railLight.intensity = reveal > 0 ? 9 * fade : 0;
   const cp = cart.position.clone();
-  sparks.forEach(sp => { const q = clamp01((t - 4.3 - sp.userData.delay) / 1.1); sp.material.opacity = q > 0 && q < 1 ? Math.sin(q * Math.PI) : 0; const sz = sp.userData.size * (0.6 + q); sp.scale.set(sz, sz, sz); sp.position.copy(cp).add(new THREE.Vector3(sp.userData.dir.x * q, 1.0 + sp.userData.dir.y * q, sp.userData.dir.z * q)); });
+  sparks.forEach(sp => { const q = clamp01((t - 4.3 - sp.userData.delay) / 1.1); sp.material.opacity = q > 0 && q < 1 ? Math.sin(q * Math.PI) * (0.5 + 0.5 * Math.sin(REAL * 40 + sp.userData.ph)) : 0; const sz = sp.userData.size * (0.6 + q); sp.scale.set(sz, sz, sz); sp.position.copy(cp).add(new THREE.Vector3(sp.userData.dir.x * q, 1.0 + sp.userData.dir.y * q, sp.userData.dir.z * q)); });
   // camera: chase → pit → chase
   let pos, look;
   if (t < 2.3) ({ pos, look } = chaseView(cart, lerp(4.4, 5.0, clamp01(t - 1.3)), lerp(2.15, 2.9, clamp01(t - 1.3))));
@@ -634,6 +664,21 @@ function renderQ4(t) {
   else { const k = ease((t - 4.7) / 0.9); const saveY = cart.position.y; cart.position.y = 0; const c = chaseView(cart, 5.0, 2.9, 10); cart.position.y = saveY; pos = camPitPos.clone().lerp(c.pos, k); look = camPitLook.clone().lerp(c.look, k); }
   const fx = frameFx(speed, (t > 4.5 && t < 4.75) ? (1 - (t - 4.5) / 0.25) * 0.05 : 0);
   setCam(pos, look, fx.shake, REAL, fx.fov);
+}
+
+function renderQ4NG(t) {
+  if (t < 3.0) { renderQ4(Math.min(t, 2.99)); if (t < 2.99) return; }
+  // …やっぱりダメだー！ the cart slips off and falls
+  const k = clamp01((t - 3.05) / 0.85);
+  placeOn(cart, rightC, EDGE_U + (0.03 + k * 0.04) * UK);
+  cart.visible = t < 3.95;
+  cart.position.y = -1.3 - k * k * 7; cart.rotateX(-(0.75 + k * 0.6)); cart.rotateZ(0.15 + k * 0.2);
+  lid.visible = true; lid.position.set(pitCenter.x, -0.42 * 0.42 * 14, pitCenter.z); lid.rotation.set(0.42 * 0.9, 0, -0.42 * 0.6);
+  scene.children.forEach(o => { if (o.userData.broken) o.visible = true; });
+  dust.forEach(s => { const q = clamp01((t - 3.7 - s.userData.delay) / 1.1); s.material.opacity = q > 0 ? (1 - q) * 0.38 : 0; const sc = 0.5 + q * 1.5; s.scale.set(sc, sc, sc); s.position.set(pitCenter.x + s.userData.dir.x * q, -0.4 + s.userData.dir.y * q, pitCenter.z + s.userData.dir.z * q); });
+  glowRails.forEach(m => m.visible = false); glowRailsR.forEach(m => m.visible = false); railLight.intensity = 0; sparks.forEach(sp => sp.material.opacity = 0);
+  const fx = frameFx(0, (t > 3.75 && t < 4.1) ? (1 - (t - 3.75) / 0.35) * 0.07 : 0);
+  setCam(camPitPos.clone(), camPitLook.clone(), fx.shake, REAL, fx.fov);
 }
 
 // ---------- the dash between questions: full speed, then back to cruising (never stops) ----------
@@ -652,10 +697,12 @@ function renderDash(d) {
   rattle(cart2, d, Math.max(0.45, sp01));
   const braking = d > DASH_RUN && d < DASH_RUN + DASH_BRAKE;
   if (braking) cart2.rotateX(0.04 * Math.sin(Math.PI * (d - DASH_RUN) / DASH_BRAKE));
-  const { pos, look } = chaseView(cart2, 4.4, 2.15, 9);
+  const { pos, look } = chaseView(cart2, 4.4, lerp(2.15, 1.75, sp01), 9);
+  renderer.shadowMap.autoUpdate = false;
   pos.x += Math.sin(d * 1.6) * 0.35 * sp01; look.x += Math.sin(d * 1.6 + 0.6) * 0.2 * sp01;
   const fx = frameFx(v);
   setCam(pos, look, fx.shake, d, fx.fov);
+  camera.rotateZ(Math.sin(d * 9) * 0.006 * sp01);
   // wheel sparks: a few at full speed, a shower while slowing down
   const rate = braking ? 1 : d < DASH_RUN ? 0.35 : 0;
   const z = cart2.position.z;

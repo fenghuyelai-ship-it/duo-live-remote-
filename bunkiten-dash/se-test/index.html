@@ -1,101 +1,102 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>分岐点ダッシュ!! 効果音 聞き比べ（遠隔）</title>
 <style>
-/* VOICE: 番組の音響さんが音を当てる作業台。手早く、分かりやすく
-   IDEA: 音響卓の頭出しボタン。押すと本番の画面がその場面を流す
-   PICTURE: 上に本番と同じ配信画面のプレビュー（1920×1080を縮小）
-   COLOUR and TYPE: DUO Live!!の白地に赤 #e3142d・緑 #088a4c、太めのゴシック
-   LAYOUT: プレビュー（上・広い画面では左に固定）→ 場面ごとの候補ボタン → 選んだ音のまとめ */
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#121514);--pn:light-dark(#fff,#1c201f);--ink:light-dark(#141716,#eef1ef);--sub:light-dark(#5d6662,#9aa5a0);--line:light-dark(#dfe4e1,#2c3330);--red:#e3142d;--grn:#088a4c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip}
-header{background:var(--grn);color:#fff;padding:14px max(4vw,16px);border-bottom:4px solid var(--red)}
-header h1{margin:0;font-size:clamp(20px,3vw,28px);line-height:1.2}
-header p{margin:4px 0 0;font-size:14px;opacity:.9}
-.wrap{max-width:1320px;margin:0 auto;padding:16px max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-@media(min-width:1000px){.wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.pv{position:sticky;top:12px;align-self:start}}
-.pv .mon{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.pv iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
-.now{margin-top:10px;padding:10px 14px;background:var(--pn);border:1px solid var(--line);border-radius:10px;font-weight:700;min-height:48px}
-.now small{display:block;font-weight:400;color:var(--sub);font-size:13px}
-.note{font-size:13px;color:var(--sub);line-height:1.6;margin:8px 0 0}
-.sec{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.sec h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sec h2 button{margin-left:auto}
-.sec .d{font-size:13px;color:var(--sub);margin:0 0 10px}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
-button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+/* VOICE: 音響さんの作業台。片手で、迷わず、押し間違えない
+   LAYOUT: 上に固定の帯（つながり・音量・止める／いま／合図ボタン／場面の帯）→ 場面ごとの画面 → 下に固定の帯（1つ戻す・前へ・次へ） */
+:root{--bg:#f3f5f4;--pn:#fff;--ink:#141716;--sub:#5d6662;--line:#dfe4e1;--red:#e3142d;--grn:#088a4c;--yel:#f2b705;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+input{-webkit-user-select:text;user-select:text}
+button{font:inherit;font-weight:700;min-height:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--pn);color:var(--ink);cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-button.on{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 14%,var(--pn));color:var(--ink)}
-button.on::before{content:"✓ ";color:var(--grn)}
-button.pl{border-color:var(--grn);color:var(--grn);background:var(--pn);font-size:14px;min-height:40px}
-.opts button small{font-weight:400;color:var(--sub);font-size:12px;margin-left:4px}
-.list{display:flex;flex-direction:column;gap:12px}
-.sum{background:var(--pn);border:2px solid var(--grn);border-radius:14px;padding:14px 16px}
-.sum pre{white-space:pre-wrap;font:14px/1.7 inherit;margin:8px 0;background:var(--bg);border-radius:8px;padding:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.vol{display:flex;align-items:center;gap:8px;font-size:14px}
-.vol input{width:160px}
-.lamp{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--pn);border:2px solid var(--line);border-radius:12px;font-weight:700;flex-wrap:wrap}
+button:disabled{opacity:.45}
+.top{position:sticky;top:0;z-index:5;background:var(--pn);border-bottom:4px solid var(--red);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.bar{display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+.lamp{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 12px;min-height:44px;border-radius:22px;border:2px solid var(--line);background:var(--bg);flex:1 1 260px}
 .lamp i{width:14px;height:14px;border-radius:50%;background:#9aa5a0;flex:none}
 .lamp.ok{border-color:var(--grn)}.lamp.ok i{background:var(--grn)}
-.lamp.warn{border-color:#d98a00}.lamp.warn i{background:#d98a00}
+.lamp.warn{border-color:var(--yel)}.lamp.warn i{background:var(--yel)}
 .lamp.ng i{background:var(--red)}
-.lamp span{flex:1 1 220px}.lamp small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.vol{display:flex;align-items:center;gap:6px;font-weight:700}
+.vol button{min-height:44px;width:48px;padding:0;font-size:22px}
+.vol b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+button.stop{background:#2b302e;color:#fff;border-color:#2b302e;min-height:44px}
+.now{padding:0 16px 8px;font-size:15px;font-weight:700;min-height:28px}
+.now small{font-weight:400;color:var(--sub);margin-left:6px}
+.cuebar{padding:0 16px 10px;display:none}.cuebar.on{display:block}
+.cuebar button{width:100%;min-height:72px;font-size:21px;background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 4px 0 #9c0d1f}
+.cuebar button:active{transform:translateY(2px);box-shadow:0 2px 0 #9c0d1f}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{flex:none;min-height:44px;padding:4px 14px;font-size:15px;border-radius:22px}
+.steps button.cur{background:var(--yel);border-color:var(--yel);color:#141716}
+.steps button.done{border-color:var(--grn);color:var(--grn)}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.head{margin:4px 0 12px}
+.head h2{margin:0;font-size:24px}
+.head p{margin:2px 0 0;color:var(--sub);font-size:15px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:1000px){.layout{grid-template-columns:330px minmax(0,1fr)}.side{position:sticky;top:200px;align-self:start}}
+.side .flow{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:16px;display:none}
+@media(min-width:1000px){.side .flow{display:block}}
+.flow ol{margin:6px 0 0;padding-left:1.3em}.flow li{padding:2px 0;color:var(--sub)}.flow li.hit{color:var(--grn);font-weight:700}.flow li.cue{color:var(--red);font-weight:700}
+button.play{width:100%;min-height:72px;background:var(--grn);color:#fff;border-color:var(--grn);font-size:19px;line-height:1.3}
+button.play2{width:100%;min-height:56px;margin-top:10px;color:var(--grn);border-color:var(--grn);font-size:16px}
+.side .hint{font-size:14px;color:var(--sub);margin:8px 0 0}
+.slot{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.slot .h{display:flex;align-items:center;gap:12px}
+.slot h3{margin:0;font-size:19px;flex:1}
+.slot .h button{min-height:52px;font-size:15px;color:var(--grn);border-color:var(--grn)}
+.slot .d{margin:2px 0 10px;color:var(--sub);font-size:14px}
+.cands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:1000px){.cands{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cands button{min-height:64px;text-align:left;font-size:16px;line-height:1.3;display:flex;flex-direction:column;justify-content:center}
+.cands button small{font-weight:400;color:var(--sub);font-size:12px}
+.cands button.on{border-color:var(--grn);background:#e6f3ec}
+.cands button.on::before{content:"✓ 選択中";font-size:12px;color:var(--grn)}
+.res{margin-top:8px;font-size:14px;color:var(--sub);min-height:1.6em}
+.res.ok{color:var(--grn);font-weight:700}.res.ng{color:var(--red);font-weight:700}.res.fb{color:#a86a00;font-weight:700}
+.card{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 8px;font-size:19px}
+.card label{display:block;font-weight:700;margin:10px 0 4px}
+.card input{font:inherit;font-size:18px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.row>button{flex:1 1 220px}
 button.big{background:var(--grn);color:#fff;border-color:var(--grn)}
-.log{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
-.log h2{margin:0 0 6px;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.log h2 button{margin-left:auto;min-height:36px;font-size:13px}
-.log ol{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font-size:14px}
-.log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
-.log li:first-child{border-top:0}
-.log time{color:var(--sub);font-variant-numeric:tabular-nums;font-size:12px;padding-top:2px}
-.log .r{font-weight:700}.log .r.ok{color:var(--grn)}.log .r.fb{color:#c27a00}.log .r.ng{color:var(--red)}.log .r.off{color:var(--sub)}
-.log .m{grid-column:2;color:var(--sub);font-size:13px}
-.res{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg);font-weight:700;white-space:pre-wrap;font-size:14px;display:none}
-.res.on{display:block}
-label.ck{display:flex;align-items:center;gap:6px;font-size:14px}
-.join{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
-.join h2{margin:0 0 6px;font-size:17px}
-.join label{display:block;font-weight:700;font-size:14px;margin:8px 0 4px}
-.join input{font:inherit;font-size:17px;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-.warn{font-size:13px;line-height:1.6;border:2px solid var(--red);border-radius:10px;padding:8px 10px;margin-top:8px}
-details.join>summary{cursor:pointer;font-weight:700;min-height:32px}
-.seqbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.seqbtns button{flex:1 1 180px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;display:none;z-index:9}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.warn{font-size:14px;line-height:1.6;border:2px solid var(--red);border-radius:12px;padding:8px 12px;margin-top:12px;background:#fff5f6}
+details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.sum pre{white-space:pre-wrap;font:15px/1.8 inherit;margin:8px 0;background:var(--bg);border-radius:10px;padding:12px;-webkit-user-select:text;user-select:text}
+.log{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;font-size:14px}
+.log li{padding:6px 0;border-top:1px solid var(--line)}.log li:first-child{border-top:0}
+.ck{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.ck input{width:28px;height:28px}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(227,20,45,.18);pointer-events:none}
+.mon{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:12px;overflow:hidden;margin-top:12px;display:none}
+.mon iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--pn);border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(0,0,0,.08);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px}
+.foot button{min-height:64px}
+.foot #undo{flex:1 1 40%;font-size:14px;text-align:left;line-height:1.3}
+.foot #prev,.foot #next{flex:1 1 25%}
+.foot #next{background:var(--grn);color:#fff;border-color:var(--grn)}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;display:none;z-index:9;max-width:90vw}
 </style></head><body>
-<header><h1>分岐点ダッシュ!! 効果音 聞き比べ ― 操作ページ</h1><p>VDO.Ninja の部屋を通って、視点主さんのOBSの表示ページに合図が届きます。音は表示ページ（OBS）が鳴らし、鳴った音の返事がこのページの「表示ページの音の記録」に出ます。</p></header>
-<div class="wrap">
-  <div class="pv">
-    <details class="join" id="joinBox" open><summary>部屋（VDO.Ninja）</summary>
-      <label for="room">部屋の名前（英数字）</label><input id="room" autocomplete="off" spellcheck="false" autocapitalize="off">
-      <label for="pw">合言葉（英数字・大文字小文字を区別）</label><input id="pw" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
-      <div class="row" style="margin-top:8px"><button class="big" id="btnJoin">入る</button><button id="btnShowPw">合言葉を見る</button><button id="btnNew">新しい部屋と合言葉を作る</button></div>
-      <div class="row"><button id="btnOp">操作する人に渡すリンクをコピー</button><button id="btnDisp">OBSに入れる表示ページのURLをコピー</button></div>
-      <div class="warn">どちらのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。配信画面やチャットには貼らないでください。</div>
-    </details>
-    <div class="lamp" id="lamp"><i></i><span id="lampT">まだ部屋に入っていません<small>部屋の名前と合言葉を入れて［入る］を押してください</small></span></div>
-    <div class="seqbtns"><button class="big" data-seq="fail">▶ 不正解を通しで</button><button class="big" data-seq="ok">▶ 正解を通しで</button><button class="big" data-seq="q4">▶ 第4問フェイントを通しで</button><button id="btnIdle">■ 走っているだけに戻す</button></div>
-    <div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="monOn"> モニターを表示する（3Dなので端末が少し重くなります）</label></div>
-    <div class="mon" id="mon" style="margin-top:8px;display:none"><iframe id="ov" title="モニター（音なし）"></iframe></div>
-    <div class="now" id="now">まだ何も再生していません<small>上の［▶ 〜を通しで］か、場面ごとのボタンを押してください。音は表示ページ（OBS）で鳴ります</small></div>
-    <div class="row" style="margin-top:8px"><span class="vol">音量 <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></span><label class="ck"><input type="checkbox" id="local"> この操作画面でも鳴らす</label></div>
-    <div class="log"><h2>表示ページの音の記録<button id="clrlog">記録を消す</button></h2>
-      <div class="row"><button class="big" id="allTest">選んだ音を全部、表示ページ（OBS）で鳴らして確かめる</button></div>
-      <div class="res" id="res"></div>
-      <ol id="log"><li><time>―</time><span class="m" style="grid-column:2">まだ記録はありません</span></li></ol></div>
-    <p class="note">「合成音」はページの中で作っている音です（権利の心配なし）。そのほかは CC0（パブリックドメイン）の素材です：Kenney（kenney.nl）と SoundKit（Soundza）。ライセンス文は se フォルダの中にあります。見本の問題は仮の文字です。</p>
+<div class="top">
+  <div class="bar">
+    <div class="lamp" id="lamp"><i></i><span id="lampT">まだ部屋に入っていません</span></div>
+    <div class="vol"><span>音量</span><button id="vdown" aria-label="音量を下げる">－</button><b id="vnum">80%</b><button id="vup" aria-label="音量を上げる">＋</button></div>
+    <button class="stop" id="btnIdle">■ 止める（走っているだけ）</button>
   </div>
-  <div>
-    <div class="list" id="list"></div>
-    <div class="sum" style="margin-top:12px"><h2 style="margin:0;font-size:17px">選んだ音のまとめ</h2><pre id="sum"></pre><div class="row"><button class="pl" id="copy">まとめをコピー</button><button id="reset">ぜんぶ合成音に戻す</button><span id="msg" class="note" style="margin:0"></span></div></div>
-  </div>
+  <div class="now" id="now">まだ何も流していません</div>
+  <div class="cuebar" id="cuebar"><button id="cueBtn">▶ 次の合図</button></div>
+  <nav class="steps" id="steps"></nav>
 </div>
+<main id="main"></main>
+<div class="foot"><button id="undo" disabled>1つ戻す</button><button id="prev">◀ 前へ</button><button id="next">次へ ▶</button></div>
 <div class="toast" id="toastEl" role="status"></div>
 <script src="../../vdo_common.js"></script>
 <script src="bd_sound.js"></script>
@@ -103,146 +104,217 @@ details.join>summary{cursor:pointer;font-weight:700;min-height:32px}
 {
 const $=id=>document.getElementById(id);
 const SY='合成音';
-// 場面 → 候補（[表示名, ファイル名 or なし=合成音]）。sq：その場面が出てくる演出
-const SLOTS=[
- {k:'rumble',t:'走行音（ゴーッという下地）',sq:'ok',d:'トロッコが走っている間ずっと鳴る音。速いほど大きく・高くなります',c:[[SY],['エンジンの低いうなり','ks_space_engine_low.mp3'],['回るモーター','ks_engine_circular.mp3'],['噴き出す炎','ks_thruster_fire.mp3']]},
- {k:'clack',t:'レールの継ぎ目（ガタンゴトン）',sq:'ok',d:'走っている間、速さに合わせてくり返し鳴る音',c:[[SY],['カン（金属・軽い）','ki_metal_light.mp3'],['カン（鉄板）','ki_plate_light.mp3'],['コトン（木）','ki_wood_light.mp3'],['トン（軽い）','ki_generic_light.mp3']]},
- {k:'pick',t:'監督の選択が入る',sq:'ok',d:'選んだ箱に「監督の選択」が出るとき',c:[[SY],['ピッ（決定・短い）','sk_affirmative-decision-chime.mp3'],['ピロン（決定）','sk_confirm-ui-chime.mp3'],['ピポッ（2音）','sk_two-tone-hint-chime.mp3'],['決定音','kn_confirmation.mp3']]},
- {k:'go',t:'発進（坑道を飛び出す）',sq:'ok',d:'選択のあと、トロッコが加速して分かれ道へ向かうとき',c:[[SY],['ヒュッ（空気）','sk_air-whoosh.mp3'],['ブワッ（大きめ）','sk_big-whoosh-swipe.mp3'],['シューッ（流れる）','sk_sliding-trailer-whoosh.mp3'],['プシュッ','sk_compressed-air-whoosh.mp3']]},
- {k:'crumble',t:'地面が崩れる',sq:'fail',d:'選んだ道の先で、地面が線路ごと崩れるとき（第4問でも鳴ります）',c:[[SY],['ガラガラ（岩）','ki_mining.mp3'],['ドゴォン（低い爆発）','ks_low_frequency_explosion.mp3'],['バキッ（砕ける）','ks_explosion_crunch.mp3'],['ドーン（遠くの低音）','sk_distant-bass-boom.mp3']]},
- {k:'ah',t:'「あっ！」の文字',sq:'fail',d:'穴が見えて「あっ！」が出るとき（第4問でも鳴ります）',c:[[SY],['ドン（短い一撃）','sk_hit-4.mp3'],['ポンッ（飛び出す）','sk_cartoon-pop-up-appearance.mp3'],['ガッ（ノイズの一撃）','sk_glitchy-impact.mp3'],['ピロロ？','kn_question.mp3']]},
- {k:'fall',t:'穴へ落ちていく',sq:'fail',d:'トロッコが前のめりに落ちていくとき',c:[[SY],['ヒューン（下がる・長め）','sk_epic-descending-riser.mp3'],['ヒュゥゥン（電源が落ちる）','sk_power-down-sweep.mp3'],['ピューン（電子・下がる）','kd_low_down.mp3'],['ピュン（電子・短い）','kd_phaser_down.mp3'],['プワワ～ン（残念ラッパ）','sk_horn-fail-wah-wah-low.mp3']]},
- {k:'land',t:'穴の底（ドーン）',sq:'fail',d:'落ちきって土けむりが上がるとき',c:[[SY],['ドン（低い）','sk_deep-bass-thump.mp3'],['ズーン（こもった低音）','sk_muffled-sub-drop.mp3'],['ゴッ（木・重い）','ki_wood_heavy.mp3'],['ボゥン（低い爆発・短い）','ks_low_frequency_explosion2.mp3']]},
- {k:'wrong',t:'不正解・「落下！」の帯',sq:'fail',d:'「✕ 不正解」の札と「落下！」の帯が出るとき',c:[[SY],['ブッ（短い）','sk_wrong-answer-buzzer.mp3'],['ブブー','sk_incorrect-buzzer.mp3'],['ブーーッ（クイズ番組）','sk_game-show-buzzer.mp3'],['ブブー（強め）','kn_error.mp3']]},
- {k:'half',t:'ポイントが半分（÷2）',sq:'fail',d:'ポイント枠に「÷2」が出て数字が減るとき',c:[[SY],['プップクプー（パーティーラッパ）','sk_fail-party-horn-wah-wah.mp3'],['ヒュゥゥン（電源が落ちる）','sk_power-down-sweep.mp3'],['ピロロ↓（電子・3音）','kd_zap_three_tone_down.mp3'],['ポポポ↓（低い3音）','kd_low_three_tone.mp3']]},
- {k:'glow',t:'線路が金色に光る',sq:'ok',d:'正解の線路が手前から奥へ光ってつながるとき（第4問でも鳴ります）',c:[[SY],['キラキラ～（魔法・長め）','sk_magical-sparkle-shimmer.mp3'],['キラキラ（妖精の粉・長め）','sk_fairy-dust-shimmer.mp3'],['シャラン（ワープ）','sk_teleport-shimmer.mp3'],['シャララ（ガラス）','sk_glassy-shimmer.mp3']]},
- {k:'ok',t:'正解！（◯の札）',sq:'ok',d:'「◯ 正解！」の札と「正解 +2pt」の帯が出るとき（第4問でも鳴ります）',c:[[SY],['ピロリロン（鉄琴）','sk_glockenspiel-success-chime.mp3'],['パパパーン（レベルアップ）','sk_level-up-success-fanfare.mp3'],['ファンファーレ','sk_success-fanfare.mp3'],['ファンファーレ（勝利）','sk_victory-fanfare-sting.mp3']]},
- {k:'coin',t:'＋2pt の加点',sq:'ok',d:'ポイント枠に「+2」が出て数字が増えるとき',c:[[SY],['チャリン（お金の袋）','sk_money-bag-jingle.mp3'],['ジャラッ（コイン）','kr_coins.mp3'],['チリン（ガラス）','kn_glass.mp3'],['キラリン（達成）','sk_achievement-sparkle.mp3']]},
- {k:'creak',t:'宙ぶらりん（ギシッ）',sq:'q4',d:'第4問：トロッコが穴に落ちかけて止まるとき',c:[[SY],['ギィ…（1）','kr_creak1.mp3'],['ギィィ…（2）','kr_creak2.mp3'],['ギッ（3・短い）','kr_creak3.mp3'],['ギギィ（扉）','kr_door_open.mp3']]},
- {k:'feint',t:'「…と思いきや！？」',sq:'q4',d:'第4問：「…と思いきや！？」が出るとき',c:[[SY],['ジャーン↑（映画の盛り上がり）','sk_cinematic-tension-riser.mp3'],['ザザザ↑（オーケストラ）','sk_orchestral-tension-riser.mp3'],['キィィン↑（ガラス）','sk_glassy-tension-riser.mp3'],['シャーン（逆再生シンバル）','sk_reverse-cymbal-crash.mp3']]},
- {k:'catch',t:'線路が戻って受け止める',sq:'q4',d:'第4問：崩れた地面と線路が舞い戻ってトロッコを受け止めるとき',c:[[SY],['ガシャーン（鉄の格子）','sk_metallic-grate-hit.mp3'],['カーン（鉄のハンマー）','sk_metal-hammer-hit-1.mp3'],['ガン（金属・重い）','ki_metal_heavy.mp3'],['ボワン（魔法で出現）','sk_magical-appearance-poof.mp3']]},
- {k:'dash',t:'猛ダッシュ（風を切る）',sq:'ok',d:'次の問題へ向かう一本道で全速力になるとき',c:[[SY],['ドッ…ヒュオッ（爆発＋風）','sk_explosive-impact-whoosh.mp3'],['ザァァ↑（ノイズ・長め）','sk_white-noise-riser-1.mp3'],['ブワッ（大きめ）','sk_big-whoosh-swipe.mp3'],['グォォ↑（加速）','sk_accelerating-cinematic-riser.mp3']]},
- {k:'brake',t:'ブレーキの火花（キーッ）',sq:'ok',d:'一本道の終わりで速さを落とし、車輪から火花が出るとき',c:[[SY],['シャリリ（シンバルをこする）','sk_cymbal-scrape.mp3'],['シュリン（金属）','sk_metal-skimmer-whoosh.mp3'],['シュッ（金属・短い）','sk_fast-metal-whoosh.mp3'],['シャッ（こする）','kn_scratch.mp3']]},
- {k:'next',t:'次の問題へ（箱が戻る）',sq:'ok',d:'選択肢の箱が左右から戻ってくるとき',c:[[SY],['シュッ（スワイプ）','sk_swipe-ui-transition.mp3'],['ヒュッ（短い）','sk_quick-air-whoosh.mp3'],['ふわっと広がる','kn_maximize.mp3'],['ピョコッ','sk_cute-pop-up-zip.mp3']]},
+/* 場面の音（k）と候補。[表示名, ファイル名 or なし=合成音] */
+const SLOT={
+ rumble:{t:'走行音（ゴーッという下地）',d:'走っている間ずっと鳴る音。速いほど大きく・高くなります',c:[[SY],['エンジンの低いうなり','ks_space_engine_low.mp3'],['回るモーター','ks_engine_circular.mp3'],['噴き出す炎','ks_thruster_fire.mp3']]},
+ clack:{t:'レールの継ぎ目（ガタンゴトン）',d:'走っている間、速さに合わせてくり返し鳴る音',c:[[SY],['カン（金属・軽い）','ki_metal_light.mp3'],['カン（鉄板）','ki_plate_light.mp3'],['コトン（木）','ki_wood_light.mp3'],['トン（軽い）','ki_generic_light.mp3']]},
+ pick:{t:'監督の選択（確定）',d:'選んだ帯に「監督の選択」が出るとき（合図1）',c:[[SY],['ピッ（決定・短い）','sk_affirmative-decision-chime.mp3'],['ピロン（決定）','sk_confirm-ui-chime.mp3'],['ピポッ（2音）','sk_two-tone-hint-chime.mp3'],['決定音','kn_confirmation.mp3']]},
+ go:{t:'発進（坑道を飛び出す）',d:'［発進］の合図で、トロッコが加速して分かれ道へ向かうとき',c:[[SY],['ヒュッ（空気）','sk_air-whoosh.mp3'],['ブワッ（大きめ）','sk_big-whoosh-swipe.mp3'],['シューッ（流れる）','sk_sliding-trailer-whoosh.mp3'],['プシュッ','sk_compressed-air-whoosh.mp3']]},
+ crumble:{t:'地面が崩れる',d:'選んだ道の先で、地面が線路ごと崩れるとき（第4問でも鳴ります）',c:[[SY],['ガラガラ（岩）','ki_mining.mp3'],['ドゴォン（低い爆発）','ks_low_frequency_explosion.mp3'],['バキッ（砕ける）','ks_explosion_crunch.mp3'],['ドーン（遠くの低音）','sk_distant-bass-boom.mp3']]},
+ ah:{t:'「あっ！」の文字',d:'穴が見えて「あっ！」が出るとき（第4問でも鳴ります）',c:[[SY],['ドン（短い一撃）','sk_hit-4.mp3'],['ポンッ（飛び出す）','sk_cartoon-pop-up-appearance.mp3'],['ガッ（ノイズの一撃）','sk_glitchy-impact.mp3'],['ピロロ？','kn_question.mp3']]},
+ fall:{t:'穴へ落ちていく',d:'トロッコが前のめりに落ちていくとき（第4問の不正解でも鳴ります）',c:[[SY],['ヒューン（下がる・長め）','sk_epic-descending-riser.mp3'],['ヒュゥゥン（電源が落ちる）','sk_power-down-sweep.mp3'],['ピューン（電子・下がる）','kd_low_down.mp3'],['ピュン（電子・短い）','kd_phaser_down.mp3'],['プワワ～ン（残念ラッパ）','sk_horn-fail-wah-wah-low.mp3']]},
+ land:{t:'穴の底（ドーン）',d:'落ちきって土けむりが上がるとき',c:[[SY],['ドン（低い）','sk_deep-bass-thump.mp3'],['ズーン（こもった低音）','sk_muffled-sub-drop.mp3'],['ゴッ（木・重い）','ki_wood_heavy.mp3'],['ボゥン（低い爆発・短い）','ks_low_frequency_explosion2.mp3']]},
+ wrong:{t:'不正解・「落下！」の帯',d:'「✕ 不正解」と「落下！」の帯が同時に出るとき（第4問の不正解でも鳴ります）',c:[[SY],['ブッ（短い）','sk_wrong-answer-buzzer.mp3'],['ブブー','sk_incorrect-buzzer.mp3'],['ブーーッ（クイズ番組）','sk_game-show-buzzer.mp3'],['ブブー（強め）','kn_error.mp3']]},
+ half:{t:'ポイントが半分（÷2）',d:'［得点］の合図で「÷2」が出て数字が減るとき',c:[[SY],['プップクプー（パーティーラッパ）','sk_fail-party-horn-wah-wah.mp3'],['ヒュゥゥン（電源が落ちる）','sk_power-down-sweep.mp3'],['ピロロ↓（電子・3音）','kd_zap_three_tone_down.mp3'],['ポポポ↓（低い3音）','kd_low_three_tone.mp3']]},
+ glow:{t:'線路が金色に光る',d:'判定の地点で、正解の線路が光ってつながるとき（第4問でも鳴ります）',c:[[SY],['キラキラ～（魔法・長め）','sk_magical-sparkle-shimmer.mp3'],['キラキラ（妖精の粉・長め）','sk_fairy-dust-shimmer.mp3'],['シャラン（ワープ）','sk_teleport-shimmer.mp3'],['シャララ（ガラス）','sk_glassy-shimmer.mp3']]},
+ ok:{t:'正解！（◯と帯）',d:'「◯ 正解！」と「正解 +2pt」の帯が同時に出るとき（第4問でも鳴ります）',c:[[SY],['ピロリロン（鉄琴）','sk_glockenspiel-success-chime.mp3'],['パパパーン（レベルアップ）','sk_level-up-success-fanfare.mp3'],['ファンファーレ','sk_success-fanfare.mp3'],['ファンファーレ（勝利）','sk_victory-fanfare-sting.mp3']]},
+ coin:{t:'＋2pt の加点',d:'ポイント枠に「+2」が出て数字が増えるとき',c:[[SY],['チャリン（お金の袋）','sk_money-bag-jingle.mp3'],['ジャラッ（コイン）','kr_coins.mp3'],['チリン（ガラス）','kn_glass.mp3'],['キラリン（達成）','sk_achievement-sparkle.mp3']]},
+ creak:{t:'宙ぶらりん（ギシッ）',d:'第4問：落ちかけて止まるとき。結末の合図を待つ間も、ときどき鳴ります',c:[[SY],['ギィ…（1）','kr_creak1.mp3'],['ギィィ…（2）','kr_creak2.mp3'],['ギッ（3・短い）','kr_creak3.mp3'],['ギギィ（扉）','kr_door_open.mp3']]},
+ feint:{t:'「…と思いきや！？」',d:'第4問の正解：結末の合図で「…と思いきや！？」が出るとき',c:[[SY],['ジャーン↑（映画の盛り上がり）','sk_cinematic-tension-riser.mp3'],['ザザザ↑（オーケストラ）','sk_orchestral-tension-riser.mp3'],['キィィン↑（ガラス）','sk_glassy-tension-riser.mp3'],['シャーン（逆再生シンバル）','sk_reverse-cymbal-crash.mp3']]},
+ catch:{t:'線路が戻って受け止める',d:'第4問の正解：崩れた地面と線路が舞い戻ってトロッコを受け止めるとき',c:[[SY],['ガシャーン（鉄の格子）','sk_metallic-grate-hit.mp3'],['カーン（鉄のハンマー）','sk_metal-hammer-hit-1.mp3'],['ガン（金属・重い）','ki_metal_heavy.mp3'],['ボワン（魔法で出現）','sk_magical-appearance-poof.mp3']]},
+ dash:{t:'猛ダッシュ（風を切る）',d:'次の問題へ向かう一本道で全速力になるとき',c:[[SY],['ドッ…ヒュオッ（爆発＋風）','sk_explosive-impact-whoosh.mp3'],['ザァァ↑（ノイズ・長め）','sk_white-noise-riser-1.mp3'],['ブワッ（大きめ）','sk_big-whoosh-swipe.mp3'],['グォォ↑（加速）','sk_accelerating-cinematic-riser.mp3']]},
+ brake:{t:'ブレーキの火花（キーッ）',d:'一本道の終わりで速さを落とし、車輪から火花が出るとき',c:[[SY],['シャリリ（シンバルをこする）','sk_cymbal-scrape.mp3'],['シュリン（金属）','sk_metal-skimmer-whoosh.mp3'],['シュッ（金属・短い）','sk_fast-metal-whoosh.mp3'],['シャッ（こする）','kn_scratch.mp3']]},
+ next:{t:'次の問題を出す（箱が戻る）',d:'［次の問題を出す］の合図で、選択肢の箱が左右から戻ってくるとき',c:[[SY],['シュッ（スワイプ）','sk_swipe-ui-transition.mp3'],['ヒュッ（短い）','sk_quick-air-whoosh.mp3'],['ふわっと広がる','kn_maximize.mp3'],['ピョコッ','sk_cute-pop-up-zip.mp3']]},
+};
+/* 場面（ステップ）。plays：［流す］ボタン（seq＝演出、from＝どの音の少し前から） */
+const STEPS=[
+ {id:'prep',n:'準備',t:'準備：部屋に入る'},
+ {id:'wait',n:'① 回答待ち',t:'① 回答待ち（走っている）',p:'問題を出している間も、トロッコは一本道を走り続けます',idle:true,k:['rumble','clack'],flow:[['走行音（ずっと）','rumble'],['ガタンゴトン（速さに合わせて）','clack']]},
+ {id:'go',n:'② 選択〜発進',t:'② 監督の選択 → 発進',p:'合図1で「監督の選択」が出て、合図2［発進］で坑道を飛び出す',plays:[{seq:'ok',l:'合図で進める（本番と同じ）'}],k:['pick','go'],flow:[['監督の選択（合図1）','pick'],['［発進］の合図','@go'],['発進','go']]},
+ {id:'fail',n:'③ 不正解',t:'③ 不正解の落下（第1〜3問）',p:'穴の底で止まり、［得点］の合図で÷2 → ダッシュへ',plays:[{seq:'fail',l:'合図で進める（本番と同じ）'},{seq:'fail',from:'crumble',auto:true,l:'止まらずに流す（崩れる少し前から）'}],k:['crumble','ah','fall','land','wrong','half'],flow:[['地面が崩れる','crumble'],['「あっ！」','ah'],['落ちていく','fall'],['穴の底','land'],['不正解の帯','wrong'],['［得点］の合図','@score'],['÷2','half']]},
+ {id:'ok',n:'④ 正解',t:'④ 正解',p:'判定の地点で線路が光ってつながり、そのまま自動でダッシュへ',plays:[{seq:'ok',l:'合図で進める（本番と同じ）'},{seq:'ok',from:'glow',auto:true,l:'止まらずに流す（光る少し前から）'}],k:['glow','ok','coin'],flow:[['線路が光る','glow'],['正解！','ok'],['＋2pt','coin']]},
+ {id:'q4',n:'⑤ 第4問',t:'⑤ 第4問（宙ぶらりん → 結末）',p:'正解でも不正解でも落ちかけて止まり、［結末］の合図で分かれます。崩れる・「あっ！」・光る・正解！などは③④で選んだ音を使います',plays:[{seq:'q4',l:'正解（フェイント）を合図で進める'},{seq:'q4ng',l:'不正解（ゲームオーバー）を合図で進める'},{seq:'q4',from:'creak',auto:true,l:'正解を止まらずに流す'},{seq:'q4ng',from:'creak',auto:true,l:'不正解を止まらずに流す'}],k:['creak','feint','catch'],flow:[['宙ぶらりん','creak'],['［結末］の合図','@end'],['…と思いきや！？（正解）','feint'],['受け止める（正解）','catch']]},
+ {id:'dash',n:'⑥ ダッシュ',t:'⑥ 一本道ダッシュ → 次の問題',p:'全速力で一本道を走り、速さを落として回答待ちへ。［次の問題を出す］の合図で箱が戻る',plays:[{seq:'ok',from:'dash',l:'合図で進める（ダッシュの少し前から）'}],k:['dash','brake','next'],flow:[['猛ダッシュ','dash'],['ブレーキの火花','brake'],['［次の問題を出す］の合図','@next'],['箱が戻る','next']]},
+ {id:'sum',n:'まとめ',t:'まとめ：選んだ音を確かめてコピー'},
 ];
-const SQN={fail:'不正解（第1〜3問）',ok:'正解',q4:'第4問のフェイント'};
-const NAME=Object.fromEntries(SLOTS.map(s=>[s.k,s.t]));
+const SQN={fail:'不正解',ok:'正解',q4:'第4問（正解）',q4ng:'第4問（不正解）'};
+const ORDER=['rumble','clack','pick','go','crumble','ah','fall','land','wrong','half','glow','ok','coin','creak','feint','catch','dash','brake','next'];
 const K='bd_audition_v1';let sel={};try{sel=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
-let VOL=.8;
-const sounds=()=>{const o={};SLOTS.forEach(s=>{const f=sel[s.k];o[s.k]=f?{mode:'file',file:f,vol:1}:{mode:'synth',vol:1}});return o};
+let VOL=.8;try{const v=parseFloat(localStorage.getItem('bd_audition_vol'));if(v>=0&&v<=1)VOL=v}catch(e){}
+const sounds=()=>{const o={};ORDER.forEach(k=>{const f=sel[k];o[k]=f?{mode:'file',file:f,vol:1}:{mode:'synth',vol:1}});return o};
+const short=f=>f.replace(/\.mp3$/,'');
+const nameOf=k=>{const f=sel[k];if(!f)return SY;const c=SLOT[k].c.find(x=>x[1]===f);return c?c[0]:short(f)};
 BDS.setAllow(()=>false);
-const localPlay=n=>{if(!$('local').checked)return;BDS.setVol(VOL);BDS.setSounds(sounds());BDS.sfx(n,true)};
-$('local').onchange=()=>{if($('local').checked)BDS.unlock()};
+let localOn=false;const localPlay=n=>{if(!localOn)return;BDS.setVol(VOL);BDS.setSounds(sounds());BDS.sfx(n,true)};
+const toastEl=$('toastEl');const tmsg=t=>{toastEl.textContent=t;toastEl.style.display='block';clearTimeout(tmsg.t);tmsg.t=setTimeout(()=>toastEl.style.display='none',2600)};
 
 /* ---- VDO.Ninja の部屋で表示ページ（OBS）とつながる ---- */
 const RK='duoLiveRemote_v1';
-let conn=null,lastHello=0,unlocked=false,rtt=null,joined=false;
-const toastEl=$('toastEl');const tmsg=t=>{toastEl.textContent=t;toastEl.style.display='block';clearTimeout(tmsg.t);tmsg.t=setTimeout(()=>toastEl.style.display='none',2600)};
+let conn=null,lastHello=0,unlocked=false,rtt=null,joined=false,room='',pw='';
 {const h=DuoVdo.readHash();let sv={};try{sv=JSON.parse(localStorage.getItem(RK)||'{}')}catch(e){}
- $('room').value=h.room||sv.room||'';$('pw').value=h.pw||sv.pw||'';if(location.hash)history.replaceState(null,'',location.pathname)}
-function join(){
-  const room=DuoVdo.clean($('room').value.trim()),pw=DuoVdo.cleanPw($('pw').value.trim());$('room').value=room;$('pw').value=pw;
-  if(!room||!pw){tmsg('部屋の名前と合言葉の両方を入れてください');return}
-  try{localStorage.setItem(RK,JSON.stringify({room,pw}))}catch(e){}
+ room=h.room||sv.room||'';pw=h.pw||sv.pw||'';if(location.hash)history.replaceState(null,'',location.pathname)}
+function join(r,p){
+  r=DuoVdo.clean(r.trim());p=DuoVdo.cleanPw(p.trim());
+  if(!r||!p){tmsg('部屋の名前と合言葉の両方を入れてください');return false}
+  room=r;pw=p;try{localStorage.setItem(RK,JSON.stringify({room,pw}))}catch(e){}
   if(conn)conn.close();lastHello=0;joined=false;lamp();
   conn=DuoVdo.connect(room,pw,'bdse-control',onAud);
-  conn.iframe.onload=()=>{joined=true;lamp();setTimeout(()=>{$('joinBox').open=false},1500)};
-}
-$('btnJoin').onclick=join;
-$('btnShowPw').onclick=()=>{const p=$('pw');p.type=p.type==='password'?'text':'password';$('btnShowPw').textContent=p.type==='password'?'合言葉を見る':'合言葉をかくす'};
-$('btnNew').onclick=()=>{$('room').value='duo-'+DuoVdo.randomWord(8);$('pw').value=DuoVdo.randomWord(16);$('pw').type='text';tmsg('新しい部屋と合言葉を作りました。［入る］を押してください')};
-const base=location.origin+location.pathname.replace(/[^/]*$/,'');
-async function copyLink(url,msg){const r=DuoVdo.clean($('room').value),p=DuoVdo.cleanPw($('pw').value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}
-  const full=url+DuoVdo.makeHash(r,p);try{await navigator.clipboard.writeText(full);tmsg(msg)}catch(e){prompt('このリンクをコピーしてください',full)}}
-$('btnOp').onclick=()=>copyLink(base,'操作する人に渡すリンクをコピーしました');
-$('btnDisp').onclick=()=>copyLink(base+'display.html','OBSに入れる表示ページのURLをコピーしました');
-const ov=$('ov');
-$('monOn').onchange=()=>{const on=$('monOn').checked;$('mon').style.display=on?'block':'none';if(on&&!ov.getAttribute('src'))ov.src='display.html?monitor';if(!on){ov.removeAttribute('src');ov.src='about:blank';ov.removeAttribute('src')}};
-function post(m){
-  const full=Object.assign({sounds:sounds(),volume:VOL},m);
-  try{ov.contentWindow&&ov.contentWindow.postMessage({app:'bdse',m:full},'*')}catch(e){}
-  if(conn)conn.send({kind:'bdse',m:full});
+  conn.iframe.onload=()=>{joined=true;lamp()};return true;
 }
 const live=()=>Date.now()-lastHello<6000;
+function post(m){
+  const full=Object.assign({sounds:sounds(),volume:VOL},m);
+  const ov=$('ov');try{ov&&ov.contentWindow&&ov.contentWindow.postMessage({app:'bdse',m:full},'*')}catch(e){}
+  if(conn)conn.send({kind:'bdse',m:full});
+}
+const lastRes={};
 function onAud(d){
   if(!d||!d.kind)return;
   if(d.kind==='bdse-hello'){lastHello=Date.now();unlocked=!!d.unlocked;if(d.ping)rtt=Date.now()-d.ping;lamp();return}
-  if(d.kind==='bdse-played'){lastHello=Date.now();d.res=d.res||'ok';addLog(d);if(RUN)RUN.got.push(d)}
+  if(d.kind==='bdse-state'){lastHello=Date.now();onState(d);return}
+  if(d.kind==='bdse-played'){lastHello=Date.now();d.res=d.res||'ok';lastRes[d.n]=d;addLog(d);showRes(d.n);hitFlow(d.n);if(RUN)RUN.got.push(d)}
 }
+addEventListener('message',e=>{const d=e.data||{};if(d.app==='bdse-mon'&&!live())onState(d.st)});
 function lamp(){
   const L=$('lamp'),T=$('lampT');const on=live();
-  L.className='lamp '+(on?(unlocked?'ok':'warn'):'ng');T.innerHTML='';const b=document.createElement('b');const sm=document.createElement('small');
-  if(!conn){b.textContent='まだ部屋に入っていません';sm.textContent='部屋の名前と合言葉を入れて［入る］を押してください'}
-  else if(!joined){b.textContent='部屋に入っています…';sm.textContent='VDO.Ninja につないでいます'}
-  else if(!on){b.textContent='部屋に入りました ／ 表示ページ（OBS）が見つかりません';sm.textContent='視点主さんのOBSに、同じ部屋の表示ページのURLが入っているか確かめてください'}
-  else if(!unlocked){b.textContent='表示ページとつながりました（音はまだオフ）';sm.textContent='ふつうのブラウザで開いた表示ページは、1回クリックすると音が出ます（OBSでは要りません）'}
-  else{b.textContent='表示ページ（OBS）とつながっています・音オン';sm.textContent='往復 '+(rtt==null?'―':rtt+' ミリ秒')+'。ボタンを押すと、OBSで演出と音が流れます'}
-  T.append(b,sm);
+  L.className='lamp '+(on?(unlocked?'ok':'warn'):'ng');
+  if(on)joined=true;
+  T.textContent=!conn?'まだ部屋に入っていません（準備で入ってください）':!joined?'部屋に入っています…':!on?'表示ページ（OBS）が見つかりません':!unlocked?'OBSとつながりました（音はまだオフ）':'OBSとつながっています・音オン'+(rtt==null?'':'（往復 '+rtt+'ms）');
 }
 setInterval(()=>{lamp();if(conn)conn.send({kind:'bdse-ping',ping:Date.now()})},2000);
-if($('room').value&&$('pw').value)join();
 
-/* ---- 記録 ---- */
-const RES={ok:['鳴った ✓','ok'],fallback:['ファイルが読めず、合成音で代わりに鳴らした','fb'],blocked:['音が出せない（ふつうのブラウザなら表示ページを1回クリック）','ng'],off:['鳴らさない設定','off']};
-const short=f=>f.replace(/\.mp3$/,'');
-function check(d){const want=sel[d.n];if(!(d.n in sounds()))return null;
-  if(d.res==='blocked')return false;if(want)return d.mode==='file'&&d.file===want&&d.res==='ok';return d.mode==='synth'&&d.res==='ok'}
-let logN=0;
-function addLog(d){
-  const ol=$('log');if(!logN)ol.innerHTML='';logN++;
-  const li=document.createElement('li');const t=document.createElement('time');t.textContent=new Date(d.t||Date.now()).toLocaleTimeString('ja-JP');
-  const r=document.createElement('span');const [txt,c]=RES[d.res]||[d.res,'off'];r.className='r '+c;r.textContent=(NAME[d.n]||d.n)+'　'+txt;
-  const m=document.createElement('span');m.className='m';const ok=check(d);
-  m.textContent='鳴らした音：'+(d.mode==='off'?'なし':(d.mode==='file'||d.res==='fallback')&&d.file?short(d.file):SY)+(d.res==='fallback'?'（→合成音）':'')+(ok===null?'':(ok?'　／　選んだ音と一致 ✓':'　／　選んだ音（'+(sel[d.n]?short(sel[d.n]):SY)+'）と違います ⚠'));
-  li.append(t,r,m);ol.prepend(li);while(ol.children.length>80)ol.lastChild.remove();
+/* ---- OBSの「いま」と、次の合図ボタン ---- */
+let ST={mode:'idle'},lastCueAt=0;
+function onState(st){
+  ST=st||{mode:'idle'};const cb=$('cuebar'),b=$('cueBtn');
+  if(ST.mode==='play'&&ST.held&&!ST.auto){cb.classList.add('on');b.textContent='▶ 次の合図：'+ST.label;b.disabled=false}
+  else cb.classList.remove('on');
+  document.querySelectorAll('.flow li').forEach(li=>li.classList.toggle('cue',!!ST.held&&li.dataset.k==='@'+ST.held));
+  if(ST.mode==='play'){const n=SQN[ST.seq]||'';nowText(ST.held?('止まっています：'+n+'（次の合図を待っています）'):ST.ended?('終わりました：'+n):('流れています：'+n),ST.held?'上の赤いボタンで次へ進みます':ST.ended?'［■ 止める］で回答待ちに戻ります':'')}
 }
-$('clrlog').onclick=()=>{logN=0;$('log').innerHTML='<li><time>―</time><span class="m" style="grid-column:2">記録を消しました</span></li>';$('res').className='res'};
+$('cueBtn').onclick=()=>{const now=Date.now();if(now-lastCueAt<800)return;lastCueAt=now;$('cueBtn').disabled=true;post({cmd:'cue'});setTimeout(()=>{$('cueBtn').disabled=false},800)};
 
-/* ---- 全部まとめて確かめる（走行音とガタンゴトンは単発で鳴らす） ---- */
-let RUN=null;
-$('allTest').onclick=async()=>{
-  const R=$('res');R.className='res on';
-  if(!live()){R.textContent='表示ページ（OBS）とつながっていません。上のランプが緑になってから押してくださいまし。';return}
-  if(RUN)return;RUN={got:[]};$('allTest').disabled=true;
-  post({cmd:'idle'});
-  for(let i=0;i<SLOTS.length;i++){const s=SLOTS[i];R.textContent=`確かめています… ${i+1}／${SLOTS.length}　${s.t}`;
-    post({cmd:'sfx',name:s.k});localPlay(s.k);
-    await new Promise(r=>setTimeout(r,['ok','glow','feint','fall','half','dash','rumble','catch','brake','crumble'].includes(s.k)?2400:1300));}
-  await new Promise(r=>setTimeout(r,600));
-  const bad=[],none=[];
-  SLOTS.forEach(s=>{const g=RUN.got.filter(d=>d.n===s.k);if(!g.length){none.push(s.t);return}if(!g.every(d=>check(d)))bad.push(s.t+'（'+((RES[g[0].res]||[g[0].res])[0])+'）')});
-  const okN=SLOTS.length-bad.length-none.length;
-  R.textContent=(okN===SLOTS.length?`✓ ${SLOTS.length}場面すべて、選んだとおりの音が表示ページ（OBS）で鳴りました。`:`${SLOTS.length}場面のうち ${okN}場面は選んだとおりに鳴りました。`)
-    +(bad.length?'\n⚠ 選んだ音と違った：'+bad.join('、'):'')+(none.length?'\n⚠ 返事がなかった：'+none.join('、'):'');
-  RUN=null;$('allTest').disabled=false;
-};
-function nowText(b1,b2){$('now').innerHTML='';const b=document.createElement('b');b.textContent=b1;const sm=document.createElement('small');sm.textContent=b2+(live()?'':'　※表示ページ（OBS）とつながっていないので、音は出ていません');$('now').append(b,sm)}
-function playSeq(sq,from,label){post({cmd:'play',seq:sq,from:from||null});nowText('再生中：'+SQN[sq]+(from?'（「'+NAME[from]+'」の少し前から）':'（最初から）'),label||'')}
-document.querySelectorAll('[data-seq]').forEach(b=>b.onclick=()=>playSeq(b.dataset.seq,null,'走行音とガタンゴトンは、トロッコの速さに合わせてずっと鳴ります'));
-$('btnIdle').onclick=()=>{post({cmd:'idle'});nowText('走っているだけ（回答待ち）','トロッコが一本道を走り続けている画面に戻しました')};
-function sfxOnly(s){post({cmd:'sfx',name:s.k});localPlay(s.k);nowText('音だけ：'+s.t,nameOf(s))}
-function draw(){
-  const L=$('list');L.innerHTML='';
-  SLOTS.forEach(s=>{
-    const sec=document.createElement('section');sec.className='sec';
-    const h=document.createElement('h2');h.append(s.t);
-    const sb=document.createElement('button');sb.className='pl';sb.textContent='♪ 音だけ';sb.style.marginLeft='auto';sb.onclick=()=>sfxOnly(s);
-    const pb=document.createElement('button');pb.className='pl';pb.textContent='▶ 場面を見る';pb.style.marginLeft='0';
-    const from=['rumble','clack'].includes(s.k)?null:s.k;pb.onclick=()=>playSeq(s.sq,from,s.t+'：'+nameOf(s));h.append(sb,pb);
-    const d=document.createElement('p');d.className='d';d.textContent=s.d;
-    const o=document.createElement('div');o.className='opts';
-    s.c.forEach(([lb,f])=>{const b=document.createElement('button');b.className=((sel[s.k]||null)===(f||null))?'on':'';b.append(lb);if(f){const sm=document.createElement('small');sm.textContent=f.startsWith('sk_')?'SoundKit':'Kenney';b.append(sm)}
-      b.onclick=()=>{if(f)sel[s.k]=f;else delete sel[s.k];save();draw();post({cmd:'state'});sfxOnly(s)};o.append(b)});
-    sec.append(h,d,o);L.append(sec)});
-  $('sum').textContent=SLOTS.map(s=>`${s.t}：${nameOf(s)}`).join('\n');
+/* ---- 1つ戻す（音の選び直しを戻す） ---- */
+const UNDO=[];
+function setUndo(){const u=UNDO[UNDO.length-1];const b=$('undo');b.disabled=!u;b.textContent=u?'1つ戻す：'+u.label:'1つ戻す（音の選び直し）';}
+$('undo').onclick=()=>{const u=UNDO.pop();if(!u)return;sel=u.prev;save();post({cmd:'state'});render();setUndo();tmsg('戻しました：'+u.label)};
+function choose(k,f){
+  if((sel[k]||null)===(f||null)){sfxOnly(k);return}
+  const prevName=nameOf(k);UNDO.push({prev:Object.assign({},sel),label:SLOT[k].t+' を「'+prevName+'」に戻す'});if(UNDO.length>30)UNDO.shift();
+  if(f)sel[k]=f;else delete sel[k];save();post({cmd:'state'});render();setUndo();sfxOnly(k);
 }
-const nameOf=s=>{const f=sel[s.k];if(!f)return SY;const c=s.c.find(x=>x[1]===f);return c?`${c[0]}（${short(f)}）`:f};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(sel))}catch(e){}};
-$('vol').oninput=e=>{VOL=+e.target.value};$('vol').onchange=()=>post({cmd:'state'});
-$('reset').onclick=()=>{sel={};save();draw();post({cmd:'state'});$('msg').textContent='ぜんぶ合成音に戻しました'};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('分岐点ダッシュ!! 効果音の希望\n'+$('sum').textContent);$('msg').textContent='コピーしました'}catch(e){$('msg').textContent='コピーできませんでした。まとめの文字を長押しで選んでください'}};
-const mon=$('mon');new ResizeObserver(()=>{ov.style.transform=`scale(${mon.clientWidth/1920})`}).observe(mon);
-draw();lamp();
+
+/* ---- いま ---- */
+function nowText(t,sub){$('now').innerHTML='';$('now').append(t);if(sub){const s=document.createElement('small');s.textContent=sub;$('now').append(s)}
+  if(!live()){const s=document.createElement('small');s.textContent='※OBSとつながっていないので、まだ流れていません';$('now').append(s)}}
+function sfxOnly(k){post({cmd:'sfx',name:k});localPlay(k);nowText('音だけ：'+SLOT[k].t+'「'+nameOf(k)+'」')}
+function playIt(p){document.querySelectorAll('.flow li').forEach(li=>li.classList.remove('hit'));post({cmd:'play',seq:p.seq,from:p.from||null,auto:!!p.auto});
+  nowText('流しています：'+SQN[p.seq]+(p.auto?'（止まらずに）':'（合図で進める）'),p.auto?'':'止まったら、上に出る赤いボタンで次の合図を送ってください')}
+function idleIt(){post({cmd:'idle'});$('cuebar').classList.remove('on');nowText('回答待ち（走っているだけ）','止めるまでずっと走ります')}
+function playFrom(k,sq){post({cmd:'play',seq:sq,from:k,auto:true});nowText('流しています：「'+SLOT[k].t+'」の少し前から（'+SQN[sq]+'・止まらずに）')}
+$('btnIdle').onclick=()=>{idleIt()};
+const vset=v=>{VOL=Math.max(0,Math.min(1,Math.round(v*20)/20));$('vnum').textContent=Math.round(VOL*100)+'%';try{localStorage.setItem('bd_audition_vol',VOL)}catch(e){}post({cmd:'state'})};
+$('vdown').onclick=()=>vset(VOL-.05);$('vup').onclick=()=>vset(VOL+.05);$('vnum').textContent=Math.round(VOL*100)+'%';
+
+/* ---- 結果の表示 ---- */
+const RESW={ok:['鳴った ✓','ok'],fallback:['ファイルが読めず、合成音で代わりに鳴らした','fb'],blocked:['音が出せない（表示ページを1回タップ）','ng'],off:['鳴らさない設定','']};
+function check(d){const want=sel[d.n];if(d.res==='blocked')return false;if(want)return d.mode==='file'&&d.file===want&&d.res==='ok';return d.mode==='synth'&&d.res==='ok'}
+function showRes(k){const el=document.querySelector('.res[data-k="'+k+'"]');const d=lastRes[k];if(!el||!d)return;const [t,c]=RESW[d.res]||[d.res,''];const ok=check(d);
+  el.className='res '+(ok?'ok':c||'ng');el.textContent=new Date(d.t||Date.now()).toLocaleTimeString('ja-JP')+'　OBSで'+t+'：'+(d.mode==='file'&&d.file?(SLOT[k].c.find(x=>x[1]===d.file)||[short(d.file)])[0]:SY)+(ok?'（選んだ音と一致）':'（選んだ音と違います）')}
+function hitFlow(k){document.querySelectorAll('.flow li[data-k="'+k+'"]').forEach(li=>li.classList.add('hit'))}
+const LOG=[];
+function addLog(d){LOG.unshift(d);if(LOG.length>80)LOG.pop();drawLog()}
+function drawLog(){const ol=$('logList');if(!ol)return;ol.innerHTML='';if(!LOG.length){ol.innerHTML='<li>まだ記録はありません</li>';return}
+  LOG.forEach(d=>{const li=document.createElement('li');const [t]=RESW[d.res]||[d.res];li.textContent=new Date(d.t||Date.now()).toLocaleTimeString('ja-JP')+'　'+(SLOT[d.n]?SLOT[d.n].t:d.n)+'　'+t+'（'+(d.mode==='file'&&d.file?short(d.file):SY)+'）'+(check(d)?' ✓':' ⚠');ol.append(li)})}
+
+/* ---- 長押し ---- */
+function hold(btn,ms,fn){let t=0,raf=0,st=0,done=false;const bar=document.createElement('i');btn.classList.add('hold');btn.append(bar);
+  const end=()=>{clearTimeout(t);t=0;cancelAnimationFrame(raf);bar.style.width='0'};
+  const step=()=>{bar.style.width=Math.min(100,(performance.now()-st)/ms*100)+'%';raf=requestAnimationFrame(step)};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();done=false;st=performance.now();step();t=setTimeout(()=>{done=true;end();fn()},ms)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{if(t&&!done)tmsg('長押し（'+(ms/1000)+'秒）で動きます');end()}));}
+
+/* ---- 全部まとめて確かめる ---- */
+let RUN=null;
+async function allTest(){
+  const R=$('allRes');
+  if(RUN){RUN.stop=true;return}
+  if(!live()){R.textContent='OBSとつながっていません。上のランプが緑になってから押してください。';return}
+  RUN={got:[],stop:false};$('allBtn').textContent='■ 確かめるのをやめる';
+  post({cmd:'idle'});
+  for(let i=0;i<ORDER.length&&!RUN.stop;i++){const k=ORDER[i];R.textContent=`確かめています… ${i+1}／${ORDER.length}　${SLOT[k].t}`;
+    post({cmd:'sfx',name:k});localPlay(k);
+    await new Promise(r=>setTimeout(r,['ok','glow','feint','fall','half','dash','rumble','catch','brake','crumble'].includes(k)?2400:1300));}
+  const stopped=RUN.stop;await new Promise(r=>setTimeout(r,600));
+  const bad=[],none=[];const ks=stopped?[...new Set(RUN.got.map(d=>d.n))]:ORDER;
+  ks.forEach(k=>{const g=RUN.got.filter(d=>d.n===k);if(!g.length){none.push(SLOT[k].t);return}if(!g.every(check))bad.push(SLOT[k].t)});
+  const okN=ks.length-bad.length-none.length;
+  R.textContent=(stopped?'途中でやめました。':'')+(okN===ks.length&&ks.length?`✓ ${ks.length}場面すべて、選んだとおりの音がOBSで鳴りました。`:`${ks.length}場面のうち ${okN}場面は選んだとおりに鳴りました。`)
+    +(bad.length?'\n⚠ 選んだ音と違った：'+bad.join('、'):'')+(none.length?'\n⚠ 返事がなかった：'+none.join('、'):'');
+  RUN=null;$('allBtn').textContent='選んだ音を全部、OBSで鳴らして確かめる（約35秒）';
+}
+
+/* ---- 画面を作る ---- */
+let cur=0;const visited=new Set([0]);
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function render(){
+  const S=$('steps');S.innerHTML='';STEPS.forEach((st,i)=>{const b=el('button',i===cur?'cur':visited.has(i)?'done':'',st.n);b.onclick=()=>go(i);S.append(b)});
+  const M=$('main');M.innerHTML='';const st=STEPS[cur];
+  const head=el('div','head');head.append(el('h2','',st.t));if(st.p)head.append(el('p','',st.p));M.append(head);
+  if(st.id==='prep')renderPrep(M);else if(st.id==='sum')renderSum(M);else renderScene(M,st);
+  $('prev').disabled=cur===0;$('next').textContent=cur===STEPS.length-1?'最初へ ▶':STEPS[cur+1].n+' ▶';
+  $('prev').textContent=cur===0?'◀ 前へ':'◀ '+STEPS[cur-1].n;
+  const cs=S.children[cur];if(cs)cs.scrollIntoView({inline:'center',block:'nearest'});
+  onState(ST);
+}
+function renderScene(M,st){
+  const lay=el('div','layout');const side=el('div','side');
+  if(st.idle){const pb=el('button','play','▶ 回答待ちを流す（走っているだけ）');pb.onclick=idleIt;side.append(pb)}
+  else st.plays.forEach((p,i)=>{const b=el('button',i===0||(st.id==='q4'&&i===1)?'play':'play2','▶ '+p.l);if(st.id==='q4'&&i===1)b.style.marginTop='10px';b.onclick=()=>playIt(p);side.append(b)});
+  side.append(el('p','hint','押すと、OBSでこの場面の演出と音が流れます。「合図で進める」は本番と同じく途中で止まるので、上に出る赤いボタンで次へ進めてください。'));
+  const flow=el('div','flow');flow.append(el('b','','演出の流れ（鳴ったところが緑・止まっている合図が赤）'));const ol=el('ol');st.flow.forEach(([f,k])=>{const li=el('li','',f);li.dataset.k=k;ol.append(li)});flow.append(ol);side.append(flow);lay.append(side);
+  const list=el('div','');
+  st.k.forEach(k=>{const s=SLOT[k];const box=el('section','slot');const h=el('div','h');h.append(el('h3','',s.t));
+    const sb=el('button','','♪ 音だけ');sb.onclick=()=>sfxOnly(k);h.append(sb);
+    if(!st.idle){const fb=el('button','','▶ ここから');fb.onclick=()=>playFrom(k,(st.plays.find(p=>p.from===k)||st.plays[0]).seq);h.append(fb)}
+    box.append(h,el('p','d',s.d));const cd=el('div','cands');
+    s.c.forEach(([lb,f])=>{const b=el('button',((sel[k]||null)===(f||null))?'on':'');b.append(lb);b.append(el('small','',f?(f.startsWith('sk_')?'SoundKit':'Kenney'):'ページの中で作る音'));b.onclick=()=>choose(k,f);cd.append(b)});
+    box.append(cd);const r=el('div','res');r.dataset.k=k;box.append(r);list.append(box)});
+  lay.append(list);M.append(lay);st.k.forEach(showRes);
+}
+function renderPrep(M){
+  const c=el('div','card');c.append(el('h3','','部屋（VDO.Ninja）'));
+  c.append(el('label','','部屋の名前（英数字）'));const ri=el('input');ri.value=room;ri.autocomplete='off';ri.spellcheck=false;ri.setAttribute('autocapitalize','off');c.append(ri);
+  c.append(el('label','','合言葉（英数字・大文字小文字を区別）'));const pi=el('input');pi.type='password';pi.value=pw;pi.autocomplete='off';pi.setAttribute('autocapitalize','off');c.append(pi);
+  const r1=el('div','row');const jb=el('button','big','入る');jb.onclick=()=>{if(join(ri.value,pi.value)){tmsg('部屋に入りました');setTimeout(()=>go(1),900)}};
+  const sb=el('button','','合言葉を見る');sb.onclick=()=>{pi.type=pi.type==='password'?'text':'password';sb.textContent=pi.type==='password'?'合言葉を見る':'合言葉をかくす'};r1.append(jb,sb);c.append(r1);
+  const r2=el('div','row');const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+  const cp=async(url,msg)=>{const r=DuoVdo.clean(ri.value),p=DuoVdo.cleanPw(pi.value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}const full=url+DuoVdo.makeHash(r,p);try{await navigator.clipboard.writeText(full);tmsg(msg)}catch(e){prompt('このリンクをコピーしてください',full)}};
+  const ob=el('button','','OBSに入れる表示ページのURLをコピー');ob.onclick=()=>cp(base+'display.html','OBSに入れる表示ページのURLをコピーしました');
+  const pb=el('button','','操作する人に渡すリンクをコピー');pb.onclick=()=>cp(base,'操作する人に渡すリンクをコピーしました');r2.append(ob,pb);c.append(r2);
+  c.append(el('div','warn','どちらのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。配信画面やチャットには貼らないでください。'));
+  const more=el('details','more');more.append(el('summary','','そのほか'));const r3=el('div','row');
+  const nb=el('button','','新しい部屋と合言葉を作る（長押し1.5秒）');hold(nb,1500,()=>{ri.value='duo-'+DuoVdo.randomWord(8);pi.value=DuoVdo.randomWord(16);pi.type='text';tmsg('新しい部屋と合言葉を作りました。［入る］を押してください')});r3.append(nb);more.append(r3);
+  const lk=el('label','ck');const lc=el('input');lc.type='checkbox';lc.checked=localOn;lc.onchange=()=>{localOn=lc.checked;if(localOn)BDS.unlock()};lk.append(lc,'このiPadでも音を鳴らす');more.append(lk);
+  const mk=el('label','ck');const mc=el('input');mc.type='checkbox';mc.checked=!!$('ov');const mon=el('div','mon');
+  const mountMon=()=>{mon.style.display='block';const f=el('iframe');f.id='ov';f.src='display.html?monitor';f.title='モニター（音なし）';mon.append(f);new ResizeObserver(()=>{f.style.transform=`scale(${mon.clientWidth/1920})`}).observe(mon)};
+  mc.onchange=()=>{if(mc.checked)mountMon();else{mon.innerHTML='';mon.style.display='none'}};
+  mk.append(mc,'モニターを出す（3Dなので重くなります。この画面にいる間だけ）');more.append(mk,mon);c.append(more);M.append(c);
+}
+function renderSum(M){
+  const c=el('div','card sum');c.append(el('h3','','選んだ音'));const pre=el('pre');pre.textContent=ORDER.map(k=>`${SLOT[k].t}：${nameOf(k)}${sel[k]?'（'+short(sel[k])+'）':''}`).join('\n');c.append(pre);
+  const r=el('div','row');const cb=el('button','big','まとめをコピー');cb.onclick=async()=>{try{await navigator.clipboard.writeText('分岐点ダッシュ!! 効果音の希望\n'+pre.textContent);tmsg('コピーしました')}catch(e){tmsg('コピーできませんでした。文字を長押しで選んでください')}};r.append(cb);c.append(r);M.append(c);
+  const t=el('div','card');t.append(el('h3','','OBSでまとめて確かめる'));const ab=el('button','big','選んだ音を全部、OBSで鳴らして確かめる（約35秒）');ab.id='allBtn';ab.style.width='100%';ab.onclick=allTest;t.append(ab);
+  const ar=el('div','res');ar.id='allRes';ar.style.whiteSpace='pre-wrap';t.append(ar);M.append(t);
+  const lg=el('div','card');lg.append(el('h3','','OBSの音の記録'));const ol=el('ol','log');ol.id='logList';lg.append(ol);M.append(lg);drawLog();
+  const d=el('div','card');d.append(el('h3','','やり直し'));const rb=el('button','','ぜんぶ合成音に戻す（長押し1.5秒）');rb.style.width='100%';
+  hold(rb,1500,()=>{UNDO.push({prev:Object.assign({},sel),label:'ぜんぶ合成音に戻したのを取り消す'});sel={};save();post({cmd:'state'});render();setUndo();tmsg('ぜんぶ合成音に戻しました（1つ戻すで取り消せます）')});d.append(rb);M.append(d);
+}
+function go(i){cur=(i+STEPS.length)%STEPS.length;visited.add(cur);render();scrollTo(0,0)}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+if(room&&pw){join(room,pw);cur=1;visited.add(1)}
+render();lamp();setUndo();
 }
 </script>
 </body></html>
