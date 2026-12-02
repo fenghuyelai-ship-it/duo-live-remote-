@@ -6,9 +6,19 @@ window.SFX=(function(){
   function tone(f,d,t=0,type='square',v=.07,f2=0){const a=ac();if(!a||VOL<=0)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v*VOL,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d+.02)}
   function noise(d,t=0,v=.2,fq=2000,q=1,type='bandpass'){const a=ac();if(!a||VOL<=0)return;if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
     const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),n=a.currentTime+t;s.buffer=NB;f.type=type;f.frequency.value=fq;f.Q.value=q;g.gain.setValueAtTime(v*VOL,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);s.connect(f).connect(g).connect(a.destination);s.start(n,Math.random());s.stop(n+d+.02)}
-  /* CC0 の音（sfx フォルダの mp3。Kenney／OpenGameArt／Adbertiser SFX、すべて CC0）。Web Audio で鳴らす（iPad でも1回タップ後に鳴る） */
+  /* CC0 の音（sfx フォルダの mp3。Kenney／OpenGameArt／Adbertiser SFX、すべて CC0。x_ はそれらを重ねた組み合わせ音）。音量はそろえてある。Web Audio で鳴らす（iPad でも1回タップ後に鳴る） */
   const BASE=(()=>{try{const c=document.currentScript&&document.currentScript.src;if(c)return c.replace(/[^/]*$/,'')+'sfx/';}catch(e){}return 'sfx/';})();
   const CC0={
+   "x_drum18":["CC0：ドラムロール（1.8秒・だんだん大きく）", "mix"],
+   "x_drum18_k":["CC0：ドラムロール（1.8秒・そのまま）", "mix"],
+   "x_reveal_crash":["CC0：ジャン！（ヒット＋シンバル）", "mix"],
+   "x_match_applause":["CC0：ピンポン＋拍手", "mix"],
+   "x_match_tada":["CC0：タダー＋歓声", "mix"],
+   "x_miss_aww":["CC0：ブブー＋「あ〜…」", "mix"],
+   "x_perfect":["CC0：ファンファーレ＋大歓声＋拍手", "mix"],
+   "x_zero":["CC0：ワワワワーン＋「あ〜…」", "mix"],
+   "x_total_gong":["CC0：ゴング＋ドン", "mix"],
+   "x_finish":["CC0：成功ジングル＋拍手", "mix"],
    "k_hit11":["CC0：ジングル「ジャン」HIT11", "kenney"],
    "k_hit15":["CC0：ジングル「ジャジャーン」HIT15", "kenney"],
    "k_hit03":["CC0：ジングル「ジャン」HIT03", "kenney"],

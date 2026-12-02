@@ -57,7 +57,7 @@ label.ck{display:flex;align-items:center;gap:6px;font-size:14px}
 .join input{font:inherit;font-size:17px;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .warn{font-size:13px;line-height:1.6;border:2px solid var(--red);border-radius:10px;padding:8px 10px;margin-top:8px}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:1px;color:#fff}
-.tag.kenney{background:#5b6270}.tag.oga{background:#7a4fd6}.tag.adb{background:#c27a00}.tag.syn{background:#1a4fd6}
+.tag.kenney{background:#5b6270}.tag.oga{background:#7a4fd6}.tag.adb{background:#c27a00}.tag.syn{background:#1a4fd6}.tag.mix{background:#088a4c}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;display:none;z-index:9}
 </style></head><body>
 <header><h1>解答一致させまSHOW 効果音 聞き比べ ― 操作ページ</h1><p>VDO.Ninja の部屋を通って、視点主さんのOBSの配信画面（本番と同じ display.html）で音が鳴ります。鳴った音の返事がこのページに届きます。</p></header>
@@ -78,7 +78,7 @@ label.ck{display:flex;align-items:center;gap:6px;font-size:14px}
       <div class="row"><button class="big" id="allTest">選んだ音を全部、配信画面（OBS）で鳴らして確かめる</button></div>
       <div class="res" id="res"></div>
       <ol id="log"><li><time>―</time><span class="m">まだ記録はありません</span></li></ol></div>
-    <p class="note">音の出どころ：<span class="tag syn">合成</span>今のツールの音／<span class="tag kenney">Kenney</span> kenney.nl（CC0・録音とゲーム用の音）／<span class="tag oga">OGA</span> OpenGameArt「100 CC0 SFX」rubberduck（CC0・録音）／<span class="tag adb">Adbertiser</span> Adbertiser SFX（CC0・プログラムで作った音）。どれもCC0なので、公開リポジトリに置けます。</p>
+    <p class="note">音の出どころ：<span class="tag syn">合成</span>今のツールの音／<span class="tag kenney">Kenney</span> kenney.nl（CC0・録音とゲーム用の音）／<span class="tag oga">OGA</span> OpenGameArt「100 CC0 SFX」rubberduck（CC0・録音）／<span class="tag adb">Adbertiser</span> Adbertiser SFX（CC0・プログラムで作った音）／<span class="tag mix">組み合わせ</span> これらのCC0の音を重ねた番組っぽい音。CC0の音は音量をそろえてあります。どれもCC0なので、公開リポジトリに置けます。</p>
   </div>
   <div>
     <div class="list" id="list"></div>
@@ -96,21 +96,21 @@ const $=id=>document.getElementById(id);
 const SYN=id=>id; // 合成音の id
 /* 場面 → 候補（最初は今の合成音）。▶ 場面を見る で使う見本の演出も */
 const C={
- question:['k_hit11','k_hit15','a_news_sting','a_reveal_stinger','a_reveal_glow_1','k_steel07'],
+ question:['x_reveal_crash','k_hit11','k_hit15','a_news_sting','a_reveal_stinger','a_reveal_glow_1','k_steel07'],
  ready:['k_conf1','k_conf3','a_pop_1','a_pop_bubble_1','a_ding_1'],
- drum:['a_drum_roll'],
- reveal:['k_hit03','k_hit15','a_crash','a_hit_cinematic_1','a_suspense_sting','a_tada'],
+ drum:['x_drum18','x_drum18_k'],
+ reveal:['x_reveal_crash','k_hit03','k_hit15','a_crash','a_hit_cinematic_1','a_suspense_sting','a_tada'],
  open:['k_bookflip1','k_bookflip2','o_paper1','o_paper2','o_paper3','k_cardslide','a_swipe_1'],
- match:['a_correct_1','a_correct_2','a_tada','a_success_jingle_1','k_steel01','k_sax07'],
- miss:['a_wrong_buzzer','a_error_buzz','k_error6','a_drum_hit_fail','a_crowd_aww'],
+ match:['x_match_applause','x_match_tada','a_correct_1','a_correct_2','a_tada','a_success_jingle_1','k_steel01','k_sax07'],
+ miss:['x_miss_aww','a_wrong_buzzer','a_error_buzz','k_error6','a_drum_hit_fail','a_crowd_aww'],
  consult:['a_question_hmm','a_mystery','k_question1','a_suspense_hit','a_crowd_ooh'],
  tick:['a_clock_tick','a_tick_1','a_stopwatch','k_tick2'],
  verdict:['o_bell1','o_bell2','o_bell3','a_ding_success','k_bong','a_boxing_bell'],
  count:['k_chiplay','a_coin_1','a_coin_2','k_tick1'],
- total:['o_gong1','o_gong2','a_impact_hard_1','a_boom_1','k_bellheavy','a_hit_cinematic_1'],
- finish:['a_applause_short','a_success_jingle_2','a_positive_chord','k_steel03','a_crowd_wow'],
- perfect:['a_cheer','a_applause_1','a_applause_2','a_tada','a_party_horn_1','a_confetti_popper','k_nes00'],
- zero:['a_wah_wah_fail','a_fail_jingle','a_crowd_aww','a_slide_whistle_down','a_drum_hit_fail'],
+ total:['x_total_gong','o_gong1','o_gong2','a_impact_hard_1','a_boom_1','k_bellheavy','a_hit_cinematic_1'],
+ finish:['x_finish','a_applause_short','a_success_jingle_2','a_positive_chord','k_steel03','a_crowd_wow'],
+ perfect:['x_perfect','a_cheer','a_applause_1','a_applause_2','a_tada','a_party_horn_1','a_confetti_popper','k_nes00'],
+ zero:['x_zero','a_wah_wah_fail','a_fail_jingle','a_crowd_aww','a_slide_whistle_down','a_drum_hit_fail'],
  title:['a_cha_ching','a_sparkle_1','k_coins','a_level_up_1','a_reveal_glow_1'],
  test:['a_bloop_1','k_conf2','a_pop_1'],
 };
@@ -120,7 +120,7 @@ const DESC={question:'第○問を出したとき（Q.○のカード）',ready:
 const SC=SFX.SCENES;const NAME=Object.fromEntries(SC.map(s=>[s[0],s[1]]));
 const label=id=>id==='none'?'なし':(SFX.LIB[id]?SFX.LIB[id][0].replace(/^CC0：/,''):id);
 const src=id=>SFX.CC0[id]?SFX.CC0[id][1]:'syn';
-const SRCN={syn:'合成',kenney:'Kenney',oga:'OGA',adb:'Adbertiser'};
+const SRCN={syn:'合成',kenney:'Kenney',oga:'OGA',adb:'Adbertiser',mix:'組み合わせ'};
 const K='duomatch_setest_v1',K_STATE='duomatch_state_v1',RK='duoLiveRemote_v1';
 let sel={};try{sel=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
 let VOL=.7;
@@ -225,14 +225,14 @@ $('allTest').onclick=async()=>{const R=$('res');R.className='res on';
   RUN=null;$('allTest').disabled=false;};
 
 /* ---- 画面 ---- */
-const DUR={"k_hit11": 0.99, "k_hit15": 1.2, "k_hit03": 0.78, "k_steel07": 1.59, "k_steel01": 1.41, "k_steel03": 1.44, "k_sax07": 1.78, "k_nes00": 1.8, "k_conf1": 0.34, "k_conf2": 0.57, "k_conf3": 0.37, "k_error6": 0.55, "k_question1": 0.52, "k_tick2": 0.05, "k_tick1": 0.08, "k_bong": 0.16, "k_bookflip1": 0.81, "k_bookflip2": 0.47, "k_cardslide": 0.63, "k_chiplay": 0.21, "k_coins": 0.89, "k_bellheavy": 1.52, "o_gong1": 1.46, "o_gong2": 1.23, "o_bell1": 1.33, "o_bell2": 0.57, "o_bell3": 1.83, "o_paper1": 0.47, "o_paper2": 0.6, "o_paper3": 0.6, "a_drum_roll": 3.58, "a_crash": 2.56, "a_news_sting": 2.22, "a_reveal_stinger": 3.29, "a_tada": 2.4, "a_success_jingle_1": 2.14, "a_success_jingle_2": 1.96, "a_positive_chord": 3.0, "a_fail_jingle": 1.93, "a_question_hmm": 1.15, "a_mystery": 3.53, "a_suspense_hit": 2.46, "a_wrong_buzzer": 0.84, "a_error_buzz": 0.55, "a_correct_1": 1.28, "a_correct_2": 1.23, "a_wah_wah_fail": 3.24, "a_drum_hit_fail": 1.59, "a_slide_whistle_down": 0.84, "a_applause_1": 4.31, "a_applause_2": 5.67, "a_applause_short": 2.3, "a_cheer": 4.13, "a_crowd_aww": 2.38, "a_crowd_ooh": 2.46, "a_crowd_wow": 2.22, "a_clock_tick": 2.06, "a_tick_1": 0.08, "a_stopwatch": 1.65, "a_boxing_bell": 2.4, "a_ding_success": 1.57, "a_ding_1": 1.49, "a_level_up_1": 1.12, "a_coin_1": 0.73, "a_coin_2": 0.73, "a_cha_ching": 1.65, "a_sparkle_1": 1.57, "a_reveal_glow_1": 2.82, "a_hit_cinematic_1": 3.81, "a_impact_hard_1": 1.91, "a_boom_1": 2.95, "a_pop_1": 0.16, "a_pop_bubble_1": 0.16, "a_bloop_1": 0.24, "a_swipe_1": 0.24, "a_suspense_sting": 2.51, "a_party_horn_1": 0.94, "a_confetti_popper": 1.38};
+const DUR={"k_hit11": 0.95, "k_hit15": 1.16, "k_hit03": 0.73, "k_steel07": 1.55, "k_steel01": 1.38, "k_steel03": 1.39, "k_sax07": 1.74, "k_nes00": 1.74, "k_conf1": 0.29, "k_conf2": 0.54, "k_conf3": 0.32, "k_error6": 0.26, "k_question1": 0.49, "k_tick2": 0.02, "k_tick1": 0.04, "k_bong": 0.12, "k_bookflip1": 0.69, "k_bookflip2": 0.41, "k_cardslide": 0.49, "k_chiplay": 0.15, "k_coins": 0.74, "k_bellheavy": 1.37, "o_gong1": 1.43, "o_gong2": 0.96, "o_bell1": 1.26, "o_bell2": 0.46, "o_bell3": 1.36, "o_paper1": 0.43, "o_paper2": 0.55, "o_paper3": 0.52, "a_drum_roll": 3.38, "a_crash": 2.53, "a_news_sting": 1.9, "a_reveal_stinger": 2.76, "a_tada": 2.1, "a_success_jingle_1": 1.88, "a_success_jingle_2": 1.68, "a_positive_chord": 2.65, "a_fail_jingle": 1.68, "a_question_hmm": 0.9, "a_mystery": 2.96, "a_suspense_hit": 2.01, "a_wrong_buzzer": 0.8, "a_error_buzz": 0.5, "a_correct_1": 1.12, "a_correct_2": 1.05, "a_wah_wah_fail": 3.02, "a_drum_hit_fail": 1.55, "a_slide_whistle_down": 0.8, "a_applause_1": 4.05, "a_applause_2": 5.22, "a_applause_short": 2.11, "a_cheer": 3.77, "a_crowd_aww": 1.99, "a_crowd_ooh": 2.03, "a_crowd_wow": 1.87, "a_clock_tick": 2.04, "a_tick_1": 0.04, "a_stopwatch": 1.6, "a_boxing_bell": 2.12, "a_ding_success": 1.4, "a_ding_1": 1.33, "a_level_up_1": 0.96, "a_coin_1": 0.7, "a_coin_2": 0.68, "a_cha_ching": 1.53, "a_sparkle_1": 1.35, "a_reveal_glow_1": 2.45, "a_hit_cinematic_1": 3.32, "a_impact_hard_1": 1.43, "a_boom_1": 2.34, "a_pop_1": 0.13, "a_pop_bubble_1": 0.12, "a_bloop_1": 0.2, "a_swipe_1": 0.19, "a_suspense_sting": 2.13, "a_party_horn_1": 0.9, "a_confetti_popper": 1.25, "x_drum18": 1.8, "x_drum18_k": 1.8, "x_reveal_crash": 2.53, "x_match_applause": 2.46, "x_match_tada": 2.12, "x_miss_aww": 2.44, "x_perfect": 5.82, "x_zero": 3.19, "x_total_gong": 1.43, "x_finish": 2.91};
 function tag(id){const s=src(id);return `<span class="tag ${s}">${SRCN[s]}</span>`}
 function draw(){const L=$('list');L.innerHTML='';const v=sfxNow();
   SC.forEach(([k,n])=>{const sec=document.createElement('section');sec.className='sec';
     const h=document.createElement('h2');h.textContent=n;
     const b1=document.createElement('button');b1.className='pl';b1.textContent='♪ 音だけ';b1.style.marginLeft='auto';b1.onclick=()=>sfxOnly(k);
     const b2=document.createElement('button');b2.className='pl';b2.textContent='▶ 場面を見る';b2.onclick=()=>demo(k);h.append(b1,b2);
-    const d=document.createElement('p');d.className='d';d.textContent=DESC[k]+(k==='drum'?'（CC0で見つかったドラムロールは1つだけです）':'');
+    const d=document.createElement('p');d.className='d';d.textContent=DESC[k]+(k==='drum'?'（演出のドラムロールは1.8秒なので、1.8秒に切りそろえた音だけ並べています）':'');
     const o=document.createElement('div');o.className='opts';
     [SFX.DEF[k],...C[k],'none'].forEach(id=>{const b=document.createElement('button');b.innerHTML=(id===SFX.DEF[k]?'今の音（'+label(id).replace(/（.*$/,'')+'）':label(id))+(id==='none'?'':tag(id))+(DUR[id]?`<small>${DUR[id]}秒</small>`:'');
       if(v[k]===id)b.classList.add('on');b.onclick=()=>pick(k,id);o.append(b)});

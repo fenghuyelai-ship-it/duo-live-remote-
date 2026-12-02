@@ -2,7 +2,7 @@
 
 ここの音はすべて CC0 1.0（パブリックドメイン）です。https://creativecommons.org/publicdomain/zero/1.0/
 配信・商用で使えます。クレジット表記は不要ですが、下に出どころを残しています。
-音量をそろえ、mp3（モノラル）に変換しています。
+頭の無音を詰め、体感の音量をそろえ、mp3（モノラル）に変換しています。
 
 ■ Kenney（www.kenney.nl）— Interface Sounds／RPG Audio／Casino Audio／Impact Sounds／Music Jingles
   k_hit11.mp3  …  ジングル「ジャン」HIT11（元：jingles_HIT11.ogg）
@@ -87,3 +87,15 @@
   a_suspense_sting.mp3  …  ジャーン（緊張）（元：suspense_sting.wav）
   a_party_horn_1.mp3  …  パーティーの笛（元：party_horn_1.wav）
   a_confetti_popper.mp3  …  クラッカー（元：confetti_popper.wav）
+
+■ 組み合わせ音 — 上のCC0の音を重ねたり、長さを切りそろえたりしたもの（元の音は右の名前）
+  x_drum18.mp3  …  ドラムロール（1.8秒・だんだん大きく）（元：a_drum_roll）
+  x_drum18_k.mp3  …  ドラムロール（1.8秒・そのまま）（元：a_drum_roll）
+  x_reveal_crash.mp3  …  ジャン！（ヒット＋シンバル）（元：k_hit15 ＋ a_crash）
+  x_match_applause.mp3  …  ピンポン＋拍手（元：a_correct_1 ＋ a_applause_short）
+  x_match_tada.mp3  …  タダー＋歓声（元：a_tada ＋ a_crowd_wow）
+  x_miss_aww.mp3  …  ブブー＋「あ〜…」（元：a_wrong_buzzer ＋ a_crowd_aww）
+  x_perfect.mp3  …  ファンファーレ＋大歓声＋拍手（元：k_sax07 ＋ a_cheer ＋ a_applause_2）
+  x_zero.mp3  …  ワワワワーン＋「あ〜…」（元：a_wah_wah_fail ＋ a_crowd_aww）
+  x_total_gong.mp3  …  ゴング＋ドン（元：o_gong2 ＋ a_impact_hard_1）
+  x_finish.mp3  …  成功ジングル＋拍手（元：a_success_jingle_2 ＋ a_applause_short）

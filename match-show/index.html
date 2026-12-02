@@ -95,6 +95,7 @@ input[type=file]{font:inherit}
   header{flex-wrap:wrap}.tabs{order:3;flex-basis:100%}
   #liveTop{top:112px}
   .live{grid-template-columns:1fr}
+  .live>div:last-child{order:-1}
 }
 @media (max-width:820px){.grid2{grid-template-columns:1fr}#statusBar .q{font-size:34px}#statusBar .msg{font-size:17px}.imgRow{grid-template-columns:1fr 120px}.imgRow .note{grid-column:1/-1}#keys{display:none}}
 .stepNo{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;align-items:center;justify-content:center;margin-right:8px}
@@ -365,7 +366,7 @@ let undo=load(K_UNDO)||[];
 let seq=0, fxId=Date.now(), lastFx=null, logLines=[];
 function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),Math.max(2200,String(t).length*110));}
 function log(t){const d=new Date();logLines.unshift(`${d.toLocaleTimeString()}　${t}`);logLines=logLines.slice(0,60);$('log').innerHTML=logLines.map(x=>`<div>${esc(x)}</div>`).join('');}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 const total=st=>st.results.filter(r=>r==='o').length*2+(st.adjust||0);
@@ -379,7 +380,8 @@ function deliver(m){
   try{popupWin&&!popupWin.closed&&popupWin.postMessage(m,'*');}catch(e){}
   if(REMOTE.ok)REMOTE.send({kind:'m',m,ping:Date.now()});
 }
-function commit(label,fx,cmd){save(K_STATE,S);if(fx&&fx.length){lastFx=fx;scheduleLocal(fx);}deliver(message(fx,cmd));render();if(label)log(label);}
+let noShowWarnAt=0;
+function commit(label,fx,cmd){if(fx&&fx.length&&REMOTE.ok!==undefined&&!REMOTE.count('show')&&Date.now()-noShowWarnAt>20000){noShowWarnAt=Date.now();setTimeout(()=>toast('配信画面（視点主さんのOBS）がつながっていません。いまはモニターにだけ出ています'),50);}save(K_STATE,S);if(fx&&fx.length){lastFx=fx;scheduleLocal(fx);}deliver(message(fx,cmd));render();if(label)log(label);}
 function act(label,fn,fx){undo.push({label,state:clone(S)});if(undo.length>80)undo.shift();save(K_UNDO,undo);fn();commit(label,typeof fx==='function'?fx():fx);}
 setInterval(()=>deliver(message(null)),3000);       // 再読み込み対策
 window.addEventListener('message',e=>{const d=e.data;if(d&&d.app===APP&&d.hello)deliver(message(null,'clear'));});
@@ -444,7 +446,10 @@ function mainInfo(){const q=S.qIndex,n=q+1;
     case'judged':return q<4?{label:`第${n+1}問を出す`,hold:false,msg:`第${n}問の判定が出ました。トークが落ち着いたら［第${n+1}問を出す］。`}:{label:'最終結果を発表',hold:false,msg:'5問終わりました。［最終結果を発表］でスコアと称号を出します。'};
     case'final':return{label:'おしまい（やり直すときは④設定）',disabled:true,msg:`最終結果：${total(S)}pt。おつかれさまでした！`};
   }}
+let emptyWarnAt=0;
 function doMain(){const q=S.qIndex;
+  if(S.phase==='idle'||(S.phase==='judged'&&q<4)){const nq=q+1;if(!String(S.questions[nq]||'').trim()&&Date.now()-emptyWarnAt>5000){emptyWarnAt=Date.now();
+    toast(`第${nq+1}問の問題文が空です。③内容で入れてください。このまま出すときは、もう一度押してください`);return;}}
   if(S.phase==='idle'||(S.phase==='judged'&&q<4)){const nq=q+1;
     act(`第${nq+1}問を出す`,()=>{S.qIndex=nq;S.phase='writing';S.lids={L:true,R:true};S.ready={L:false,R:false};},[{name:'question'}]);}
   else if(S.phase==='writing'){const seqOpen=q===4&&S.q5Seq;
@@ -481,7 +486,9 @@ function render(){const mi=mainInfo();
     `<div class="chip" style="flex:1.4"><b>TOTAL</b><em>${total(S)}pt</em></div>`;
   $('adjInfo').textContent=S.adjust?`（手直し ${S.adjust>0?'+':''}${S.adjust}pt）`:'';
   const nq=S.phase==='idle'?0:S.phase==='judged'?S.qIndex+1:-1;
-  $('nextQ').textContent=nq>=0&&nq<5?`次の問題：Q${nq+1}「${S.questions[nq]}」`:'';
+  const nqt=nq>=0&&nq<5?String(S.questions[nq]||'').trim():null;
+  $('nextQ').textContent=nqt===null?'':nqt?`次の問題：Q${nq+1}「${nqt}」`:`⚠ 次の問題（Q${nq+1}）の問題文が空です。③内容で入れてください`;
+  $('nextQ').style.color=nqt===''?'var(--red)':'';$('nextQ').style.fontWeight=nqt===''?'700':'';
   for(const id of ['btnAlign','btnAlign2'])$(id).textContent=`位置合わせモード：${S.align?'オン（配信中は切る）':'オフ'}`;
   $('alignInfo').textContent=S.align?'配信画面の蓋が消え、ピンクの枠と寸法が出ています（左 x185 y684／右 x1025 y684、どちらも幅710×高さ364）。合わせ終わったら必ずオフにしてください。':'';
   checklist();
