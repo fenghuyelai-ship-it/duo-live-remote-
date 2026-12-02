@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>解答一致させまSHOW 効果音 聞き比べ（遠隔）</title>
+<style>
+/* VOICE: 番組の音響さんが音を当てる作業台。手早く、分かりやすく
+   LAYOUT: 部屋・ランプ・モニター（広い画面では左に固定）→ 場面ごとの候補 → 選んだ音のまとめ */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#121417);--pn:light-dark(#fff,#1c1f24);--ink:light-dark(#16181c,#eef0f3);--sub:light-dark(#5b6270,#9aa2ae);--line:light-dark(#dde1e6,#2d3138);--red:#e3142d;--grn:#088a4c;--blue:#1a4fd6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px);border-bottom:4px solid var(--red)}
+header h1{margin:0;font-size:clamp(20px,3vw,28px);line-height:1.2}
+header p{margin:4px 0 0;font-size:14px;opacity:.92}
+.wrap{max-width:1320px;margin:0 auto;padding:16px max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:1000px){.wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.pv{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}}
+.mon{position:relative;width:100%;aspect-ratio:16/9;background:#2a2d33;border-radius:12px;overflow:hidden;margin-top:12px}
+.mon iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.now{margin-top:10px;padding:10px 14px;background:var(--pn);border:1px solid var(--line);border-radius:10px;font-weight:700;min-height:48px}
+.now small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.note{font-size:13px;color:var(--sub);line-height:1.6;margin:8px 0 0}
+.sec{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.sec h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec .d{font-size:13px;color:var(--sub);margin:0 0 10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.on{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 14%,var(--pn))}
+button.on::before{content:"✓ ";color:var(--grn)}
+button.pl{border-color:var(--blue);color:var(--blue);background:var(--pn);font-size:14px;min-height:40px}
+button.big{background:var(--grn);color:#fff;border-color:var(--grn)}
+.opts button small{font-weight:400;color:var(--sub);font-size:12px;margin-left:4px}
+.list{display:flex;flex-direction:column;gap:12px}
+.sum{background:var(--pn);border:2px solid var(--grn);border-radius:14px;padding:14px 16px}
+.sum pre{white-space:pre-wrap;font:14px/1.7 inherit;margin:8px 0;background:var(--bg);border-radius:8px;padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vol{display:flex;align-items:center;gap:8px;font-size:14px}.vol input{width:160px}
+.lamp{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--pn);border:2px solid var(--line);border-radius:12px;font-weight:700;flex-wrap:wrap}
+.lamp i{width:14px;height:14px;border-radius:50%;background:#9aa5a0;flex:none}
+.lamp.ok{border-color:var(--grn)}.lamp.ok i{background:var(--grn)}
+.lamp.warn{border-color:#d98a00}.lamp.warn i{background:#d98a00}
+.lamp.ng i{background:var(--red)}
+.lamp span{flex:1 1 220px}.lamp small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.log{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.log h2{margin:0 0 6px;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.log h2 button{margin-left:auto;min-height:36px;font-size:13px}
+.log ol{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:14px}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log time{color:var(--sub);font-variant-numeric:tabular-nums;font-size:12px;padding-top:2px}
+.log .r{font-weight:700}.log .r.ok{color:var(--grn)}.log .r.ng{color:var(--red)}.log .r.off{color:var(--sub)}
+.log .m{grid-column:2;color:var(--sub);font-size:13px}
+.res{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg);font-weight:700;white-space:pre-wrap;font-size:14px;display:none}.res.on{display:block}
+label.ck{display:flex;align-items:center;gap:6px;font-size:14px}
+.join{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.join summary{cursor:pointer;font-weight:700;min-height:32px}
+.join label{display:block;font-weight:700;font-size:14px;margin:8px 0 4px}
+.join input{font:inherit;font-size:17px;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.warn{font-size:13px;line-height:1.6;border:2px solid var(--red);border-radius:10px;padding:8px 10px;margin-top:8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:1px;color:#fff}
+.tag.kenney{background:#5b6270}.tag.oga{background:#7a4fd6}.tag.adb{background:#c27a00}.tag.syn{background:#1a4fd6}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;display:none;z-index:9}
+</style></head><body>
+<header><h1>解答一致させまSHOW 効果音 聞き比べ ― 操作ページ</h1><p>VDO.Ninja の部屋を通って、視点主さんのOBSの配信画面（本番と同じ display.html）で音が鳴ります。鳴った音の返事がこのページに届きます。</p></header>
+<div class="wrap">
+  <div class="pv">
+    <details class="join" id="joinBox" open><summary>部屋（VDO.Ninja）</summary>
+      <label for="room">部屋の名前（英数字）</label><input id="room" autocomplete="off" spellcheck="false" autocapitalize="off">
+      <label for="pw">合言葉（英数字・大文字小文字を区別）</label><input id="pw" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+      <div class="row" style="margin-top:8px"><button class="big" id="btnJoin">入る</button><button id="btnShowPw">合言葉を見る</button></div>
+      <div class="row" style="margin-top:8px"><button id="btnDisp">OBSに入れる配信画面のURLをコピー</button></div>
+      <div class="warn">本番の操作ページ（解答一致の index.html）は閉じてから使ってください。開いたままだと、本番の画面がこちらの見本を上書きします。<br>部屋と合言葉は本番の操作ページと共通です（入ったことがあれば自動で入ります）。</div>
+    </details>
+    <div class="lamp" id="lamp"><i></i><span id="lampT"></span></div>
+    <div class="mon" id="mon"><iframe id="ov" title="モニター（音なし）"></iframe></div>
+    <div class="now" id="now">まだ何も再生していません<small>候補の音を押すと、OBSでその音が鳴ります。上は音の出ないモニターです</small></div>
+    <div class="row" style="margin-top:8px"><span class="vol">音量 <input type="range" id="vol" min="0" max="1.5" step="0.05" value="0.7"> <b id="volT">70%</b></span><label class="ck"><input type="checkbox" id="local"> この操作ページでも鳴らす</label></div>
+    <div class="log"><h2>配信画面（OBS）の音の記録<button id="clrlog">記録を消す</button></h2>
+      <div class="row"><button class="big" id="allTest">選んだ音を全部、配信画面（OBS）で鳴らして確かめる</button></div>
+      <div class="res" id="res"></div>
+      <ol id="log"><li><time>―</time><span class="m">まだ記録はありません</span></li></ol></div>
+    <p class="note">音の出どころ：<span class="tag syn">合成</span>今のツールの音／<span class="tag kenney">Kenney</span> kenney.nl（CC0・録音とゲーム用の音）／<span class="tag oga">OGA</span> OpenGameArt「100 CC0 SFX」rubberduck（CC0・録音）／<span class="tag adb">Adbertiser</span> Adbertiser SFX（CC0・プログラムで作った音）。どれもCC0なので、公開リポジトリに置けます。</p>
+  </div>
+  <div>
+    <div class="list" id="list"></div>
+    <div class="sum" style="margin-top:12px"><h2 style="margin:0;font-size:17px">選んだ音のまとめ</h2><pre id="sum"></pre>
+      <div class="row"><button class="big" id="apply">本番の操作ページの効果音にする</button><button class="pl" id="copy">まとめをコピー</button><button id="reset">ぜんぶ今の音（合成）に戻す</button></div>
+      <p class="note">［本番の操作ページの効果音にする］は、この端末（このブラウザ）の本番の操作ページの④設定「効果音」に入れます。ほかの端末で操作する人には［まとめをコピー］で渡してください。</p></div>
+  </div>
+</div>
+<div class="toast" id="toastEl" role="status"></div>
+<script src="../../vdo_common.js"></script>
+<script src="../sfx_lib.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SYN=id=>id; // 合成音の id
+/* 場面 → 候補（最初は今の合成音）。▶ 場面を見る で使う見本の演出も */
+const C={
+ question:['k_hit11','k_hit15','a_news_sting','a_reveal_stinger','a_reveal_glow_1','k_steel07'],
+ ready:['k_conf1','k_conf3','a_pop_1','a_pop_bubble_1','a_ding_1'],
+ drum:['a_drum_roll'],
+ reveal:['k_hit03','k_hit15','a_crash','a_hit_cinematic_1','a_suspense_sting','a_tada'],
+ open:['k_bookflip1','k_bookflip2','o_paper1','o_paper2','o_paper3','k_cardslide','a_swipe_1'],
+ match:['a_correct_1','a_correct_2','a_tada','a_success_jingle_1','k_steel01','k_sax07'],
+ miss:['a_wrong_buzzer','a_error_buzz','k_error6','a_drum_hit_fail','a_crowd_aww'],
+ consult:['a_question_hmm','a_mystery','k_question1','a_suspense_hit','a_crowd_ooh'],
+ tick:['a_clock_tick','a_tick_1','a_stopwatch','k_tick2'],
+ verdict:['o_bell1','o_bell2','o_bell3','a_ding_success','k_bong','a_boxing_bell'],
+ count:['k_chiplay','a_coin_1','a_coin_2','k_tick1'],
+ total:['o_gong1','o_gong2','a_impact_hard_1','a_boom_1','k_bellheavy','a_hit_cinematic_1'],
+ finish:['a_applause_short','a_success_jingle_2','a_positive_chord','k_steel03','a_crowd_wow'],
+ perfect:['a_cheer','a_applause_1','a_applause_2','a_tada','a_party_horn_1','a_confetti_popper','k_nes00'],
+ zero:['a_wah_wah_fail','a_fail_jingle','a_crowd_aww','a_slide_whistle_down','a_drum_hit_fail'],
+ title:['a_cha_ching','a_sparkle_1','k_coins','a_level_up_1','a_reveal_glow_1'],
+ test:['a_bloop_1','k_conf2','a_pop_1'],
+};
+const DESC={question:'第○問を出したとき（Q.○のカード）',ready:'［書けた！］を押したとき',drum:'蓋を開ける前（1.8秒）',reveal:'「それではお二方の回答は！？」で蓋が開く瞬間',open:'蓋がめくれるとき（第5問は左右で2回）',
+ match:'一致！の判子',miss:'不一致のずっこけ',consult:'協議中（リクエスト検証中）に入るとき',tick:'協議中、1秒ごとにくり返し鳴る',verdict:'協議の判定が出るとき',count:'最終結果でスコアを1つずつ数えるとき・ポイントが増えるとき',
+ total:'最終結果の合計がドンと出るとき',finish:'最終結果（2〜8pt）',perfect:'全問一致（10pt）',zero:'全問ズレ（0pt）',title:'称号が出るとき',test:'［テスト表示］のとき'};
+const SC=SFX.SCENES;const NAME=Object.fromEntries(SC.map(s=>[s[0],s[1]]));
+const label=id=>id==='none'?'なし':(SFX.LIB[id]?SFX.LIB[id][0].replace(/^CC0：/,''):id);
+const src=id=>SFX.CC0[id]?SFX.CC0[id][1]:'syn';
+const SRCN={syn:'合成',kenney:'Kenney',oga:'OGA',adb:'Adbertiser'};
+const K='duomatch_setest_v1',K_STATE='duomatch_state_v1',RK='duoLiveRemote_v1';
+let sel={};try{sel=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+let VOL=.7;
+const sfxNow=()=>Object.assign({},SFX.DEF,sel);
+const toastEl=$('toastEl');const tmsg=t=>{toastEl.textContent=t;toastEl.style.display='block';clearTimeout(tmsg.t);tmsg.t=setTimeout(()=>toastEl.style.display='none',2800)};
+
+/* ---- 見本の状態（本物の問題は使わない） ---- */
+const BASE={names:{L:'左の監督',R:'右の監督'},questions:['見本の問題（効果音の聞き比べ）','見本の問題 2','見本の問題 3','見本の問題 4','見本の問題 5'],boards:{L:'',R:''},qIndex:-1,phase:'idle',lids:{L:true,R:true},ready:{L:false,R:false},
+ results:[null,null,null,null,null],adjust:0,titles:{'10':'以心伝心DUO','8':'名コンビ','6':'名コンビ','4':'伸びしろDUO','2':'伸びしろDUO','0':'逆に奇跡'},logoOpacity:55,bgImage:true,wmOpacity:12,
+ colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfxFile:{},bgmMode:'none',bgmFile:'',bgmOn:false,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false};
+const S=(o)=>Object.assign(JSON.parse(JSON.stringify(BASE)),o||{},{sfx:sfxNow(),sfxVol:VOL});
+const W={qIndex:0,phase:'writing'};
+const DEMO={
+ question:[S(),S(W),[{name:'question'}]],
+ ready:[S(W),S(Object.assign({},W,{ready:{L:true,R:false}})),[{name:'ready',side:'L'}]],
+ drum:[S(W),S({qIndex:0,phase:'open',lids:{L:false,R:false}}),[{name:'reveal',sides:['L','R'],seq:false,gap:2,drum:1.8}]],
+ open:[S({qIndex:4,phase:'writing'}),S({qIndex:4,phase:'open',lids:{L:false,R:false}}),[{name:'reveal',sides:['L','R'],seq:true,gap:2,drum:0}]],
+ match:[S({qIndex:0,phase:'open',lids:{L:false,R:false}}),S({qIndex:0,phase:'judged',lids:{L:false,R:false},results:['o',null,null,null,null]}),[{name:'match'}]],
+ miss:[S({qIndex:0,phase:'open',lids:{L:false,R:false}}),S({qIndex:0,phase:'judged',lids:{L:false,R:false},results:['x',null,null,null,null]}),[{name:'miss'}]],
+ consult:[S({qIndex:0,phase:'open',lids:{L:false,R:false}}),S({qIndex:0,phase:'consult',lids:{L:false,R:false}}),[{name:'consult'}],5000],
+ verdict:[S({qIndex:0,phase:'consult',lids:{L:false,R:false}}),S({qIndex:0,phase:'judged',lids:{L:false,R:false},results:['o',null,null,null,null]}),[{name:'verdict',v:'o'},{name:'match'}]],
+ final:[S({qIndex:4,phase:'judged',lids:{L:false,R:false},results:['o','x','o','o','x']}),S({qIndex:4,phase:'final',lids:{L:false,R:false},results:['o','x','o','o','x']}),[{name:'final'}]],
+ perfect:[S({qIndex:4,phase:'judged',lids:{L:false,R:false},results:['o','o','o','o','o']}),S({qIndex:4,phase:'final',lids:{L:false,R:false},results:['o','o','o','o','o']}),[{name:'final'}]],
+ zero:[S({qIndex:4,phase:'judged',lids:{L:false,R:false},results:['x','x','x','x','x']}),S({qIndex:4,phase:'final',lids:{L:false,R:false},results:['x','x','x','x','x']}),[{name:'final'}]],
+ test:[S(),S(),[{name:'test'}]],
+};
+const DEMO_OF={question:'question',ready:'ready',drum:'drum',reveal:'drum',open:'open',match:'match',miss:'miss',consult:'consult',tick:'consult',verdict:'verdict',count:'final',total:'final',finish:'final',perfect:'perfect',zero:'zero',title:'final',test:'test'};
+const DEMO_NAME={question:'出題',ready:'書けた！',drum:'蓋を開ける（ドラムロール→ジャン→めくれる）',open:'第5問の片方ずつ開ける',match:'一致！',miss:'不一致',consult:'協議中（5秒）',verdict:'協議の判定→一致',final:'最終結果（6pt）',perfect:'全問一致（10pt）',zero:'全問ズレ（0pt）',test:'テスト表示'};
+
+/* ---- VDO.Ninja の部屋 ---- */
+let conn=null,joined=false,lastShow=0,audio='',rtt=null,seq=1;
+{const h=DuoVdo.readHash();let sv={};try{sv=JSON.parse(localStorage.getItem(RK)||'{}')}catch(e){}
+ $('room').value=h.room||sv.room||'';$('pw').value=h.pw||sv.pw||'';if(location.hash)history.replaceState(null,'',location.pathname)}
+function join(){const room=DuoVdo.clean($('room').value.trim()),pw=DuoVdo.cleanPw($('pw').value.trim());$('room').value=room;$('pw').value=pw;
+  if(!room||!pw){tmsg('部屋の名前と合言葉の両方を入れてください');return}
+  try{localStorage.setItem(RK,JSON.stringify({room,pw}))}catch(e){}
+  if(conn)conn.close();joined=false;lastShow=0;lamp();
+  conn=DuoVdo.connect(room,pw,'duomatch_setest',onData);
+  conn.iframe.addEventListener('load',()=>{joined=true;lamp();setTimeout(()=>{$('joinBox').open=false},1500)});}
+$('btnJoin').onclick=join;
+$('btnShowPw').onclick=()=>{const p=$('pw');p.type=p.type==='password'?'text':'password';$('btnShowPw').textContent=p.type==='password'?'合言葉を見る':'合言葉をかくす'};
+$('btnDisp').onclick=async()=>{const r=DuoVdo.clean($('room').value),p=DuoVdo.cleanPw($('pw').value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}
+  const url=location.origin+location.pathname.replace(/se-test\/[^/]*$/,'')+'display.html'+DuoVdo.makeHash(r,p);
+  try{await navigator.clipboard.writeText(url);tmsg('配信画面のURLをコピーしました（本番と同じURLです）')}catch(e){prompt('このURLをコピーしてください',url)}};
+function onData(d){if(!d||!d.kind||d.role!=='show')return;lastShow=Date.now();if(d.audio)audio=d.audio;
+  if(d.kind==='pong'&&d.ping)rtt=Date.now()-d.ping;
+  if(d.kind==='played'){addLog(d);if(RUN)RUN.got.push(d);}lamp();}
+const live=()=>Date.now()-lastShow<7000;
+function lamp(){const L=$('lamp'),T=$('lampT');const on=live();const ok=on&&(audio==='running');
+  L.className='lamp '+(on?(ok?'ok':'warn'):'ng');T.innerHTML='';const b=document.createElement('b'),sm=document.createElement('small');
+  if(!conn){b.textContent='まだ部屋に入っていません';sm.textContent='部屋の名前と合言葉を入れて［入る］を押してください'}
+  else if(!joined){b.textContent='部屋に入っています…';sm.textContent='VDO.Ninja につないでいます'}
+  else if(!on){b.textContent='部屋に入りました ／ 配信画面（OBS）が見つかりません';sm.textContent='視点主さんのOBSに、同じ部屋の配信画面（display.html）のURLが入っているか確かめてください'}
+  else if(!ok){b.textContent='配信画面とつながりました（音はまだオフ）';sm.textContent='ふつうのブラウザで開いた配信画面は、1回タップすると音が出ます（OBSでは要りません）'}
+  else{b.textContent='配信画面（OBS）とつながっています・音オン';sm.textContent='往復 '+(rtt==null?'―':rtt+' ミリ秒')+'。候補を押すと、OBSで音が鳴ります'}
+  T.append(b,sm);}
+let cur=S();
+function post(m){const full=Object.assign({app:'duomatch',v:1,seq:seq++,audition:true,fx:[],fxId:0},m);
+  try{$('ov').contentWindow.postMessage(full,'*')}catch(e){}
+  if(conn)conn.send({kind:'m',m:full,ping:Date.now()});}
+setInterval(()=>{lamp();if(conn&&joined)conn.send({kind:'m',m:{app:'duomatch',v:1,seq:seq++,audition:true,state:cur,fx:[],fxId:0},ping:Date.now()})},2500);
+if($('room').value&&$('pw').value)join();else lamp();
+/* モニター（音なし） */
+const ov=$('ov');ov.src='../display.html?monitor';ov.onload=()=>setTimeout(()=>post({cmd:'clear',state:cur}),300);
+const mon=$('mon');new ResizeObserver(()=>{ov.style.transform=`scale(${mon.clientWidth/1920})`}).observe(mon);
+window.addEventListener('message',e=>{if(e.data&&e.data.hello)post({cmd:'clear',state:cur});});
+
+/* ---- 鳴らす ---- */
+const localPlay=k=>{if(!$('local').checked)return;SFX.resume();SFX.play(k,{sfx:sfxNow(),sfxVol:VOL})};
+function now(b,s){$('now').innerHTML='';const x=document.createElement('b');x.textContent=b;const y=document.createElement('small');y.textContent=s+(live()?'':'　※配信画面（OBS）とつながっていないので、音は出ていません');$('now').append(x,y)}
+function sfxOnly(k){cur=Object.assign({},cur,{sfx:sfxNow(),sfxVol:VOL});post({state:cur,fx:[{name:'sound',key:k}]});localPlay(k);
+  now('音だけ：'+NAME[k],label(sfxNow()[k]))}
+let demoT=0;
+function demo(k){const d=DEMO[DEMO_OF[k]];if(!d)return;clearTimeout(demoT);
+  const pre=Object.assign({},d[0],{sfx:sfxNow(),sfxVol:VOL}),st=Object.assign({},d[1],{sfx:sfxNow(),sfxVol:VOL});
+  post({cmd:'clear',state:pre});setTimeout(()=>{cur=st;post({state:st,fx:d[2]})},250);
+  if(d[3])demoT=setTimeout(()=>{cur=pre;post({cmd:'clear',state:pre})},d[3]);
+  now('場面を見る：'+DEMO_NAME[DEMO_OF[k]],'この場面で鳴る音は、いま選んでいる音です')}
+function pick(k,id){if(id===SFX.DEF[k])delete sel[k];else sel[k]=id;try{localStorage.setItem(K,JSON.stringify(sel))}catch(e){}draw();sfxOnly(k)}
+
+/* ---- 記録 ---- */
+const RES={ok:['鳴った ✓','ok'],blocked:['音が出せない（配信画面を1回タップ）','ng'],missing:['音のファイルが読めない','ng'],none:['なし（鳴らさない）','off']};
+let logN=0;
+function addLog(d){const ol=$('log');if(!logN)ol.innerHTML='';logN++;
+  const li=document.createElement('li'),t=document.createElement('time'),r=document.createElement('span'),m=document.createElement('span');
+  t.textContent=new Date(d.t||Date.now()).toLocaleTimeString('ja-JP');const [tx,c]=RES[d.res]||[d.res,'off'];r.className='r '+c;r.textContent=(NAME[d.scene]||d.scene)+'　'+tx;
+  m.className='m';const want=sfxNow()[d.scene];m.textContent='鳴らした音：'+label(d.id)+(want?(d.id===want?'　／　選んだ音と一致 ✓':'　／　選んだ音（'+label(want)+'）と違います'):'');
+  li.append(t,r,m);ol.prepend(li);while(ol.children.length>80)ol.lastChild.remove();}
+$('clrlog').onclick=()=>{logN=0;$('log').innerHTML='<li><time>―</time><span class="m">記録を消しました</span></li>';$('res').className='res'};
+let RUN=null;
+$('allTest').onclick=async()=>{const R=$('res');R.className='res on';
+  if(!live()){R.textContent='配信画面（OBS）とつながっていません。上のランプが緑になってから押してくださいまし。';return}
+  if(RUN)return;RUN={got:[]};$('allTest').disabled=true;cur=S();post({cmd:'clear',state:cur});
+  for(let i=0;i<SC.length;i++){const k=SC[i][0];R.textContent=`確かめています… ${i+1}／${SC.length}　${NAME[k]}`;sfxOnly(k);
+    const id=sfxNow()[k];const dur=SFX.CC0[id]?(DUR[id]||1):1.2;await new Promise(r=>setTimeout(r,Math.min(4500,Math.max(1200,dur*1000+500))));}
+  await new Promise(r=>setTimeout(r,800));
+  const bad=[],none=[];SC.forEach(([k,n])=>{const g=RUN.got.filter(d=>d.scene===k);if(!g.length){none.push(n);return}
+    const want=sfxNow()[k];if(!g.some(d=>d.id===want&&(d.res==='ok'||d.res==='none')))bad.push(n+'（'+((RES[g[0].res]||[g[0].res])[0])+'）')});
+  const okN=SC.length-bad.length-none.length;
+  R.textContent=(okN===SC.length?`✓ ${SC.length}場面すべて、選んだとおりの音が配信画面（OBS）で鳴りました。`:`${SC.length}場面のうち ${okN}場面は選んだとおりに鳴りました。`)
+    +(bad.length?'\n⚠ うまく鳴らなかった：'+bad.join('、'):'')+(none.length?'\n⚠ 返事がなかった：'+none.join('、'):'');
+  RUN=null;$('allTest').disabled=false;};
+
+/* ---- 画面 ---- */
+const DUR={"k_hit11": 0.99, "k_hit15": 1.2, "k_hit03": 0.78, "k_steel07": 1.59, "k_steel01": 1.41, "k_steel03": 1.44, "k_sax07": 1.78, "k_nes00": 1.8, "k_conf1": 0.34, "k_conf2": 0.57, "k_conf3": 0.37, "k_error6": 0.55, "k_question1": 0.52, "k_tick2": 0.05, "k_tick1": 0.08, "k_bong": 0.16, "k_bookflip1": 0.81, "k_bookflip2": 0.47, "k_cardslide": 0.63, "k_chiplay": 0.21, "k_coins": 0.89, "k_bellheavy": 1.52, "o_gong1": 1.46, "o_gong2": 1.23, "o_bell1": 1.33, "o_bell2": 0.57, "o_bell3": 1.83, "o_paper1": 0.47, "o_paper2": 0.6, "o_paper3": 0.6, "a_drum_roll": 3.58, "a_crash": 2.56, "a_news_sting": 2.22, "a_reveal_stinger": 3.29, "a_tada": 2.4, "a_success_jingle_1": 2.14, "a_success_jingle_2": 1.96, "a_positive_chord": 3.0, "a_fail_jingle": 1.93, "a_question_hmm": 1.15, "a_mystery": 3.53, "a_suspense_hit": 2.46, "a_wrong_buzzer": 0.84, "a_error_buzz": 0.55, "a_correct_1": 1.28, "a_correct_2": 1.23, "a_wah_wah_fail": 3.24, "a_drum_hit_fail": 1.59, "a_slide_whistle_down": 0.84, "a_applause_1": 4.31, "a_applause_2": 5.67, "a_applause_short": 2.3, "a_cheer": 4.13, "a_crowd_aww": 2.38, "a_crowd_ooh": 2.46, "a_crowd_wow": 2.22, "a_clock_tick": 2.06, "a_tick_1": 0.08, "a_stopwatch": 1.65, "a_boxing_bell": 2.4, "a_ding_success": 1.57, "a_ding_1": 1.49, "a_level_up_1": 1.12, "a_coin_1": 0.73, "a_coin_2": 0.73, "a_cha_ching": 1.65, "a_sparkle_1": 1.57, "a_reveal_glow_1": 2.82, "a_hit_cinematic_1": 3.81, "a_impact_hard_1": 1.91, "a_boom_1": 2.95, "a_pop_1": 0.16, "a_pop_bubble_1": 0.16, "a_bloop_1": 0.24, "a_swipe_1": 0.24, "a_suspense_sting": 2.51, "a_party_horn_1": 0.94, "a_confetti_popper": 1.38};
+function tag(id){const s=src(id);return `<span class="tag ${s}">${SRCN[s]}</span>`}
+function draw(){const L=$('list');L.innerHTML='';const v=sfxNow();
+  SC.forEach(([k,n])=>{const sec=document.createElement('section');sec.className='sec';
+    const h=document.createElement('h2');h.textContent=n;
+    const b1=document.createElement('button');b1.className='pl';b1.textContent='♪ 音だけ';b1.style.marginLeft='auto';b1.onclick=()=>sfxOnly(k);
+    const b2=document.createElement('button');b2.className='pl';b2.textContent='▶ 場面を見る';b2.onclick=()=>demo(k);h.append(b1,b2);
+    const d=document.createElement('p');d.className='d';d.textContent=DESC[k]+(k==='drum'?'（CC0で見つかったドラムロールは1つだけです）':'');
+    const o=document.createElement('div');o.className='opts';
+    [SFX.DEF[k],...C[k],'none'].forEach(id=>{const b=document.createElement('button');b.innerHTML=(id===SFX.DEF[k]?'今の音（'+label(id).replace(/（.*$/,'')+'）':label(id))+(id==='none'?'':tag(id))+(DUR[id]?`<small>${DUR[id]}秒</small>`:'');
+      if(v[k]===id)b.classList.add('on');b.onclick=()=>pick(k,id);o.append(b)});
+    sec.append(h,d,o);L.append(sec)});
+  $('sum').textContent=SC.map(([k,n])=>`${n}：${label(v[k])}${v[k]===SFX.DEF[k]?'（今の音のまま）':'　['+SRCN[src(v[k])]+']'}`).join('\n');}
+draw();
+$('vol').oninput=e=>{VOL=+e.target.value;$('volT').textContent=Math.round(VOL*100)+'%'};
+$('copy').onclick=async()=>{const t='解答一致させまSHOW 効果音の選び方\n'+$('sum').textContent+`\n音量：${Math.round(VOL*100)}%\nids:${JSON.stringify(sel)}`;
+  try{await navigator.clipboard.writeText(t);tmsg('まとめをコピーしました')}catch(e){prompt('コピーしてください',t)}};
+$('reset').onclick=()=>{if(!confirm('選んだ音をぜんぶ今の音（合成）に戻しますか？'))return;sel={};try{localStorage.setItem(K,'{}')}catch(e){}draw();tmsg('今の音に戻しました')};
+$('apply').onclick=()=>{if(!confirm('この端末（このブラウザ）の本番の操作ページの「効果音」を、いま選んだ音に入れ替えます。よろしいですか？（自分の音ファイルを選んでいた場面も入れ替わります）'))return;
+  try{localStorage.setItem('duomatch_setest_apply',JSON.stringify({sfx:sfxNow(),sfxVol:VOL}));tmsg('入れました。本番の操作ページを開く（開き直す）と反映されます')}catch(e){tmsg('入れられませんでした')}};
+SFX.preload(Object.values(C).flat());
+}
+</script>
+</body></html>

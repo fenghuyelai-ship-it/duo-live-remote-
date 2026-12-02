@@ -1,0 +1,89 @@
+解答一致させまSHOW（遠隔操作版）の sfx フォルダの音について
+
+ここの音はすべて CC0 1.0（パブリックドメイン）です。https://creativecommons.org/publicdomain/zero/1.0/
+配信・商用で使えます。クレジット表記は不要ですが、下に出どころを残しています。
+音量をそろえ、mp3（モノラル）に変換しています。
+
+■ Kenney（www.kenney.nl）— Interface Sounds／RPG Audio／Casino Audio／Impact Sounds／Music Jingles
+  k_hit11.mp3  …  ジングル「ジャン」HIT11（元：jingles_HIT11.ogg）
+  k_hit15.mp3  …  ジングル「ジャジャーン」HIT15（元：jingles_HIT15.ogg）
+  k_hit03.mp3  …  ジングル「ジャン」HIT03（元：jingles_HIT03.ogg）
+  k_steel07.mp3  …  スチールドラム STEEL07（元：jingles_STEEL07.ogg）
+  k_steel01.mp3  …  スチールドラム STEEL01（元：jingles_STEEL01.ogg）
+  k_steel03.mp3  …  スチールドラム STEEL03（元：jingles_STEEL03.ogg）
+  k_sax07.mp3  …  サックス SAX07（元：jingles_SAX07.ogg）
+  k_nes00.mp3  …  ファミコン風 NES00（元：jingles_NES00.ogg）
+  k_conf1.mp3  …  決定音（ピコン）（元：confirmation_001.ogg）
+  k_conf2.mp3  …  決定音（ピポン）（元：confirmation_002.ogg）
+  k_conf3.mp3  …  決定音（短い）（元：confirmation_003.ogg）
+  k_error6.mp3  …  エラー音（ブブッ）（元：error_006.ogg）
+  k_question1.mp3  …  はてな音（ピロ？）（元：question_001.ogg）
+  k_tick2.mp3  …  チッ（電子）（元：tick_002.ogg）
+  k_tick1.mp3  …  チッ（低め）（元：tick_001.ogg）
+  k_bong.mp3  …  ボン（元：bong_001.ogg）
+  k_bookflip1.mp3  …  本をめくる1（元：bookFlip1.ogg）
+  k_bookflip2.mp3  …  本をめくる2（元：bookFlip2.ogg）
+  k_cardslide.mp3  …  カードを滑らせる（元：card-slide-1.ogg）
+  k_chiplay.mp3  …  チップを置く（元：chip-lay-1.ogg）
+  k_coins.mp3  …  コインを持つ（チャリ）（元：handleCoins.ogg）
+  k_bellheavy.mp3  …  鐘のような重い音（元：impact_bell_heavy_000.ogg）
+
+■ OpenGameArt「100 CC0 SFX」rubberduck（https://opengameart.org/content/100-cc0-sfx）
+  o_gong1.mp3  …  ゴング1（ゴーン）（元：gong-01.m4a）
+  o_gong2.mp3  …  ゴング2（ゴーン）（元：gong-02.m4a）
+  o_bell1.mp3  …  ベル1（チーン）（元：bell-01.m4a）
+  o_bell2.mp3  …  ベル2（元：bell-02.m4a）
+  o_bell3.mp3  …  ベル3（元：bell-03.m4a）
+  o_paper1.mp3  …  紙をめくる1（元：paper-01.m4a）
+  o_paper2.mp3  …  紙をめくる2（元：paper-02.m4a）
+  o_paper3.mp3  …  紙をめくる3（元：paper-03.m4a）
+
+■ Adbertiser SFX（https://github.com/Reodelbasalan/adbertiser-sfx）— プログラムで作った音
+  a_drum_roll.mp3  …  ドラムロール（元：drum_roll.wav）
+  a_crash.mp3  …  シンバル（ジャーン）（元：crash.wav）
+  a_news_sting.mp3  …  ニュースのジングル（元：news_sting.wav）
+  a_reveal_stinger.mp3  …  発表のジングル（元：reveal_stinger.wav）
+  a_tada.mp3  …  ジャジャーン（タダー）（元：tada.wav）
+  a_success_jingle_1.mp3  …  成功ジングル1（元：success_jingle_1.wav）
+  a_success_jingle_2.mp3  …  成功ジングル2（元：success_jingle_2.wav）
+  a_positive_chord.mp3  …  明るい和音（元：positive_chord.wav）
+  a_fail_jingle.mp3  …  失敗ジングル（元：fail_jingle.wav）
+  a_question_hmm.mp3  …  うーん？のジングル（元：question_hmm.wav）
+  a_mystery.mp3  …  なぞのジングル（元：mystery.wav）
+  a_suspense_hit.mp3  …  ドンッ（緊張）（元：suspense_hit.wav）
+  a_wrong_buzzer.mp3  …  ブブー（不正解ブザー）（元：wrong_buzzer.wav）
+  a_error_buzz.mp3  …  ブッ（短いブザー）（元：error_buzz.wav）
+  a_correct_1.mp3  …  ピンポン（正解1）（元：correct_1.wav）
+  a_correct_2.mp3  …  ピンポン（正解2）（元：correct_2.wav）
+  a_wah_wah_fail.mp3  …  ワワワワーン（残念）（元：wah_wah_fail.wav）
+  a_drum_hit_fail.mp3  …  ズコー（ドラムのオチ）（元：drum_hit_fail.wav）
+  a_slide_whistle_down.mp3  …  ヒュ〜（下がる笛）（元：slide_whistle_down.wav）
+  a_applause_1.mp3  …  拍手1（元：applause_1.wav）
+  a_applause_2.mp3  …  拍手2（元：applause_2.wav）
+  a_applause_short.mp3  …  拍手（短い）（元：applause_short.wav）
+  a_cheer.mp3  …  歓声（ワーッ）（元：cheer.wav）
+  a_crowd_aww.mp3  …  「あ〜…」（客席）（元：crowd_aww.wav）
+  a_crowd_ooh.mp3  …  「おお〜」（客席）（元：crowd_ooh.wav）
+  a_crowd_wow.mp3  …  「わぁ！」（客席）（元：crowd_wow.wav）
+  a_clock_tick.mp3  …  時計（チクタク）（元：clock_tick.wav）
+  a_tick_1.mp3  …  チッ（時計）（元：tick_1.wav）
+  a_stopwatch.mp3  …  ストップウォッチ（元：stopwatch.wav）
+  a_boxing_bell.mp3  …  ゴング（カーン）（元：boxing_bell.wav）
+  a_ding_success.mp3  …  ピローン（成功）（元：ding_success.wav）
+  a_ding_1.mp3  …  チーン（元：ding_1.wav）
+  a_level_up_1.mp3  …  レベルアップ（元：level_up_1.wav）
+  a_coin_1.mp3  …  コイン1（チャリン）（元：coin_1.wav）
+  a_coin_2.mp3  …  コイン2（元：coin_2.wav）
+  a_cha_ching.mp3  …  チャリーン（レジ）（元：cha_ching.wav）
+  a_sparkle_1.mp3  …  キラキラ（元：sparkle_1.wav）
+  a_reveal_glow_1.mp3  …  キラーン（登場）（元：reveal_glow_1.wav）
+  a_hit_cinematic_1.mp3  …  ドーン（映画風）（元：hit_cinematic_1.wav）
+  a_impact_hard_1.mp3  …  ドン（強い）（元：impact_hard_1.wav）
+  a_boom_1.mp3  …  ドゴォン（元：boom_1.wav）
+  a_pop_1.mp3  …  ポンッ（元：pop_1.wav）
+  a_pop_bubble_1.mp3  …  ポコッ（元：pop_bubble_1.wav）
+  a_bloop_1.mp3  …  プルンッ（元：bloop_1.wav）
+  a_swipe_1.mp3  …  シュッ（めくる）（元：swipe_1.wav）
+  a_suspense_sting.mp3  …  ジャーン（緊張）（元：suspense_sting.wav）
+  a_party_horn_1.mp3  …  パーティーの笛（元：party_horn_1.wav）
+  a_confetti_popper.mp3  …  クラッカー（元：confetti_popper.wav）

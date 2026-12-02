@@ -141,6 +141,8 @@ body.monitor #holeFill{display:block}
   color:#9aa3ae;font:700 40px var(--jp);display:flex;align-items:center;justify-content:center}
 #remoteNote{position:fixed;left:24px;bottom:24px;max-width:1200px;background:rgba(17,20,24,.92);color:#fff;font:700 40px/1.35 "BIZ UDPGothic",sans-serif;padding:20px 28px;border-radius:16px;border:4px solid #e3142d;z-index:99;display:none}
 #remoteNote.on{display:block}
+#sndGate{position:fixed;right:24px;bottom:24px;z-index:100;display:none;background:#088a4c;color:#fff;font:700 36px/1.3 "BIZ UDPGothic",sans-serif;padding:16px 28px;border-radius:16px;cursor:pointer}
+#sndGate.on{display:block}
 </style>
 </head>
 <body>
@@ -274,7 +276,7 @@ function fitQ(){const sp=$('qspan');const box=$('qtext');const maxH=box.clientHe
 function renderScore(st){const cs=cellsEl.children;
   for(let i=0;i<5;i++){const v=cs[i].querySelector('.v');const r=st.results[i];v.textContent=r==='o'?'○':r==='x'?'×':'';v.className='v'+(r?' '+r:'');}
   $('totalNum').textContent=total(st);}
-function render(st){
+function render(st){try{if(st&&st.sfx&&!MONITOR)SFX.preload(Object.values(st.sfx));}catch(e){}
   S=st;
   document.body.classList.toggle('align',!!st.align||P.has('guide'));
   $('plateL').textContent=st.names.L||'左の監督';$('plateR').textContent=st.names.R||'右の監督';
@@ -440,6 +442,10 @@ async function runQueue(){if(playing)return;playing=true;const myAbort=abortFx;
   playing=false;}
 function stopFx(){abortFx++;queue=[];playing=false;CF.clear();document.querySelectorAll('#fx > div').forEach(e=>e.remove());}
 function handle(m){if(!m||m.app!=='duomatch')return;
+  if(m.audition){ // 効果音の聞き比べページから（本番の演出番号は進めない）
+    if(m.cmd==='clear'){stopFx();render(m.state);}
+    if(m.fx&&m.fx.length){queue.push({fx:m.fx,st:m.state});runQueue();}else if(!playing&&m.cmd!=='clear')render(m.state);
+    return;}
   if(m.assets){lastManifest=m.assets;applyAssets(m.assets);}
   if(m.cmd==='clear'){stopFx();render(m.state);if(m.fx&&m.fx.length&&m.fxId>lastFxId){lastFxId=m.fxId;queue.push({fx:m.fx,st:m.state});runQueue();}else if(m.fxId>lastFxId)lastFxId=m.fxId;return;}
   if(m.fx&&m.fx.length&&m.fxId>lastFxId){lastFxId=m.fxId;queue.push({fx:m.fx,st:m.state});runQueue();return;}
@@ -456,11 +462,20 @@ function handle(m){if(!m||m.app!=='duomatch')return;
   let got=false;
   const conn=DuoVdo.connect(room,pw,'duomatch_show',(d,uuid)=>{
     if(d.kind==='m'&&d.m){if(!got){got=true;clearTimeout(hideT);note.classList.remove('on');conn.send({kind:'hello',role:'show'});}
-      handle(d.m);if(d.ping)conn.send({kind:'pong',role:'show',ping:d.ping});}
+      handle(d.m);if(d.ping)conn.send({kind:'pong',role:'show',ping:d.ping,audio:SFX.state()});}
     else if(d.kind==='chunk'){DuoAssets.receive(d,()=>{assetKey='';applyAssets(lastManifest);});}
     else if(d.kind==='reload'){conn.send({kind:'bye'});setTimeout(()=>location.reload(),300);}
   });
-  REMOTE=conn;})();
+  REMOTE=conn;
+  /* 効果音：実際に鳴らした音を操作ページへ返事する（聞き比べで「選んだ音と一致 ✓」を出すため）。時計は3秒に1回だけ */
+  let lastTick=0;SFX.onPlayed(r=>{if(r.scene==='tick'){const n=Date.now();if(n-lastTick<3000)return;lastTick=n;}conn.send(Object.assign({kind:'played',role:'show',t:Date.now(),audio:SFX.state()},r));});
+  /* ふつうのブラウザ（iPad など）で開いたときは、1回タップするまで音が出ない。OBSでは要らない */
+  const gate=document.createElement('div');gate.id='sndGate';gate.textContent='🔊 タップ（クリック）して音をオン';document.body.appendChild(gate);
+  const unlock=()=>{SFX.resume();setTimeout(()=>{if(SFX.state()==='running')gate.classList.remove('on');},150);};
+  ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}));
+  setTimeout(()=>{SFX.resume();setTimeout(()=>{const a=SFX.state();if(a!=='running'&&a!=='none')gate.classList.add('on');},400);},800);
+  setInterval(()=>{const a=SFX.state();if(a==='suspended'||a==='interrupted')gate.classList.add('on');},2000);
+})();
 window.addEventListener('message',e=>{let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){return}}handle(d);}); // モニター・別ウィンドウ
 render(S);
 // 起動時：別ウィンドウ／モニターなら親に最新をお願いする
