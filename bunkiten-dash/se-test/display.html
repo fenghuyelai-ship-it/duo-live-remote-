@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>分岐点ダッシュ!! 効果音 聞き比べ 表示</title>
+<!--
+  DUO MISSION「分岐点ダッシュ!!」効果音の聞き比べ【表示ページ】（1920×1080）
+  視点主さんのOBSのブラウザソースにURLで入れます（幅1920・高さ1080）。
+  中の3D（seq フォルダ）は、試作の演出（不正解・正解・第4問のフェイント）をそのまま使っています。見本の問題は仮の文字です。
+-->
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+.sq{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;visibility:hidden}
+.sq.on{visibility:visible}
+#gate{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:rgba(8,10,9,.82);cursor:pointer;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif}
+#gate.need{display:flex}
+#gate .box{background:#fff;color:#141716;border-radius:16px;border-top:8px solid #088a4c;padding:28px 36px;max-width:560px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+#gate b{display:block;font-size:28px;line-height:1.3;margin-bottom:8px}
+#gate p{margin:0;font-size:16px;line-height:1.6;color:#4a524e}
+#gate .btn{display:inline-block;margin-top:16px;background:#088a4c;color:#fff;font-weight:700;font-size:20px;padding:12px 28px;border-radius:12px}
+#vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:97;font:700 28px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:12px 24px;border-radius:12px;display:none}
+</style>
+</head>
+<body>
+<div id="seqs"></div>
+<div id="load">読み込み中…</div>
+<div id="vst">つないでいます…</div>
+<div id="gate" role="button" tabindex="0" aria-label="クリックして音をオンにする"><div class="box"><b>表示ページ（分岐点ダッシュ!! 効果音の聞き比べ）</b><p>ブラウザの決まりで、この画面に一度タップ（クリック）しないと音が出ません。<br>iPad で音が出ないときは、消音モード（コントロールセンターのベル）を切って、音量を上げてください。<br>OBSのブラウザソースでは、この案内は出ません。</p><span class="btn">🔊 タップして音をオン</span></div></div>
+<script src="bd_sound.js"></script>
+<script src="../../vdo_common.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const MONITOR=location.search.includes('monitor');   // 操作ページの中の小さなモニター（音なし・VDOにつながない）
+/* ---- 3つの演出（見本の問題） ---- */
+// 場面の合図：s=演出の時間（シーケンス秒）、d=一本道ダッシュの始まりからの秒
+const SEQ={
+  fail:{src:'seq/fail3d.html',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['fall',{s:2.4}],['land',{s:3.15}],['wrong',{s:3.57}],['half',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:6.0}]]},
+  ok:{src:'seq/ok3d.html?ok',cues:[['pick',{s:.6}],['go',{s:1.0}],['glow',{s:1.9}],['ok',{s:3.57}],['coin',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:6.0}]]},
+  q4:{src:'seq/q43d.html?q4',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['feint',{s:3.0}],['catch',{s:3.9}],['glow',{s:4.4}],['ok',{s:5.65}],['coin',{s:6.25}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:8.3}]]}
+};
+const FR={};
+function frameOf(k){
+  if(FR[k])return FR[k];
+  const f=document.createElement('iframe');f.className='sq';f.src=SEQ[k].src;f.setAttribute('scrolling','no');$('seqs').append(f);FR[k]=f;return f;
+}
+const ready=k=>{try{const w=FR[k]&&FR[k].contentWindow;return !!(w&&w.ready&&w.renderAt);}catch(e){return false;}};
+function invRemap(w,s){const m=w.TIME_MAP;if(!m)return s;for(let i=1;i<m.length;i++)if(s<=m[i][1]){const[a0,b0]=m[i-1],[a1,b1]=m[i];return b1===b0?a0:a0+(a1-a0)*(s-b0)/(b1-b0);}return m[m.length-1][0];}
+function cueTimes(k){const w=FR[k].contentWindow;return SEQ[k].cues.map(([n,c])=>[n,c.d!=null?(w.DASH_START||0)+c.d:invRemap(w,c.s)]);}
+/* ---- 再生の状態 ---- */
+let cur='ok',mode='idle',t0=performance.now(),startAt=0,fired=new Set(),pending=null,idleT0=performance.now();
+frameOf('ok').classList.add('on');
+function show(k){Object.entries(FR).forEach(([kk,f])=>f.classList.toggle('on',kk===k));}
+function play(k,fromSlot){
+  frameOf(k);pending={k,fromSlot};$('load').style.display=ready(k)?'none':'block';
+}
+function startPending(){
+  const {k,fromSlot}=pending;pending=null;$('load').style.display='none';
+  cur=k;show(k);BDS.stopSounds();
+  const ct=cueTimes(k);let from=0;
+  if(fromSlot){const c=ct.find(x=>x[0]===fromSlot);if(c)from=Math.max(0,c[1]-2.6);}
+  startAt=from;t0=performance.now();fired=new Set(ct.filter(x=>x[1]<from-0.01).map(x=>x[0]+'@'+x[1]));mode='play';
+}
+function idle(){mode='idle';idleT0=performance.now();BDS.stopSounds();}
+function tick(){
+  requestAnimationFrame(tick);
+  if(pending&&ready(pending.k))startPending();
+  if(!ready(cur))return;
+  const w=FR[cur].contentWindow,now=performance.now();
+  if(mode==='play'){
+    const real=startAt+(now-t0)/1000;w.HOLD_SEQ=null;w.renderAt(real);
+    if(!MONITOR)cueTimes(cur).forEach(([n,t])=>{const id=n+'@'+t;if(!fired.has(id)&&real>=t){fired.add(id);BDS.sfx(n);}});
+  }else{w.HOLD_SEQ=0;w.renderAt((now-idleT0)/1000);}
+  if(!MONITOR)BDS.running(w.CART_SPEED||0,now/1000);
+}
+requestAnimationFrame(tick);
+/* ---- 合図を受け取る ---- */
+function handle(m){
+  if(!m)return;
+  if(m.sounds)BDS.setSounds(m.sounds);if(typeof m.volume==='number')BDS.setVol(m.volume);
+  if(m.cmd==='play'&&SEQ[m.seq])play(m.seq,m.from);
+  else if(m.cmd==='idle')idle();
+  else if(m.cmd==='sfx'){if(!MONITOR){if(m.name==='rumble'){BDS.sfx('rumble');}else BDS.sfx(m.name);}}
+}
+if(MONITOR){
+  BDS.setAllow(()=>false);$('vst').style.display='none';
+  addEventListener('message',e=>{const d=e.data||{};if(d.app==='bdse')handle(d.m);});
+  return;
+}
+const vst=$('vst');let hideT=0;
+const setV=(t,keep)=>{vst.textContent=t;vst.classList.remove('hide');clearTimeout(hideT);if(!keep)hideT=setTimeout(()=>vst.classList.add('hide'),4000);};
+addEventListener('hashchange',()=>location.reload());
+const {room,pw}=DuoVdo.readHash();
+if(!room||!pw){setV('URLに部屋の名前と合言葉が入っていません（操作ページの［OBSに入れる表示ページのURLをコピー］で作ったURLを使ってください）',true);return;}
+const g=$('gate');let conn=null;
+const hello=(ping)=>conn&&conn.send({kind:'bdse-hello',unlocked:BDS.audioState()==='running',ping:ping||0});
+BDS.onReport(r=>{conn&&conn.send(Object.assign({kind:'bdse-played',t:Date.now()},r));});
+const tryUnlock=()=>BDS.unlock().then(st=>{if(st==='running')g.classList.remove('need');else g.classList.add('need');hello();});
+['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(BDS.audioState()!=='running')tryUnlock();},{passive:true}));
+setInterval(()=>{const a=BDS.audioState();if(a!=='running'&&a!=='none')g.classList.add('need');},1500);
+let lastAt=0;
+conn=DuoVdo.connect(room,pw,'bdse-display',d=>{
+  if(!d||!d.kind)return;lastAt=Date.now();
+  if(d.kind==='bdse-ping'){if(vst.textContent!=='つながっています')setV('つながっています');hello(d.ping);return;}
+  if(d.kind==='bdse'&&d.m)handle(d.m);
+});
+setTimeout(tryUnlock,600);
+setInterval(()=>{if(lastAt&&Date.now()-lastAt>8000)setV('操作ページからの合図が届いていません',true);},2000);
+})();
+</script>
+</body>
+</html>
