@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>分岐点ダッシュ!! 操作（本番）</title>
+<style>
+/* VOICE: 本番の進行台。いま押すボタンは1つだけ大きく。正解はこのiPadにだけ出す
+   LAYOUT: 上に固定の帯（つながり・音量／いまの問題とポイント）→ タブ（本番／問題／準備）→ 本番は場面ごとに画面が替わる */
+:root{--bg:#f3f5f4;--pn:#fff;--ink:#141716;--sub:#5d6662;--line:#dfe4e1;--red:#e3142d;--grn:#088a4c;--yel:#f2b705;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding-bottom:40px}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font:inherit;font-weight:700;min-height:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--pn);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45}
+.top{position:sticky;top:0;z-index:5;background:var(--pn);border-bottom:4px solid var(--red);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.bar{display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+.lamp{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 12px;min-height:44px;border-radius:22px;border:2px solid var(--line);background:var(--bg);flex:1 1 260px}
+.lamp i{width:14px;height:14px;border-radius:50%;background:#9aa5a0;flex:none}
+.lamp.ok{border-color:var(--grn)}.lamp.ok i{background:var(--grn)}
+.lamp.warn{border-color:var(--yel)}.lamp.warn i{background:var(--yel)}
+.lamp.ng i{background:var(--red)}
+.vol{display:flex;align-items:center;gap:6px;font-weight:700}
+.vol button{min-height:44px;width:48px;padding:0;font-size:22px}
+.vol b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;gap:14px;padding:0 16px 8px;flex-wrap:wrap;font-weight:700}
+.score .qn{font-size:18px}
+.score .pt{font-size:18px}.score .pt b{font-size:26px;font-variant-numeric:tabular-nums}
+.marks{display:flex;gap:6px}
+.marks span{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid var(--line);color:var(--sub)}
+.marks .o{background:var(--grn);border-color:var(--grn);color:#fff}.marks .x{background:#b3121f;border-color:#b3121f;color:#fff}.marks .c{border-color:var(--yel);background:#fff6d6;color:#141716}
+.tabs{display:flex;gap:6px;padding:0 16px 10px}
+.tabs button{min-height:44px;padding:4px 18px;font-size:15px;border-radius:22px}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 8px;font-size:19px}
+.card label{display:block;font-weight:700;margin:10px 0 4px}
+.card input,.card textarea{font:inherit;font-size:18px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.card textarea{resize:vertical;min-height:86px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.row>button{flex:1 1 220px}
+button.big{background:var(--grn);color:#fff;border-color:var(--grn)}
+.warn{font-size:15px;line-height:1.6;border:2px solid var(--red);border-radius:12px;padding:8px 12px;margin-top:12px;background:#fff5f6}
+.note{font-size:14px;color:var(--sub);margin:6px 0 0}
+/* 本番 */
+.stage-h{font-size:15px;font-weight:700;color:var(--sub);margin:0 0 6px}
+.qtext{font-size:24px;font-weight:900;line-height:1.4;margin:0 0 12px;white-space:pre-line}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ab{min-height:150px;border-width:4px;border-radius:18px;font-size:22px;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;white-space:pre-line;position:relative;padding:12px}
+.ab .L{font-size:44px;line-height:1;font-style:italic}
+.ab.A{border-color:var(--red)}.ab.A .L{color:var(--red)}
+.ab.B{border-color:var(--grn)}.ab.B .L{color:var(--grn)}
+.ab.sel.A{background:#fde8eb;box-shadow:0 0 0 4px var(--red) inset}.ab.sel.B{background:#e3f4eb;box-shadow:0 0 0 4px var(--grn) inset}
+.ab .tag{position:absolute;top:8px;right:10px;font-size:13px;padding:2px 10px;border-radius:12px;background:var(--ink);color:#fff}
+.ab .cor{position:absolute;top:8px;left:10px;font-size:13px;padding:2px 10px;border-radius:12px;background:var(--grn);color:#fff}
+.go{width:100%;min-height:84px;font-size:23px;margin-top:16px;line-height:1.3}
+.go.red{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 5px 0 #9c0d1f}
+.go.red:active{transform:translateY(2px);box-shadow:0 3px 0 #9c0d1f}
+.go.grn{background:var(--grn);border-color:var(--grn);color:#fff;box-shadow:0 5px 0 #05592f}
+.go.wait{background:#e9edeb;color:var(--sub)}
+.what{margin-top:10px;font-size:16px;font-weight:700;padding:10px 14px;border-radius:12px;background:var(--bg)}
+.what.ok{background:#e3f4eb;color:#05592f}.what.ng{background:#fde8eb;color:#8c0a1b}
+.flow{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.flow li{font-size:14px;padding:4px 12px;border-radius:16px;background:var(--bg);color:var(--sub);font-weight:700}
+.flow li.now{background:var(--red);color:#fff}.flow li.done{background:#e3f4eb;color:var(--grn)}
+.sub2{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.sub2 button{flex:1 1 260px;min-height:52px;font-size:15px}
+details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(227,20,45,.18);pointer-events:none}
+.qcard .qh{display:flex;align-items:center;gap:10px}
+.qcard .qh h3{flex:1;margin:0}
+.qcard .st{font-size:14px;font-weight:700;padding:2px 12px;border-radius:14px}
+.qcard .st.ok{background:#e3f4eb;color:var(--grn)}.qcard .st.ng{background:#fde8eb;color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cor-pick{display:flex;gap:10px;margin-top:6px}
+.cor-pick button{flex:1;min-height:52px}
+.cor-pick button.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.ck{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.ck input{width:28px;height:28px}
+.mon{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:12px;overflow:hidden;margin-top:12px;display:none}
+.mon iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;display:none;z-index:9;max-width:90vw}
+.pts-fix{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pts-fix b{font-size:24px;min-width:3em;text-align:center}
+.pts-fix button{width:64px}
+</style></head><body>
+<div class="top">
+  <div class="bar">
+    <div class="lamp" id="lamp"><i></i><span id="lampT">まだ部屋に入っていません</span></div>
+    <div class="vol"><span>音量</span><button id="vdown" aria-label="音量を下げる">－</button><b id="vnum">80%</b><button id="vup" aria-label="音量を上げる">＋</button></div>
+  </div>
+  <div class="score"><span class="qn" id="sQ">始まる前</span><span class="marks" id="sMarks"></span><span class="pt">いま <b id="sPt">0</b> pt</span></div>
+  <nav class="tabs"><button data-tab="live">本番</button><button data-tab="qs">問題</button><button data-tab="prep">準備</button></nav>
+</div>
+<main>
+  <section class="tab" id="tab-live"><div id="live"></div></section>
+  <section class="tab" id="tab-qs"><div id="qs"></div></section>
+  <section class="tab" id="tab-prep"><div id="prep"></div></section>
+</main>
+<div class="toast" id="toastEl" role="status"></div>
+<script src="../vdo_common.js"></script>
+<script src="se-test/bd_sound.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const toastEl=$('toastEl');const tmsg=t=>{toastEl.textContent=t;toastEl.style.display='block';clearTimeout(tmsg.t);tmsg.t=setTimeout(()=>toastEl.style.display='none',3200)};
+function hold(btn,ms,fn){let t=0,raf=0,st=0,done=false;const bar=document.createElement('i');btn.classList.add('hold');btn.append(bar);
+  const end=()=>{clearTimeout(t);t=0;cancelAnimationFrame(raf);bar.style.width='0'};
+  const step=()=>{bar.style.width=Math.min(100,(performance.now()-st)/ms*100)+'%';raf=requestAnimationFrame(step)};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();done=false;st=performance.now();step();t=setTimeout(()=>{done=true;end();fn()},ms)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{if(t&&!done)tmsg('長押し（'+(ms/1000)+'秒）で動きます');end()}));}
+
+/* ---- 問題（このiPadの中だけに保存。公開のページには入れない） ---- */
+const QK='bd_qs_v1';
+let QD={q:[0,1,2,3,4].map(i=>({text:'',a:'',b:'',ans:i===3?'B':''})),q4name:''};
+try{const s=JSON.parse(localStorage.getItem(QK)||'null');if(s&&s.q&&s.q.length===5)QD=s}catch(e){}
+QD.q[3].ans='B';
+const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(QD))}catch(e){}};
+const q4text=()=>(QD.q4name.trim()||'（選手名）')+'の初期青特、ないのは？';
+const qsForGame=()=>QD.q.map((q,i)=>({text:i===3?q4text():q.text.trim(),a:q.a.trim(),b:q.b.trim(),ans:q.ans}));
+function missing(){const m=[];QD.q.forEach((q,i)=>{const n='第'+(i+1)+'問';
+  if(i===3){if(!QD.q4name.trim())m.push(n+'の選手名')}else if(!q.text.trim())m.push(n+'の問題文');
+  if(!q.a.trim())m.push(n+'のA');if(!q.b.trim())m.push(n+'のB');if(!q.ans)m.push(n+'の正解');});return m}
+
+/* ---- ゲームの進み具合（このiPadに保存。読み込み直しても続きから） ---- */
+const GK='bd_game_v1';
+const fresh=()=>({phase:'before',qi:0,pts:0,hist:[],tent:null,pick:null,result:null});
+let GS=fresh();try{const s=JSON.parse(localStorage.getItem(GK)||'null');if(s&&s.phase)GS=Object.assign(fresh(),s)}catch(e){}
+if(GS.phase==='play'){GS.phase='ask';GS.pick=null}   // 演出の途中で閉じたときは、その問題の回答待ちから
+const saveG=()=>{try{localStorage.setItem(GK,JSON.stringify(GS))}catch(e){}};
+const halfPt=p=>p<=0?0:Math.round(p/2);
+function predict(qi,pick){const q=qsForGame()[qi];const ok=pick===q.ans;const before=GS.pts;const after=ok?before+2:(qi<3?halfPt(before):before);
+  const over=!ok&&qi>=3;return {ok,before,after,over,final:qi===4||over}}
+const gameFor=()=>({qs:qsForGame(),qi:GS.qi,pts:GS.pts,hist:GS.hist.slice()});
+
+/* ---- 効果音：聞き比べページ（se-test）で選んだ音を使う ---- */
+const ORDER=['rumble','clack','pick','go','crumble','ah','fall','land','wrong','half','glow','ok','coin','creak','feint','catch','dash','brake','next','drum','gate','light','crash','clear','over','count','stamp'];
+const selSnd=()=>{try{return JSON.parse(localStorage.getItem('bd_audition_v1')||'{}')}catch(e){return{}}};
+const sounds=()=>{const s=selSnd(),o={};ORDER.forEach(k=>{const f=s[k];o[k]=f?{mode:'file',file:f,vol:1}:{mode:'synth',vol:1}});return o};
+let VOL=.8;try{const v=parseFloat(localStorage.getItem('bd_live_vol'));if(v>=0&&v<=1)VOL=v}catch(e){}
+
+/* ---- VDO.Ninja の部屋で表示ページ（OBS）とつながる ---- */
+const RK='duoLiveRemote_v1';const SID=DuoVdo.randomWord(6);let SEQN=0;
+let conn=null,lastHello=0,unlocked=false,rtt=null,joined=false,room='',pw='',DST={};
+{const h=DuoVdo.readHash();let sv={};try{sv=JSON.parse(localStorage.getItem(RK)||'{}')}catch(e){}
+ room=h.room||sv.room||'';pw=h.pw||sv.pw||'';if(location.hash)history.replaceState(null,'',location.pathname)}
+function join(r,p){
+  r=DuoVdo.clean(r.trim());p=DuoVdo.cleanPw(p.trim());
+  if(!r||!p){tmsg('部屋の名前と合言葉の両方を入れてください');return false}
+  room=r;pw=p;try{localStorage.setItem(RK,JSON.stringify({room,pw}))}catch(e){}
+  if(conn)conn.close();lastHello=0;joined=false;lamp();
+  conn=DuoVdo.connect(room,pw,'bd-control',onMsg);conn.iframe.onload=()=>{joined=true;lamp()};return true;
+}
+const live=()=>Date.now()-lastHello<6000;
+function post(m){
+  const full=Object.assign({sounds:sounds(),volume:VOL,sid:SID,seq:++SEQN},m);
+  const ov=$('ov');try{ov&&ov.contentWindow&&ov.contentWindow.postMessage({app:'bd',m:full},'*')}catch(e){}
+  if(conn)conn.send({kind:'bd',m:full});
+}
+function onMsg(d){
+  if(!d||!d.kind)return;
+  if(d.kind==='bd-hello'){lastHello=Date.now();unlocked=!!d.unlocked;if(d.ping)rtt=Date.now()-d.ping;
+    if(!d.has)resync();lamp();return}
+  if(d.kind==='bd-state'){lastHello=Date.now();onState(d);return}
+  if(d.kind==='bd-played'){lastHello=Date.now()}
+}
+addEventListener('message',e=>{const d=e.data||{};if(d.app==='bd-mon'&&!live())onState(d.st)});
+function lamp(){
+  const L=$('lamp'),T=$('lampT');const on=live();
+  L.className='lamp '+(on?(unlocked?'ok':'warn'):'ng');if(on)joined=true;
+  T.textContent=!conn?'まだ部屋に入っていません（準備のタブで入ってください）':!joined?'部屋に入っています…':!on?'表示ページ（OBS）が見つかりません':!unlocked?'OBSとつながりました（音はまだオフ）':'OBSとつながっています・音オン'+(rtt==null?'':'（往復 '+rtt+'ms）');
+}
+setInterval(()=>{lamp();if(conn)conn.send({kind:'bd-ping',ping:Date.now()})},2000);
+/* 表示ページが読み込み直されたら、いまの問題の回答待ちから出し直す */
+let lastResync=0;
+function resync(){
+  if(Date.now()-lastResync<4000)return;lastResync=Date.now();
+  if(GS.phase==='done'){post({cmd:'sync',game:Object.assign(gameFor(),{qi:GS.qi}),hide:true});return}
+  if(GS.phase==='play'){GS.phase='ask';GS.pick=null;saveG();tmsg('表示ページが読み込み直されたので、第'+(GS.qi+1)+'問の回答待ちに戻しました')}
+  post({cmd:'sync',game:gameFor(),hide:GS.phase==='before'});render();
+}
+
+/* ---- 表示ページの「いま」 ---- */
+function onState(st){
+  DST=st||{};
+  if(GS.phase==='play'&&DST.mode==='play'&&DST.ended&&GS.pick&&predict(GS.qi,GS.pick).final)finish();
+  renderLive();
+}
+const HOLDL={go:'▶ 発進',end:'▶ 結末を見せる'};
+function cueLabel(){const h=DST.held;if(!h)return null;
+  if(h==='score')return GS.pts>0?'▶ 得点（÷2）からダッシュへ':'▶ ダッシュへ（0ptなので ÷2 はなし）';
+  if(h==='next')return '▶ 第'+(GS.qi+2)+'問を出す';return HOLDL[h]||('▶ '+h)}
+
+/* ---- 押したときの動き ---- */
+let lock=0;const busy=()=>{const n=Date.now();if(n-lock<800)return true;lock=n;return false};
+function startGame(){if(busy())return;const m=missing();if(m.length){tmsg('まだ入っていないところがあります');showTab('qs');return}
+  GS=fresh();GS.phase='ask';saveG();post({cmd:'ask',game:gameFor(),intro:true});render();}
+function setTent(p){GS.tent=p;saveG();renderLive()}
+function decide(){if(busy()||!GS.tent)return;GS.pick=GS.tent;GS.phase='play';saveG();post({cmd:'pick',game:gameFor(),pick:GS.pick});render()}
+function undecide(){GS.phase='ask';GS.pick=null;saveG();post({cmd:'unpick',game:gameFor()});render();tmsg('決定を取り消しました（配信の「監督の選択」を消しました）')}
+function pressCue(){if(busy())return;const h=DST.held;if(!h)return;
+  if(h==='next'){const P=predict(GS.qi,GS.pick);GS.hist.push(P.ok);GS.pts=P.after;GS.qi++;GS.tent=null;GS.pick=null;GS.phase='ask';saveG();
+    post({cmd:'ask',game:gameFor(),intro:true});render();return}
+  post({cmd:'cue'});
+}
+function finish(){if(GS.phase!=='play')return;const P=predict(GS.qi,GS.pick);GS.hist.push(P.ok);GS.result={ok:P.ok&&GS.qi===4,pts:P.after};GS.pts=P.after;GS.phase='done';saveG();render()}
+function redoQuestion(){if(GS.phase==='before'||GS.phase==='done')return;GS.phase='ask';GS.pick=null;GS.tent=null;saveG();post({cmd:'unpick',game:gameFor()});render();tmsg('第'+(GS.qi+1)+'問を回答待ちからやり直します')}
+function resetGame(){GS=fresh();saveG();post({cmd:'ask',game:gameFor(),hide:true});render();tmsg('最初に戻しました（配信には問題が出ていない状態です）')}
+
+/* ---- 上の帯 ---- */
+function renderTop(){
+  $('sQ').textContent=GS.phase==='before'?'始まる前':GS.phase==='done'?'終わりました':'第'+(GS.qi+1)+'問／全5問';
+  $('sPt').textContent=GS.pts;const M=$('sMarks');M.innerHTML='';
+  for(let i=0;i<5;i++){const s=el('span',i<GS.hist.length?(GS.hist[i]?'o':'x'):(i===GS.qi&&GS.phase!=='before'&&GS.phase!=='done'?'c':''),i<GS.hist.length?(GS.hist[i]?'◯':'✕'):String(i+1));M.append(s)}
+}
+
+/* ---- 本番のタブ ---- */
+function qCard(c,qi,showSel){
+  const q=qsForGame()[qi];
+  c.append(el('p','stage-h','第'+(qi+1)+'問'+(qi===3?'（正解は右のBに固定）':'')));
+  c.append(el('p','qtext',q.text||'（問題文がまだありません）'));
+  const g=el('div','ans');
+  ['A','B'].forEach(L=>{const b=el('button','ab '+L+(showSel&&GS.tent===L?' sel':''));b.append(el('span','L',L),el('span','',L==='A'?q.a:q.b));
+    if(q.ans===L)b.append(el('span','cor','正解'));if(showSel&&GS.tent===L)b.append(el('span','tag','仮の選択'));
+    if(showSel)b.onclick=()=>setTent(L);else b.disabled=GS.pick!==L;g.append(b)});
+  c.append(g);
+}
+function flowList(c){const P=predict(GS.qi,GS.pick);const steps=[['go','発進']];
+  if(GS.qi<3&&!P.ok)steps.push(['score','得点（÷2）からダッシュへ']);
+  if(GS.qi>=3)steps.push(['end','結末']);if(!P.final)steps.push(['next','次の問題']);
+  const ol=el('ul','flow');let past=true;steps.forEach(([k,l])=>{const now=DST.held===k;if(now)past=false;const li=el('li',now?'now':'',l);ol.append(li)});c.append(ol)}
+function renderLive(){
+  renderTop();const L=$('live');L.innerHTML='';const c=el('div','card');L.append(c);
+  if(GS.phase==='before'){
+    c.append(el('h3','','始まる前'));const m=missing();
+    if(m.length){c.append(el('div','warn','まだ入っていないところがあります：'+m.join('、')));const b=el('button','go','問題を入れる');b.onclick=()=>showTab('qs');c.append(b);}
+    else c.append(el('p','note','5問ぶんそろっています。下のボタンで、配信に第1問が出ます。'));
+    if(!live())c.append(el('div','warn','表示ページ（OBS）とつながっていません。準備のタブで部屋に入り、上のランプが緑になってから始めてください。'));
+    const b=el('button','go grn','▶ 第1問を出す（配信に問題が出ます）');b.disabled=m.length>0;b.onclick=startGame;c.append(b);
+    return}
+  if(GS.phase==='ask'){
+    qCard(c,GS.qi,true);
+    const w=el('div','what');
+    if(!GS.tent)w.textContent='監督が答えたら、A か B を押してください（何度でも押し直せます。配信にはまだ出ません）';
+    else{const P=predict(GS.qi,GS.tent);w.className='what '+(P.ok?'ok':'ng');
+      w.textContent='仮の選択：'+GS.tent+'（配信にはまだ出ていません）　→ '+(P.ok?'正解':'不正解')+'・'+(P.over?'ゲームオーバー・'+P.after+'pt のまま':P.ok?P.before+' → '+P.after+'pt':(GS.qi<3?(P.before===0?'0pt のまま（÷2 はなし）':P.before+' → '+P.after+'pt（÷2）'):''))}
+    c.append(w);
+    const b=el('button','go red',GS.tent?'▶ '+GS.tent+' で決定（配信に「監督の選択」を出す）':'▶ 決定（先に A か B を押してください）');b.disabled=!GS.tent;b.onclick=decide;c.append(b);
+    return}
+  if(GS.phase==='play'){
+    qCard(c,GS.qi,false);const P=predict(GS.qi,GS.pick);
+    const w=el('div','what '+(P.ok?'ok':'ng'),'監督の選択：'+GS.pick+'　→ '+(P.ok?'正解':'不正解')+'　'+(P.over?'ゲームオーバー（'+P.after+'pt のまま）':P.before+' → '+P.after+'pt'));c.append(w);
+    const lb=cueLabel();const b=el('button','go '+(lb?(DST.held==='next'?'grn':'red'):'wait'),lb||(DST.loading?'読み込み中…':'演出中…（止まるところまで自動で進みます）'));b.disabled=!lb;b.onclick=pressCue;c.append(b);
+    flowList(c);
+    if(DST.held==='go'){const s2=el('div','sub2');const u=el('button','','決定を取り消す（長押し1秒・配信の「監督の選択」を消す）');hold(u,1000,undecide);s2.append(u);c.append(s2)}
+    trouble(L);return}
+  if(GS.phase==='done'){
+    const R=GS.result||{ok:false,pts:GS.pts};
+    c.append(el('h3','',R.ok?'MISSION CLEAR':'MISSION FAILED'));c.append(el('p','qtext','獲得ポイント '+R.pts+'pt'+(R.ok&&R.pts>=10?'（PERFECT!!）':'')));
+    c.append(el('p','note','配信には結果のカードが出ています。'));
+    const s2=el('div','sub2');const r=el('button','','もう一度 第1問から（長押し1.5秒）');hold(r,1500,()=>{resetGame()});s2.append(r);c.append(s2);return}
+}
+function trouble(L){
+  const d=el('details','more card');d.append(el('summary','','困ったとき'));
+  const s2=el('div','sub2');const r1=el('button','','この問題を回答待ちからやり直す（長押し1.5秒）');hold(r1,1500,redoQuestion);
+  const r2=el('button','','ゲームを最初に戻す（長押し2秒）');hold(r2,2000,resetGame);s2.append(r1,r2);d.append(s2);
+  d.append(el('p','note','ポイントを直す（次の問題から反映）'));const pf=el('div','pts-fix');const mn=el('button','','－');const v=el('b','',GS.pts);const pl=el('button','','＋');
+  mn.onclick=()=>{GS.pts=Math.max(0,GS.pts-1);saveG();v.textContent=GS.pts;renderTop()};pl.onclick=()=>{GS.pts=Math.min(10,GS.pts+1);saveG();v.textContent=GS.pts;renderTop()};pf.append(mn,v,pl);d.append(pf);
+  L.append(d);
+}
+
+/* ---- 問題のタブ ---- */
+function renderQs(){
+  const Q=$('qs');Q.innerHTML='';
+  const info=el('div','card');info.append(el('h3','','問題の入力'));
+  info.append(el('p','note','入れた問題と答えは、このiPadのブラウザの中にだけ保存されます（公開されているページには入りません）。本番中は部屋（VDO.Ninja）を通って表示ページに届きます。正解はこの操作画面にだけ出て、配信には出ません。'));
+  info.append(el('p','note','改行を入れると、配信画面でもそこで行が変わります。長い文は配信画面で自動的に少し小さくなります。'));Q.append(info);
+  QD.q.forEach((q,i)=>{
+    const c=el('div','card qcard');const h=el('div','qh');h.append(el('h3','','第'+(i+1)+'問'));const st=el('span','st');h.append(st);c.append(h);
+    const upd=()=>{const ok=(i===3?QD.q4name.trim():q.text.trim())&&q.a.trim()&&q.b.trim()&&q.ans;st.className='st '+(ok?'ok':'ng');st.textContent=ok?'そろっています':'まだ入っていないところがあります';saveQ();if(GS.phase==='before')renderLive()};
+    if(i===3){c.append(el('label','','選手名（「選択した転生選手」）'));const n=el('input');n.value=QD.q4name;n.placeholder='例：〇〇〇〇';n.oninput=()=>{QD.q4name=n.value;pv.textContent='配信に出る問題文：'+q4text();upd()};c.append(n);
+      const pv=el('p','note','配信に出る問題文：'+q4text());c.append(pv);}
+    else{c.append(el('label','','問題文'));const t=el('textarea');t.value=q.text;t.oninput=()=>{q.text=t.value;upd()};c.append(t)}
+    const two=el('div','two');
+    ['a','b'].forEach(k=>{const w=el('div');w.append(el('label','',(k==='a'?'A（左）':'B（右）')+(i===3?(k==='a'?'：不正解の青特':'：正解の青特'):'')));const x=el('input');x.value=q[k];x.oninput=()=>{q[k]=x.value;upd()};w.append(x);two.append(w)});c.append(two);
+    c.append(el('label','','正解'));const cp=el('div','cor-pick');
+    ['A','B'].forEach(L=>{const b=el('button',q.ans===L?'on':'',L+' が正解');if(i===3)b.disabled=L==='A';b.onclick=()=>{q.ans=L;[...cp.children].forEach(x=>x.classList.toggle('on',x===b));upd()};cp.append(b)});c.append(cp);
+    if(i===3)c.append(el('p','note','第4問は正解を右（B）に固定しています。'));
+    upd();Q.append(c)});
+}
+
+/* ---- 準備のタブ ---- */
+function renderPrep(){
+  const P=$('prep');P.innerHTML='';
+  const c=el('div','card');c.append(el('h3','','部屋（VDO.Ninja）'));
+  c.append(el('label','','部屋の名前（英数字）'));const ri=el('input');ri.value=room;ri.autocomplete='off';ri.spellcheck=false;ri.setAttribute('autocapitalize','off');c.append(ri);
+  c.append(el('label','','合言葉（英数字・大文字小文字を区別）'));const pi=el('input');pi.type='password';pi.value=pw;pi.autocomplete='off';pi.setAttribute('autocapitalize','off');c.append(pi);
+  const r1=el('div','row');const jb=el('button','big','入る');jb.onclick=()=>{if(join(ri.value,pi.value)){tmsg('部屋に入りました');setTimeout(()=>showTab('live'),900)}};
+  const sb=el('button','','合言葉を見る');sb.onclick=()=>{pi.type=pi.type==='password'?'text':'password';sb.textContent=pi.type==='password'?'合言葉を見る':'合言葉をかくす'};r1.append(jb,sb);c.append(r1);
+  const r2=el('div','row');const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+  const cp=async(url,msg)=>{const r=DuoVdo.clean(ri.value),p=DuoVdo.cleanPw(pi.value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}const full=url+DuoVdo.makeHash(r,p);try{await navigator.clipboard.writeText(full);tmsg(msg)}catch(e){prompt('このリンクをコピーしてください',full)}};
+  const ob=el('button','','OBSに入れる表示ページのURLをコピー');ob.onclick=()=>cp(base+'display.html','OBSに入れる表示ページのURLをコピーしました（幅1920・高さ1080で入れてください）');
+  const pb=el('button','','操作する人に渡すリンクをコピー');pb.onclick=()=>cp(base,'操作する人に渡すリンクをコピーしました');r2.append(ob,pb);c.append(r2);
+  c.append(el('div','warn','どちらのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。配信画面やチャットには貼らないでください。'));
+  const more=el('details','more');more.append(el('summary','','そのほか'));const r3=el('div','row');
+  const nb=el('button','','新しい部屋と合言葉を作る（長押し1.5秒）');hold(nb,1500,()=>{ri.value='duo-'+DuoVdo.randomWord(8);pi.value=DuoVdo.randomWord(16);pi.type='text';tmsg('新しい部屋と合言葉を作りました。［入る］を押してください')});r3.append(nb);more.append(r3);
+  const mk=el('label','ck');const mc=el('input');mc.type='checkbox';mc.checked=!!$('ov');const mon=el('div','mon');
+  const mountMon=()=>{mon.style.display='block';const f=el('iframe');f.id='ov';f.src='display.html?monitor';f.title='モニター（音なし）';mon.append(f);new ResizeObserver(()=>{f.style.transform=`scale(${mon.clientWidth/1920})`}).observe(mon);
+    f.onload=()=>setTimeout(()=>post({cmd:'sync',game:gameFor(),hide:GS.phase==='before'}),800)};
+  mc.onchange=()=>{if(mc.checked)mountMon();else{mon.innerHTML='';mon.style.display='none'}};
+  mk.append(mc,'モニターを出す（3Dなので重くなります。この画面にいる間だけ）');more.append(mk,mon);c.append(more);P.append(c);
+  const s=el('div','card');s.append(el('h3','','効果音'));const n=Object.keys(selSnd()).length;
+  s.append(el('p','note','このiPadで「効果音 聞き比べ」のページ（se-test）で選んだ音を使います。いま選んである音：'+n+'場面（選んでいない場面は、ページの中で作る音が鳴ります）。'));
+  const r4=el('div','row');const lk=el('button','','効果音 聞き比べのページを開く');lk.onclick=()=>{location.href='se-test/'};r4.append(lk);s.append(r4);P.append(s);
+}
+
+function render(){renderTop();renderLive();if(curTab==='qs')renderQs()}
+let curTab='live';
+function showTab(name){curTab=name;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+name));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  if(name==='qs')renderQs();if(name==='prep')renderPrep();if(name==='live')renderLive();scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+const vset=v=>{VOL=Math.max(0,Math.min(1,Math.round(v*20)/20));$('vnum').textContent=Math.round(VOL*100)+'%';try{localStorage.setItem('bd_live_vol',VOL)}catch(e){}post({cmd:'state'})};
+$('vdown').onclick=()=>vset(VOL-.05);$('vup').onclick=()=>vset(VOL+.05);$('vnum').textContent=Math.round(VOL*100)+'%';
+BDS.setAllow(()=>false);
+if(room&&pw){join(room,pw);showTab(missing().length?'qs':'live')}else showTab('prep');
+lamp();
+}
+</script>
+</body></html>

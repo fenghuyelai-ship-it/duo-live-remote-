@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>第4問の不正解（ゲームオーバー）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Barlow+Condensed:ital,wght@1,800&display=swap">
+<style>
+  html, body { margin: 0; background: #000; }
+  .stage { width: 1920px; height: 1080px; position: relative; overflow: hidden; font-family: 'Noto Sans JP', sans-serif; color: #1a1a1a; background: transparent; }
+  .abs { position: absolute; }
+  .num { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; }
+  /* timeline: 7s total */
+  .shake { animation: shake 7s linear forwards; }
+  @keyframes shake { 0%,100% { transform: none } }
+  .ties { animation: ties 7s linear forwards; }
+  @keyframes ties { 0% { stroke-dashoffset: 0 } 33% { stroke-dashoffset: -260 } 34%,100% { stroke-dashoffset: -260 } }
+  .trolley { transform-origin: 50% 100%; animation: trolley 7s cubic-bezier(.4,0,.6,1) forwards; }
+  @keyframes trolley {
+    0% { transform: translate(0,0) scale(1); opacity: 1 }
+    5% { transform: translate(0,-4px) scale(1) }
+    10% { transform: translate(0,0) scale(1) }
+    14% { transform: translate(0,0) scale(1) }
+    28% { transform: translate(120px,-64px) scale(0.72) }
+    31% { transform: translate(128px,-66px) scale(0.72) rotate(0deg) }
+    33% { transform: translate(140px,-58px) scale(0.70) rotate(10deg) }
+    44% { transform: translate(170px,190px) scale(0.55) rotate(38deg); opacity: 1 }
+    46% { transform: translate(176px,230px) scale(0.5) rotate(42deg); opacity: 0 }
+    78% { transform: translate(0,340px) scale(1); opacity: 0 }
+    79% { transform: translate(0,340px) scale(1); opacity: 1 }
+    90%,100% { transform: translate(0,0) scale(1); opacity: 1 }
+  }
+  .pick { opacity: 0; animation: pick 7s linear forwards; }
+  @keyframes pick { 0%,8% { opacity: 0 } 10%,49% { opacity: 1 } 50%,100% { opacity: 0 } }
+  .ah { opacity: 0; transform-origin: 50% 100%; animation: ah 7s ease-out forwards; }
+  @keyframes ah { 0%,31% { opacity: 0; transform: scale(0.4) } 33% { opacity: 1; transform: scale(1.15) } 35%,41% { opacity: 1; transform: scale(1) } 43%,100% { opacity: 0; transform: scale(1) } }
+  .dust { opacity: 0; animation: dust 7s ease-out forwards; }
+  @keyframes dust { 0%,43% { opacity: 0; transform: scale(0.3) } 46% { opacity: 0.85; transform: scale(0.9) } 58% { opacity: 0; transform: scale(1.6) } 100% { opacity: 0 } }
+  .band1 { transform: translateX(-900px); animation: band1 7s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes band1 { 0%,48% { transform: translateX(-900px) } 53%,72% { transform: translateX(0) } 75%,100% { transform: translateX(-900px) } }
+  .band2 { transform: translateX(-900px); animation: band2 7s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes band2 { 0%,73% { transform: translateX(-900px) } 78%,100% { transform: translateX(0) } }
+  .verdict { opacity: 0; animation: verdict 7s linear forwards; }
+  @keyframes verdict { 0%,100% { opacity: 0 } }
+  .dimA { animation: dimA 7s linear forwards; }
+  @keyframes dimA { 0%,8% { opacity: 1 } 10%,49% { opacity: 0.55 } 51%,100% { opacity: 1 } }
+  .p4 { animation: p4 7s linear forwards; }
+  @keyframes p4 { 0%,58% { opacity: 1; transform: none } 62% { opacity: 0; transform: scale(0.6) } 100% { opacity: 0 } }
+  .half { opacity: 0; animation: half 7s ease-out forwards; }
+  @keyframes half { 0%,57% { opacity: 0; transform: scale(0.5) } 59% { opacity: 1; transform: scale(1.2) } 62% { opacity: 1; transform: scale(1) } 64%,100% { opacity: 0 } }
+  .p2 { opacity: 0; animation: p2 7s ease-out forwards; }
+  @keyframes p2 { 0%,63% { opacity: 0; transform: scale(1.5) } 66%,100% { opacity: 1; transform: none } }
+  .pitshow { opacity: 0; animation: pitshow 7s linear forwards; }
+  @keyframes pitshow { 0%,30% { opacity: 0 } 33%,100% { opacity: 1 } }
+  .crumble { animation: crumble 7s ease-in forwards; }
+  @keyframes crumble { 0%,30% { opacity: 1; transform: none } 34% { opacity: 0; transform: translateY(60px) } 100% { opacity: 0; transform: translateY(60px) } }
+  .slideA { animation: slideA 7s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes slideA { 0%,14% { transform: none } 19%,86% { transform: translateX(-980px) } 91%,100% { transform: none } }
+  .slideB { animation: slideB 7s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes slideB { 0%,14% { transform: none } 19%,86% { transform: translateX(980px) } 91%,100% { transform: none } }
+  .chip { opacity: 0; animation: chip 7s ease-out forwards; }
+  @keyframes chip { 0%,16% { opacity: 0; transform: translateY(-20px) } 19%,84% { opacity: 1; transform: none } 87%,100% { opacity: 0; transform: translateY(-20px) } }
+  .cpick { animation: cpick 7s linear forwards; }
+  @keyframes cpick { 0%,50% { opacity: 1 } 51%,100% { opacity: 0 } }
+  .cver { opacity: 0; animation: cver 7s linear forwards; }
+  @keyframes cver { 0%,50% { opacity: 0 } 51%,100% { opacity: 1 } }
+  .hdr { animation: hdr 7s linear forwards; }
+  @keyframes hdr { 0%,56% { opacity: 1 } 57%,64% { opacity: 0 } 66%,100% { opacity: 1 } }
+  .lamp { animation: lamp 7s linear forwards; }
+  @keyframes lamp { 0%,100% { opacity: 1 } }
+  /* ---- 9-second timeline for the 4th-question feint ---- */
+  .shake { animation: q4shake 9.0s linear forwards; }
+  @keyframes q4shake { 0.00%,100.00% { transform:none } }
+  .slideA { animation: q4slideA 9.0s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes q4slideA { 0.00%,11.11% { transform:none } 14.78%,92.22% { transform:translateX(-980px) } 96.67%,100.00% { transform:none } }
+  .slideB { animation: q4slideB 9.0s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes q4slideB { 0.00%,11.11% { transform:none } 14.78%,92.22% { transform:translateX(980px) } 96.67%,100.00% { transform:none } }
+  .chip { animation: q4chip 9.0s ease-out forwards; }
+  @keyframes q4chip { 0.00%,12.44% { opacity:0;transform:translateY(-20px) } 14.78%,86.67% { opacity:1;transform:none } 88.89%,100.00% { opacity:0;transform:translateY(-20px) } }
+  .cpick { animation: q4cpick 9.0s linear forwards; }
+  @keyframes q4cpick { 0.00%,62.22% { opacity:1 } 62.78%,100.00% { opacity:0 } }
+  .cver { animation: q4cver 9.0s linear forwards; }
+  @keyframes q4cver { 0.00%,62.22% { opacity:0 } 62.78%,100.00% { opacity:1 } }
+  .pick { animation: q4pick 9.0s linear forwards; }
+  @keyframes q4pick { 0.00%,6.22% { opacity:0 } 7.78%,14.44% { opacity:1 } 15.00%,100.00% { opacity:0 } }
+  .dimA { animation: q4dim 9.0s linear forwards; }
+  @keyframes q4dim { 0.00%,6.22% { opacity:1 } 7.78%,14.44% { opacity:0.55 } 15.56%,100.00% { opacity:1 } }
+  .verdict { animation: q4verdict 9.0s linear forwards; }
+  @keyframes q4verdict { 0.00%,100.00% { opacity:0 } }
+  .ah { animation: q4ah 9.0s ease-out forwards; }
+  @keyframes q4ah { 0.00%,23.89% { opacity:0;transform:scale(.4) } 24.2% { opacity:1;transform:scale(.7) } 25.56% { opacity:1;transform:scale(1.15) } 27.22%,31.67% { opacity:1;transform:scale(1) } 33.33%,100.00% { opacity:0 } }
+  .feint { animation: q4feint 9.0s ease-out forwards; }
+  @keyframes q4feint { 0.00%,33.33% { opacity:0;transform:scale(.6) } 35.00% { opacity:1;transform:scale(1.12) } 36.67%,46.67% { opacity:1;transform:scale(1) } 48.89%,100.00% { opacity:0;transform:scale(1) } }
+  .tsuu { animation: q4tsuu 9.0s ease-out forwards; }
+  @keyframes q4tsuu { 0.00%,51.11% { opacity:0;transform:scale(.6) } 52.78% { opacity:1;transform:scale(1.12) } 54.44%,61.11% { opacity:1;transform:scale(1) } 63.33%,100.00% { opacity:0 } }
+  .band1 { animation: q4band1 9.0s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes q4band1 { 0.00%,62.22% { transform:translateX(-900px) } 66.67%,84.44% { transform:translateX(0) } 87.22%,100.00% { transform:translateX(-900px) } }
+  .band2 { animation: q4band2 9.0s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes q4band2 { 0.00%,85.56% { transform:translateX(-900px) } 90.00%,100.00% { transform:translateX(0) } }
+  .p4 { animation: q4p4 9.0s linear forwards; }
+  @keyframes q4p4 { 0.00%,70.00% { opacity:1;transform:none } 73.33%,100.00% { opacity:0;transform:scale(.6) } }
+  .half { animation: q4half 9.0s ease-out forwards; }
+  @keyframes q4half { 0.00%,67.78% { opacity:0;transform:scale(.5) } 69.44% { opacity:1;transform:scale(1.2) } 71.11%,75.00% { opacity:1;transform:scale(1) } 76.67%,100.00% { opacity:0 } }
+  .p2 { animation: q4p2 9.0s ease-out forwards; }
+  @keyframes q4p2 { 0.00%,73.33% { opacity:0;transform:scale(1.5) } 76.11%,100.00% { opacity:1;transform:none } }
+  .hdr { animation: q4hdr 9.0s linear forwards; }
+  @keyframes q4hdr { 0.00%,67.22% { opacity:1 } 67.78%,76.67% { opacity:0 } 77.78%,100.00% { opacity:1 } }
+  .blackout { opacity:0; animation: blackout 9s linear forwards; }
+  @keyframes blackout { 0%,85.00% { opacity:0 } 88.89%,91.11% { opacity:1 } 96.67%,100% { opacity:0 } }
+  /* ---- 第4問の不正解：宙ぶらりんまではフェイントと同じ ---- */
+  .feint { animation: ngfeint 9.0s ease-out forwards; }
+  @keyframes ngfeint { 0.00%,33.33% { opacity:0;transform:scale(.6) } 34.2% { opacity:1;transform:scale(1.12) } 35.5%,43.33% { opacity:1;transform:scale(1) } 45.00%,100.00% { opacity:0;transform:scale(1) } }
+  .band1 { animation: ngband1 9.0s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes ngband1 { 0.00%,46.00% { transform:translateX(-900px) } 49.00%,58.00% { transform:translateX(0) } 61.00%,100.00% { transform:translateX(-900px) } }
+  .band2 { animation: ngband2 9.0s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes ngband2 { 0.00%,59.00% { transform:translateX(-900px) } 63.00%,100.00% { transform:translateX(0) } }
+  .cpick { animation: ngcpick 9.0s linear forwards; }
+  @keyframes ngcpick { 0.00%,46.67% { opacity:1 } 47.20%,100.00% { opacity:0 } }
+  .cver { animation: ngcver 9.0s linear forwards; }
+  @keyframes ngcver { 0.00%,46.67% { opacity:0 } 47.20%,100.00% { opacity:1 } }
+  .p4 { animation: none; opacity: 1; } .p2 { animation: none; opacity: 0; } .half { animation: none; opacity: 0; } .hdr { animation: none; opacity: 1; }
+  .slideA { animation: ngslideA 9.0s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes ngslideA { 0.00%,11.11% { transform:none } 14.78%,100.00% { transform:translateX(-980px) } }
+  .slideB { animation: ngslideB 9.0s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes ngslideB { 0.00%,11.11% { transform:none } 14.78%,100.00% { transform:translateX(980px) } }
+  .chip { animation: ngchip 9.0s ease-out forwards; }
+  @keyframes ngchip { 0.00%,12.44% { opacity:0;transform:translateY(-20px) } 14.78%,100.00% { opacity:1;transform:none } }
+</style>
+</head>
+<body data-kind="q4ng">
+<div id="gl" style="position:absolute;left:0;top:0;width:1920px;height:1080px"></div>
+<div class="blackout" style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000"></div>
+<div class="stage" style="position:absolute;left:0;top:0">
+<div class="abs shake" style="left:0;top:0;width:1920px;height:1080px">
+
+
+  <!-- question -->
+  <div class="abs f-qband" style="left:400px;top:45px;width:1120px;height:186px;box-sizing:border-box;background:#fff;border:4px solid #000;border-radius:40px;box-shadow:0 8px 0 #000;display:flex;align-items:center;gap:28px;padding:0 40px">
+    <div style="flex:none;display:flex;align-items:baseline;justify-content:center;gap:4px;width:160px;height:120px;box-sizing:border-box;padding-top:4px;border-radius:22px;background:#e3142d;color:#fff"><div style="font-size:40px;font-weight:900">Q</div><div class="num f-n" style="font-size:96px;line-height:1">0</div></div>
+    <div class="f-q" style="font-size:60px;font-weight:900;line-height:1.15;white-space:pre-line">（問題文）</div>
+  </div>
+  <div class="abs" style="left:1535px;top:22px;width:318px;height:156px;box-sizing:border-box;border-radius:32px;border:4px dashed #6b7680;background:rgba(40,44,48,0.85);display:flex;align-items:center;justify-content:center;text-align:center;font-size:26px;font-weight:700;color:#c9d0d5">ワイプ<br>（OBSで重ねる）</div>
+
+  <!-- choices -->
+  <div class="abs slideA" style="left:108px;top:266px;width:712px;height:546px;box-sizing:border-box;background:#fff;border:10px solid #e3142d;border-radius:48px;box-shadow:0 10px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 40px;text-align:center">
+    
+    <div class="num" style="font-size:150px;line-height:0.9;color:#e3142d">A</div>
+    <div class="f-a" style="font-size:60px;font-weight:900;line-height:1.3;white-space:pre-line">（Aの答え）</div>
+  </div>
+  <div class="abs slideB" style="left:1110px;top:266px;width:712px;height:546px;box-sizing:border-box;background:#fff;border:10px solid #088a4c;border-radius:48px;box-shadow:0 10px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 40px;text-align:center">
+    
+    <div class="verdict abs" style="left:24px;top:-34px;background:#1a1a1a;color:#fff;font-size:40px;font-weight:900;border-radius:14px;padding:2px 20px">✕ 不正解</div>
+    <div class="pick abs" style="left:24px;top:-34px;background:#088a4c;color:#fff;font-size:40px;font-weight:900;border-radius:14px;padding:2px 20px">監督の選択</div>
+    <div class="num" style="font-size:150px;line-height:0.9;color:#088a4c">B</div>
+    <div class="f-b" style="font-size:60px;font-weight:900;line-height:1.3;white-space:pre-line">（Bの答え）</div>
+  </div>
+
+
+  <!-- compact answer chips while the panels are away -->
+  <div class="abs chip" style="left:130px;top:252px;width:800px;box-sizing:border-box;background:#fff;border:6px solid #e3142d;border-radius:20px;box-shadow:0 6px 0 #000;padding:4px 24px;display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900">
+    <span class="num" style="font-size:64px;color:#e3142d;line-height:1">A</span><span class="f-a">（Aの答え）</span>
+    
+  </div>
+  <div class="abs chip" style="left:990px;top:252px;width:800px;box-sizing:border-box;background:#fff;border:6px solid #088a4c;border-radius:20px;box-shadow:0 6px 0 #000;padding:4px 24px;display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900">
+    <span class="num" style="font-size:64px;color:#088a4c;line-height:1">B</span><span class="f-b">（Bの答え）</span><span class="chiptag" style="margin-left:auto;position:relative;display:inline-block;width:220px;height:60px"><span class="cpick abs" style="right:0;top:0;background:#088a4c;color:#fff;border-radius:12px;padding:0 14px;white-space:nowrap">監督の選択</span><span class="cver abs" style="right:0;top:0;background:#1a1a1a;color:#fff;border-radius:12px;padding:0 14px;white-space:nowrap">✕ 不正解</span></span>
+    
+  </div>
+
+  <div class="abs ah" style="left:330px;top:420px;font-size:120px;font-weight:900;color:#fff;-webkit-text-stroke:12px #000;paint-order:stroke fill">あっ！</div>
+
+  <div class="abs feint" style="left:30px;top:850px;transform-origin:0 50%"><span style="display:inline-block;background:rgba(10,10,10,.92);border:4px solid #ff8a8a;border-radius:24px;padding:6px 40px;font-size:104px;font-weight:900;color:#ff8a8a">…やっぱりダメだー！</span></div>
+  <!-- points: brass-framed mine plate -->
+  <div class="abs f-plate" style="left:1226px;top:828px;width:668px;height:228px;box-sizing:border-box;padding:7px;border-radius:26px;background:linear-gradient(160deg,#f6d77a 0%,#b8862c 38%,#f2cf6e 62%,#8a5f1a 100%);box-shadow:0 10px 24px rgba(0,0,0,0.6)">
+    <div style="position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:20px;background:radial-gradient(120% 140% at 30% 0%,#3a2a1e 0%,#1d1510 60%,#120c08 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,0.08),inset 0 -6px 14px rgba(0,0,0,0.6);padding:10px 40px 12px 26px;color:#fff">
+      <div class="abs" style="left:10px;top:10px;width:12px;height:12px;border-radius:50%;background:#d9b056;box-shadow:inset -2px -2px 0 #7a5417"></div>
+      <div class="abs" style="right:10px;top:10px;width:12px;height:12px;border-radius:50%;background:#d9b056;box-shadow:inset -2px -2px 0 #7a5417"></div>
+      <div class="abs" style="left:10px;bottom:10px;width:12px;height:12px;border-radius:50%;background:#d9b056;box-shadow:inset -2px -2px 0 #7a5417"></div>
+      <div class="abs" style="right:10px;bottom:10px;width:12px;height:12px;border-radius:50%;background:#d9b056;box-shadow:inset -2px -2px 0 #7a5417"></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;font-size:40px;font-weight:900;color:#f2cf6e;letter-spacing:0.02em;border-bottom:3px solid rgba(242,207,110,0.35);padding-bottom:4px">
+        <span><span class="f-stage">第0問 </span><span style="color:#c9b48a">／ 全5問</span></span><span class="hdr" style="color:#c9b48a">1問 2pt</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+        <div class="f-lamps" style="display:flex;gap:10px">
+          <div style="width:58px;height:58px;border-radius:50%;background:#088a4c;border:4px solid #3fc07a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">◯</div>
+          <div style="width:58px;height:58px;border-radius:50%;background:#088a4c;border:4px solid #3fc07a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">◯</div>
+          <div style="width:58px;height:58px;border-radius:50%;background:#088a4c;border:4px solid #3fc07a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">◯</div>
+          <div style="position:relative;width:58px;height:58px">
+            <div class="cpick abs" style="left:0;top:0;width:58px;height:58px;border-radius:50%;background:#3a2a10;border:4px solid #f2cf6e;box-sizing:border-box;box-shadow:0 0 16px 4px rgba(242,207,110,0.55);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#f2cf6e" class="num">4</div>
+            <div class="cver abs" style="left:0;top:0;width:58px;height:58px;border-radius:50%;background:#b3121f;border:4px solid #ff7a7a;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900">✕</div>
+          </div>
+                    <div style="width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,0.06);border:4px solid rgba(242,207,110,0.3);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:rgba(242,207,110,0.5)">5</div>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:6px;position:relative">
+          <div style="position:relative;width:96px;height:118px">
+            <div class="num p4 abs" style="right:0;bottom:-8px;font-size:128px;line-height:1;color:#ffe08a;text-shadow:0 0 18px rgba(255,200,80,0.55),0 3px 0 #7a5417">6</div>
+            <div class="num p2 abs" style="right:0;bottom:-8px;font-size:128px;line-height:1;color:#ffe08a;text-shadow:0 0 18px rgba(255,200,80,0.55),0 3px 0 #7a5417">8</div>
+          </div>
+          <div style="font-size:44px;font-weight:900;color:#f2cf6e">pt</div>
+          <div class="half abs" style="left:-10px;top:-92px;background:#088a4c;color:#fff;font-size:48px;font-weight:900;border-radius:14px;padding:0 16px;border:3px solid #3fc07a">+2</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- result bands -->
+  <div class="abs band1" style="left:30px;top:846px;width:780px;box-sizing:border-box;background:rgba(10,10,10,0.95);border:4px solid #ff8a8a;border-radius:28px;padding:16px 32px;color:#fff">
+    <div style="font-size:44px;font-weight:900" class="f-b1">B の先は…線路が途切れていた！</div>
+    <div class="num" style="font-size:112px;line-height:1;color:#ff8a8a;white-space:nowrap">GAME OVER</div>
+  </div>
+  <div class="abs band2" style="left:30px;top:846px;width:780px;box-sizing:border-box;background:rgba(10,10,10,0.95);border:4px solid #ffd84a;border-radius:28px;padding:16px 32px;color:#fff">
+    <div style="font-size:44px;font-weight:900" class="f-b2a">ゲームオーバー…</div>
+    <div class="f-b2b" style="font-size:72px;font-weight:900;line-height:1.3;color:#ffd84a">獲得 6pt はそのまま！</div>
+  </div>
+
+</div>
+</div>
+<script>
+// slower pacing: [screen time, sequence time]. Long stretches = held pauses.
+window.TIME_MAP = [[0,0],[3.0,0.5],[3.9,0.75],[4.7,0.95],[9.2,2.2],[10.4,2.99],[11.3,3.4],[12.4,3.9],[13.4,4.3],[15.0,5.0],[16.0,5.7],[18.0,6.0],[19.4,6.7],[20.4,7.2],[22.0,8.4],[24.0,9.0]];
+window.DASH_START = null;
+</script>
+<script>window.RESULT = {at:6.7, clear:false};</script>
+<script src="./fill.js"></script>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

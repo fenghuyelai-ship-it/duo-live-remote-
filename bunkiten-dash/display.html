@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>分岐点ダッシュ!! 表示</title>
+<!--
+  DUO MISSION「分岐点ダッシュ!!」本番用【表示ページ】（1920×1080）
+  視点主さんのOBSのブラウザソースにURLで入れます（幅1920・高さ1080）。
+  問題と答えは、操作ページ（iPad）から部屋（VDO.Ninja）を通って届きます。このページの中には入っていません。
+-->
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+.sq{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;visibility:hidden}
+.sq.on{visibility:visible}
+#gate{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:rgba(8,10,9,.82);cursor:pointer;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif}
+#gate.need{display:flex}
+#gate .box{background:#fff;color:#141716;border-radius:16px;border-top:8px solid #088a4c;padding:28px 36px;max-width:560px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+#gate b{display:block;font-size:28px;line-height:1.3;margin-bottom:8px}
+#gate p{margin:0;font-size:16px;line-height:1.6;color:#4a524e}
+#gate .btn{display:inline-block;margin-top:16px;background:#088a4c;color:#fff;font-weight:700;font-size:20px;padding:12px 28px;border-radius:12px}
+#vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:97;font:700 28px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:12px 24px;border-radius:12px;display:none}
+</style>
+</head>
+<body>
+<div id="seqs"></div>
+<div id="load">読み込み中…</div>
+<div id="vst">つないでいます…</div>
+<div id="gate" role="button" tabindex="0" aria-label="クリックして音をオンにする"><div class="box"><b>表示ページ（分岐点ダッシュ!!）</b><p>ブラウザの決まりで、この画面に一度タップ（クリック）しないと音が出ません。<br>OBSのブラウザソースでは、この案内は出ません。</p><span class="btn">🔊 タップして音をオン</span></div></div>
+<script src="se-test/bd_sound.js"></script>
+<script src="../vdo_common.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const MONITOR=location.search.includes('monitor');   // 操作ページの中の小さなモニター（音なし・VDOにつながない）
+BDS.setBase('se-test/se/');
+/* ---- 演出の種類 ----
+   cues：s=演出の時間（シーケンス秒）、d=一本道ダッシュの始まりからの秒
+   holds：ここで止まって次の合図を待つ（n＝合図の名前） */
+const KIND={
+  fail:{file:'fail3d.html',q:'',cart:'pit',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['fall',{s:2.4}],['land',{s:3.15}],['wrong',{s:3.5}],['half',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}]],
+    holds:[{s:.75,n:'go'},{s:3.9,n:'score'},{s:5.85,n:'next'}]},
+  ok:{file:'ok3d.html',q:'ok',cart:'safe',cues:[['pick',{s:.6}],['go',{s:1.0}],['glow',{s:2.05}],['ok',{s:3.5}],['coin',{s:4.0}],['dash',{d:.05}],['brake',{d:3.4}]],
+    holds:[{s:.75,n:'go'},{s:5.85,n:'next'}]},
+  q4:{file:'q43d.html',q:'q4',cart:'pit',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['feint',{s:3.0}],['catch',{s:3.9}],['glow',{s:4.4}],['ok',{s:5.65}],['coin',{s:6.2}],['dash',{d:.05}],['brake',{d:3.4}]],
+    holds:[{s:.75,n:'go'},{s:2.99,n:'end'},{s:8.25,n:'next'}]},
+  q4ng:{file:'q4ng3d.html',q:'q4ng',cart:'pit',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['fall',{s:3.05}],['land',{s:3.8}],['wrong',{s:4.2}]],
+    holds:[{s:.75,n:'go'},{s:2.99,n:'end'}],result:true},
+  q5ok:{file:'q5ok3d.html',q:'q5ok',cart:'safe',cues:[['pick',{s:.6}],['go',{s:1.0}],['brake',{s:2.05}],['drum',{s:2.62}],['gate',{s:3.0}],['light',{s:3.3}],['glow',{s:3.6}],['ok',{s:4.3}],['coin',{s:4.6}]],
+    holds:[{s:.75,n:'go'},{s:2.9,n:'end'}],result:true},
+  q5ng:{file:'q5ng3d.html',q:'q5ng',cart:'pit',cues:[['pick',{s:.6}],['go',{s:1.0}],['brake',{s:2.05}],['drum',{s:2.62}],['gate',{s:3.0}],['crash',{s:3.8}],['fall',{s:4.15}],['land',{s:4.8}],['wrong',{s:5.0}]],
+    holds:[{s:.75,n:'go'},{s:2.9,n:'end'}],result:true}
+};
+const HUSH=[1.93,2.05];
+const kindOf=(qi,ok)=>qi<3?(ok?'ok':'fail'):qi===3?(ok?'q4':'q4ng'):(ok?'q5ok':'q5ng');
+/* 選んだ方（A=左／B=右）へトロッコが進むように、分かれ道の左右を入れ替える */
+const sideOf=(kind,pick)=>{const s=pick==='A'?-1:1;return KIND[kind].cart==='safe'?-s:s;};
+const halfPt=p=>p<=0?0:Math.round(p/2);   // 四捨五入（1→0.5→1、3→1.5→2）
+function outcome(G,qi,pick){
+  const q=G.qs[qi],ok=pick===q.ans,kind=kindOf(qi,ok),before=G.pts;
+  const after=ok?before+2:(qi<3?halfPt(before):before);
+  return {kind,ok,before,after,side:sideOf(kind,pick),pick};
+}
+function contentFor(G,qi,o,hide){const q=G.qs[qi];return {n:qi+1,text:q.text,a:q.a,b:q.b,pick:o.pick,ok:o.ok,before:o.before,after:o.after,hist:G.hist.slice(0,qi),hide:!!hide};}
+
+/* ---- 演出ページ（iframe） ---- */
+const FR={};   // key → {f, key, kind, qi, filled}
+function frameKey(qi,kind,side){return qi+'|'+kind+'|'+side;}
+function getFrame(qi,kind,side){
+  const key=frameKey(qi,kind,side);if(FR[key])return FR[key];
+  const f=document.createElement('iframe');f.className='sq';f.setAttribute('scrolling','no');
+  const K=KIND[kind];f.src='game/'+K.file+'?'+(K.q?K.q+'&':'')+'live&side='+side+'&q='+qi;
+  $('seqs').append(f);return FR[key]={f,key,kind,qi,content:null};
+}
+const win=F=>{try{return F.f.contentWindow;}catch(e){return null;}};
+const ready=F=>{const w=F&&win(F);return !!(w&&w.ready&&w.renderAt&&w.BD_FILL);};
+function fill(F,c){F.content=c;if(ready(F)){try{win(F).BD_FILL(c);}catch(e){}F.filled=JSON.stringify(c);}}
+function ensureFilled(F){if(F.content&&ready(F)&&F.filled!==JSON.stringify(F.content)){try{win(F).BD_FILL(F.content);}catch(e){}F.filled=JSON.stringify(F.content);}}
+function dropFrames(keep){Object.keys(FR).forEach(k=>{if(!keep.includes(k)){FR[k].f.remove();delete FR[k];}});}
+/* その問題で使う2枚（Aを選んだとき／Bを選んだとき）を用意する */
+function prepareQuestion(G,qi,hide){
+  if(!G||!G.qs||!G.qs[qi])return [];
+  return ['A','B'].map(p=>{const o=outcome(G,qi,p);const F=getFrame(qi,o.kind,o.side);fill(F,contentFor(G,qi,o,hide));return F;});
+}
+function invRemap(w,s){const m=w.TIME_MAP;if(!m)return s;for(let i=1;i<m.length;i++)if(s<=m[i][1]){const[a0,b0]=m[i-1],[a1,b1]=m[i];return b1===b0?a0:a0+(a1-a0)*(s-b0)/(b1-b0);}return m[m.length-1][0];}
+function remap(w,t){const m=w.TIME_MAP;if(!m)return t;for(let i=1;i<m.length;i++)if(t<=m[i][0]){const[a0,b0]=m[i-1],[a1,b1]=m[i];return b0+(b1-b0)*(t-a0)/(a1-a0);}return m[m.length-1][1];}
+function cueTimes(F){
+  const w=win(F),K=KIND[F.kind],c=F.content||{};
+  const list=K.cues.filter(([n])=>!(n==='half'&&c.before===0)).map(([n,x])=>[n,x.d!=null?(w.DASH_START||0)+x.d:invRemap(w,x.s)]);
+  const R=w.RESULT_TIMES;
+  if(K.result&&R){
+    list.push([w.RESULT.clear?'clear':'over',invRemap(w,R.cardAt)]);
+    for(let i=0;i<R.pts;i++)list.push(['count',invRemap(w,R.cnt0+(R.cnt1-R.cnt0)*(i+1)/Math.max(1,R.pts))]);
+    if(R.stamp!=null)list.push(['stamp',invRemap(w,R.stamp)]);
+  }
+  return list;
+}
+function holdTimes(F){const w=win(F);return KIND[F.kind].holds.map(h=>Object.assign({r:invRemap(w,h.s)},h));}
+
+/* ---- いまの状態 ---- */
+const T0=performance.now();const wall=()=>(performance.now()-T0)/1000;
+let G=null;            // 操作ページから届いたゲーム（問題・いま何問目・ポイント・正誤）
+let cur=null;          // いま映している演出ページ
+let mode='hidden';     // hidden（始まる前）／idle（回答待ち）／play（演出中）
+let qiNow=-1,seqReal=0,lastWall=wall(),fired=new Set(),held=null,passed=new Set(),heldAt=0,dash0=null,lastCreak=0,auto=false;
+let PHASE=70;          // 走り続けるトロッコの位置合わせ（ページを替えても同じ場所を走る）
+let carry=null;        // 前の問題から続いているダッシュ（{dash0}）
+let pending=null;      // 読み込みを待っている切り替え
+function show(F){Object.values(FR).forEach(x=>x.f.classList.toggle('on',x===F));cur=F;}
+
+function doAsk(m){
+  G=m.game;const qi=G.qi;const hide=!!m.hide;
+  // 前の問題のダッシュを引き継ぐ
+  if(cur&&mode==='play'&&dash0!=null&&qi!==qiNow){const w=win(cur);try{PHASE=w.phaseAfterDash(dash0);}catch(e){}carry={dash0};}
+  const Fs=prepareQuestion(G,qi,hide);if(!Fs.length)return;
+  pending={type:'ask',Fs,intro:!!m.intro&&!hide,hide,qi};
+}
+function startAsk(p){
+  const F=p.Fs[0];ensureFilled(F);ensureFilled(p.Fs[1]);
+  BDS.stopSounds();BDS.loopStop();
+  const keep=p.Fs.map(x=>x.key);
+  show(F);dropFrames(keep);
+  mode=p.hide?'hidden':'idle';qiNow=p.qi;held=null;auto=false;dash0=null;
+  if(p.intro){try{win(F).BD_INTRO();}catch(e){}if(!MONITOR)BDS.sfx('next');}
+  report(true);
+}
+function doPick(m){
+  G=m.game;const qi=G.qi;const o=outcome(G,qi,m.pick);
+  const F=getFrame(qi,o.kind,o.side);fill(F,contentFor(G,qi,o,false));
+  pending={type:'pick',F,auto:!!m.auto,from:m.from||null,o};
+}
+function startPick(p){
+  const F=p.F;ensureFilled(F);
+  BDS.stopSounds();BDS.loopStop();
+  show(F);mode='play';qiNow=G.qi;
+  const w=win(F);const ct=cueTimes(F);let r=invRemap(w,.5);
+  if(p.from){const c=ct.find(x=>x[0]===p.from);if(c)r=Math.max(0,c[1]-2.6);}
+  seqReal=r;lastWall=wall();dash0=null;held=null;auto=p.auto;
+  fired=new Set(ct.filter(x=>x[1]<r-0.01).map(x=>x[0]+'@'+x[1]));
+  passed=new Set(holdTimes(F).filter(h=>h.r<r-0.01).map(h=>h.n+'@'+h.r));
+  // 次の問題の2枚を先に読み込んでおく（ゲームオーバーでなければ）
+  const qi=G.qi;
+  if(qi<4&&!(KIND[p.o.kind].result)){const G2={qs:G.qs,qi:qi+1,pts:p.o.after,hist:G.hist.slice(0,qi).concat([p.o.ok])};prepareQuestion(G2,qi+1,false);}
+  report(true);
+}
+function doUnpick(){if(!G)return;doAsk({game:G,intro:false});}
+function cue(){if(mode==='play'&&held&&held.n!=='next'){passed.add(held.n+'@'+held.r);held=null;report(true);}}
+
+let lastRep='';
+function report(force){
+  const st={kind:'bd-state',has:!!G,mode,qi:qiNow,seq:cur?cur.kind:null,held:held?held.n:null,ended:false,loading:!!pending};
+  if(mode==='play'&&cur&&!held){const w=win(cur);const hs=holdTimes(cur);st.ended=!hs.some(h=>!passed.has(h.n+'@'+h.r))&&w&&seqReal>=(w.TIME_MAP?w.TIME_MAP[w.TIME_MAP.length-1][0]:0);}
+  const j=JSON.stringify(st);if(!force&&j===lastRep)return;lastRep=j;if(window.__sendState)window.__sendState(st);
+}
+function tick(){
+  requestAnimationFrame(tick);
+  const now=wall();
+  if(pending){
+    const ok=pending.type==='ask'?pending.Fs.every(ready):ready(pending.F);
+    $('load').style.display=ok?'none':(cur?'none':'block');
+    if(ok){const p=pending;pending=null;if(p.type==='ask')startAsk(p);else startPick(p);}
+  }
+  Object.values(FR).forEach(ensureFilled);
+  if(!cur||!ready(cur)){report();return;}
+  const w=win(cur),dt=Math.min(.25,now-lastWall);lastWall=now;
+  w.WALL=now;w.CRUISE_PHASE=PHASE;
+  // 前の問題のダッシュが終わるまでは、そのまま走らせる
+  if(carry&&mode!=='play'){const d=now-carry.dash0;if(d<6.6)w.FORCE_DASH=d;else{w.FORCE_DASH=null;carry=null;}}else w.FORCE_DASH=null;
+  if(mode==='play'){
+    carry=null;w.FORCE_DASH=null;
+    if(!held){
+      const nxt=seqReal+dt;
+      const h=holdTimes(cur).find(h=>!passed.has(h.n+'@'+h.r)&&h.r>=seqReal-1e-6&&h.r<=nxt);
+      if(h){seqReal=h.r;held=h;heldAt=now;report(true);}else seqReal=nxt;
+    }else if(auto&&held.n!=='next'&&now-heldAt>1.6){cue();}
+    if(held&&held.n==='end'&&!MONITOR&&/^q4/.test(cur.kind)&&now-lastCreak>2.4&&now-heldAt>1.0){lastCreak=now;BDS.sfx('creak');}
+    w.HOLD_SEQ=null;
+    if(w.DASH_START!=null&&seqReal>=w.DASH_START){if(dash0==null)dash0=now-(seqReal-w.DASH_START);w.DASH_D=now-dash0;}else{w.DASH_D=null;dash0=null;}
+    w.renderAt(seqReal);
+    if(!MONITOR)cueTimes(cur).forEach(([n,t])=>{const id=n+'@'+t;if(!fired.has(id)&&seqReal>=t){fired.add(id);if(n==='drum')BDS.loop('drum');else{if(n==='gate')BDS.loopStop();BDS.sfx(n);}}});
+    report();
+  }else{w.HOLD_SEQ=0;w.DASH_D=null;w.renderAt(0);report();}
+  if(!MONITOR){const s=mode==='play'?remap(w,seqReal):0;const hush=mode==='play'&&s>=HUSH[0]&&s<HUSH[1];BDS.running(hush?0:(w.CART_SPEED||0),now);}
+}
+requestAnimationFrame(tick);
+
+/* ---- 操作ページからの合図 ---- */
+let lastSeq=-1,lastSid=null;
+function handle(m){
+  if(!m)return;
+  if(m.sounds)BDS.setSounds(m.sounds);if(typeof m.volume==='number')BDS.setVol(m.volume);
+  if(m.sid!==lastSid){lastSid=m.sid;lastSeq=-1;}   // 操作ページを開き直したら数え直し
+  if(m.seq!=null){if(m.seq<=lastSeq&&m.cmd!=='sync')return;lastSeq=m.seq;}   // 同じ合図が2回届いても1回だけ
+  if(m.cmd==='ask')doAsk(m);
+  else if(m.cmd==='pick')doPick(m);
+  else if(m.cmd==='unpick')doUnpick();
+  else if(m.cmd==='cue')cue();
+  else if(m.cmd==='sfx'){if(!MONITOR){BDS.loopStop();BDS.sfx(m.name);}}
+  else if(m.cmd==='sync'){if(!G&&m.game)doAsk({game:m.game,hide:m.hide,intro:false});}
+}
+if(MONITOR){
+  BDS.setAllow(()=>false);$('vst').style.display='none';
+  addEventListener('message',e=>{const d=e.data||{};if(d.app==='bd')handle(d.m);});
+  window.__sendState=st=>{try{parent.postMessage({app:'bd-mon',st},'*')}catch(e){}};
+  return;
+}
+const vst=$('vst');let hideT=0;
+const setV=(t,keep)=>{vst.textContent=t;vst.classList.remove('hide');clearTimeout(hideT);if(!keep)hideT=setTimeout(()=>vst.classList.add('hide'),4000);};
+addEventListener('hashchange',()=>location.reload());
+const {room,pw}=DuoVdo.readHash();
+if(!room||!pw){setV('URLに部屋の名前と合言葉が入っていません（操作ページの［OBSに入れる表示ページのURLをコピー］で作ったURLを使ってください）',true);return;}
+const g=$('gate');let conn=null;
+const hello=(ping)=>conn&&conn.send({kind:'bd-hello',unlocked:BDS.audioState()==='running',ping:ping||0,has:!!G,qi:qiNow,mode});
+BDS.onReport(r=>{conn&&conn.send(Object.assign({kind:'bd-played',t:Date.now()},r));});
+const tryUnlock=()=>BDS.unlock().then(st=>{if(st==='running')g.classList.remove('need');else g.classList.add('need');hello();});
+['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(BDS.audioState()!=='running')tryUnlock();},{passive:true}));
+setInterval(()=>{const a=BDS.audioState();if(a!=='running'&&a!=='none')g.classList.add('need');},1500);
+let lastAt=0;
+window.__sendState=st=>{conn&&conn.send(st);};
+conn=DuoVdo.connect(room,pw,'bd-display',d=>{
+  if(!d||!d.kind)return;lastAt=Date.now();
+  if(d.kind==='bd-ping'){if(vst.textContent!=='つながっています')setV('つながっています');hello(d.ping);report(true);return;}
+  if(d.kind==='bd'&&d.m)handle(d.m);
+});
+setTimeout(tryUnlock,600);
+setInterval(()=>{if(lastAt&&Date.now()-lastAt>8000)setV('操作ページからの合図が届いていません',true);},2000);
+})();
+</script>
+</body>
+</html>

@@ -9,7 +9,7 @@ DUO Live!! の配信で使うゲームを、iPad などから操作するため�
 | `match-show/` | DUO MISSION「解答一致させまSHOW」 | 遠隔操作版あり（実地テスト前） |
 | `shosuha-nerae/` | DUO MISSION「少数派を狙え！」 | 準備中 |
 | `shosuha-hunter/` | 少数派ハンター | 準備中 |
-| `bunkiten-dash/` | DUO MISSION「分岐点ダッシュ!!」 | 準備中 |
+| `bunkiten-dash/` | DUO MISSION「分岐点ダッシュ!!」 | 本番用あり（3D・遠隔操作） |
 
 ## いまあるもの
 - 合図テスト：操作ページ `index.html`（トップ）／表示ページ `display.html`
