@@ -162,7 +162,7 @@ button,select{touch-action:manipulation}
     <h2><span class="step" id="st2">2</span>視点主さんに表示ページのURLを渡す</h2>
     <p style="margin:0 0 10px">表示ページは <b>【背面】と【前面】の2枚</b> です。視点主さんがOBSのブラウザソースに<b>URLで</b>入れます（ファイルを渡す必要はありません）。ワイプ（ゲストDUOの映像）は <b>いちばん上</b> に置きます。</p>
     <div class="layerpic">
-      <div class="lp wipe">いちばん上（手前）　<b>ワイプ</b>（discord-wipe-css の StreamKit）　(1464, 16)・384×216 の白い枠の内側（368×200）に合わせる</div>
+      <div class="lp wipe">いちばん上（手前）　<b>ワイプ</b>（discord-wipe-css の StreamKit）　(1464, 16)・384×216 の空けてある場所いっぱいに合わせる（枠はなし）</div>
       <div class="lp front">まんなか　<b>【前面】</b>　ワイプの枠・合計・演出・<b>効果音</b></div>
       <div class="lp back">いちばん下（奥）　<b>【背面】</b>　背景・カード・見出し・下の帯（音なし）</div>
     </div>
@@ -279,8 +279,8 @@ button,select{touch-action:manipulation}
   </div>
   <div class="box">
     <h2>ワイプの場所</h2>
-    <div class="help">ワイプはOBSで<b>いちばん上</b>に置きます。ここではワイプの白い枠の位置・大きさを決めます（ワイプの中身はこの枠の内側に合わせます）。<br>
-      ワイプ側に自前の枠があるときは、BLACK JACK の枠は「なし」にすると二重になりません。「透明の穴にする」は、ワイプを配信画面の下に置く特別な使い方のときだけオンにします（ふだんはオフ）。</div>
+    <div class="help">ワイプはOBSで<b>いちばん上</b>に置きます。ここではワイプのために空けておく場所の位置・大きさを決めます（ワイプはこの場所いっぱいに合わせます）。<br>
+      枠は最初「なし」です（2026-12-03 から。場所を空けておくだけ）。白い枠がほしいときだけ「付ける」にします。「透明の穴にする」は、ワイプを配信画面の下に置く特別な使い方のときだけオンにします（ふだんはオフ）。</div>
     <div class="row"><label><input type="checkbox" id="cfWHole"> 透明の穴にする（下のソースが見える）</label>
       <label>枠 <select id="cfWFrame"><option value="0">なし（場所を空けておくだけ）</option><option value="1">BLACK JACK の白い枠を付ける</option></select></label></div>
     <div class="row" style="margin-top:8px">
@@ -289,7 +289,7 @@ button,select{touch-action:manipulation}
       <label>角の丸み <input id="cfWR" type="number" min="0" style="width:70px"></label>
       <button id="btnWReset" style="padding:4px 10px">最初の値に戻す</button>
     </div>
-    <div class="muted" style="margin-top:6px">最初の値：x 1464・y 16・幅 384・高さ 216・丸み 16（16:9。解答一致させまSHOWと同じ大きさ。白い枠8pxの内側の透明部分は 368×200）。下の合計欄は y 248 から始まるので、高さは 216 のままがおすすめです（すき間16）。</div>
+    <div class="muted" style="margin-top:6px">最初の値：x 1464・y 16・幅 384・高さ 216・丸み 16（16:9。解答一致させまSHOWと同じ大きさ。枠はなし）。下の合計欄は y 248 から始まるので、高さは 216 のままがおすすめです（すき間16）。</div>
   </div>
   <div class="box">
     <h2>基礎点のダイス</h2>
@@ -453,7 +453,7 @@ function guideSteps(){
     'もう1つ［ブラウザ］を足して「BLACKJACK【前面】」。URL欄に【前面】のURL、幅 1920・高さ 1080。「OBSで音声を制御する」にチェック（効果音はこちらから出ます）',
     'どちらも「表示されていないときにソースをシャットダウン」と「シーンがアクティブになったときブラウザの表示を更新」はチェックなしがおすすめ（切れずにつながったままになります）',
     'ソースの並びを、上から「ワイプ（StreamKit）」→「【前面】」→「【背面】」にする（ワイプがいちばん上）。どちらも位置 (0,0)・拡大縮小なし',
-    'ワイプは (1464,16) 384×216 の白い枠の内側（368×200）に合わせる。discord-wipe-css の設定値は配布版の「ワイプ（discord-wipe-css）の設定.txt」のとおり',
+    'ワイプは (1464,16) 384×216 の場所いっぱいに合わせる（枠はなし）。discord-wipe-css の設定値は配布版の「ワイプ（discord-wipe-css）の設定.txt」のとおり',
     '操作する人に「入れました」と伝える（操作ページのランプが緑になります）'
   ];
 }
