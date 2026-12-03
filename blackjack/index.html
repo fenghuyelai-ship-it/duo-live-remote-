@@ -282,7 +282,7 @@ button,select{touch-action:manipulation}
     <div class="help">ワイプはOBSで<b>いちばん上</b>に置きます。ここではワイプの白い枠の位置・大きさを決めます（ワイプの中身はこの枠の内側に合わせます）。<br>
       ワイプ側に自前の枠があるときは、BLACK JACK の枠は「なし」にすると二重になりません。「透明の穴にする」は、ワイプを配信画面の下に置く特別な使い方のときだけオンにします（ふだんはオフ）。</div>
     <div class="row"><label><input type="checkbox" id="cfWHole"> 透明の穴にする（下のソースが見える）</label>
-      <label>枠 <select id="cfWFrame"><option value="1">BLACK JACK の白い枠を付ける</option><option value="0">なし（ワイプ側の枠を使う）</option></select></label></div>
+      <label>枠 <select id="cfWFrame"><option value="0">なし（場所を空けておくだけ）</option><option value="1">BLACK JACK の白い枠を付ける</option></select></label></div>
     <div class="row" style="margin-top:8px">
       <label>左 x <input id="cfWX" type="number" style="width:80px"></label><label>上 y <input id="cfWY" type="number" style="width:80px"></label>
       <label>幅 <input id="cfWW" type="number" style="width:80px"></label><label>高さ <input id="cfWH" type="number" style="width:80px"></label>
@@ -360,12 +360,13 @@ function width(s){let w=0;for(const ch of s){w+=/[\x20-\x7e｡-ﾟ]/.test(ch)?0.
 const fileQs=parseMondai(window.BJ_MONDAI_TEXT);
 function freshGame(qs){return{questions:qs.map(q=>({...q,status:'idle'})),focus:null,total:0,result:null,base:null,judge:null,started:false};}
 let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null');}catch(e){}
-let conf=Object.assign({wipeSource:'',wHole:false,wFrame:true,wX:1464,wY:16,wW:384,wH:216,wR:16,challenger:'',ticker:'',wipe:'',diceN:3,diceF:10,diceAdd:0,volume:0.6,sounds:{},showAns:false,font:'',wsHost:'127.0.0.1',wsPort:4455,wsPass:''},saved&&saved.conf||{});
+let conf=Object.assign({wipeSource:'',wHole:false,wFrame:false,wX:1464,wY:16,wW:384,wH:216,wR:16,challenger:'',ticker:'',wipe:'',diceN:3,diceF:10,diceAdd:0,volume:0.6,sounds:{},showAns:false,font:'',wsHost:'127.0.0.1',wsPort:4455,wsPass:''},saved&&saved.conf||{});
 if(saved&&saved.conf&&!saved.conf.confV&&saved.conf.diceN==2&&saved.conf.diceF==6&&!(+saved.conf.diceAdd)){conf.diceN=3;conf.diceF=10;}
 if(conf.wX==1438&&conf.wY==14&&conf.wW==430&&conf.wR==18){conf.wX=1440;conf.wY=16;conf.wW=432;conf.wR=16;}
 if(conf.wX==1440&&conf.wY==16&&conf.wW==432&&conf.wH==192){conf.wW=208;}
 if(conf.wX==1440&&conf.wY==16&&conf.wW==208&&conf.wH==192){conf.wX=1464;conf.wW=384;conf.wH=216;}
-if(!conf.wTop){conf.wTop=1;conf.wHole=false;}  // 2026-12-02 ワイプはいちばん上に置くので、背面の穴は最初は使わない  // 2026-12-02 ワイプを16:9へ
+if(!conf.wTop){conf.wTop=1;conf.wHole=false;}
+if(!conf.wNoFrame){conf.wNoFrame=1;conf.wFrame=false;}  // 2026-12-03 ワイプの白い枠はなし（お嬢）。前の保存も一度だけ枠なしに  // 2026-12-02 ワイプはいちばん上に置くので、背面の穴は最初は使わない  // 2026-12-02 ワイプを16:9へ
 conf.confV=4;
 let bank=(saved&&saved.bank&&saved.bank.length)?saved.bank:fileQs;          // 問題の元（並び替え前）
 let G=(saved&&saved.game)?saved.game:freshGame(bank);

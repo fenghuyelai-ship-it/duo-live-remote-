@@ -142,7 +142,7 @@ let LOGO=null;(function(){const im=new Image();im.onload=()=>{LOGO=im.src;docume
 function backCard(){const c=document.createElement('div');c.className='dealcard'+(LOGO?' haslogo':'');c.innerHTML='<i></i>';return c;}
 
 /* ---------- ワイプの場所（透明の穴・枠） ---------- */
-const WIPE_DEF={x:1464,y:16,w:384,h:216,r:16,hole:true,frame:true};   // 16:9（解答一致と同じ）。右の列の中で左右24の余白
+const WIPE_DEF={x:1464,y:16,w:384,h:216,r:16,hole:true,frame:false};   // 2026-12-03 白い枠はなし（お嬢）。場所だけ空けておく。16:9（解答一致と同じ）、右の列の中で左右24の余白
 function applyWipe(){
   const w=Object.assign({},WIPE_DEF,S.wipe||{});
   const x=+w.x,y=+w.y,W=+w.w,H=+w.h,r=Math.max(0,Math.min(+w.r||0,W/2,H/2));
