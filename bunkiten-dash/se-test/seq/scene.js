@@ -19,7 +19,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 const MODE_OK = location.search.includes('ok');
 const MODE_Q4 = location.search.includes('q4');
-const MODE_Q4NG = location.search.includes('q4ng');   // 4th question, wrong answer: hangs like the feint, then falls (game over)
+const MODE_Q4NG = location.search.includes('q4ng');
+const MODE_Q5OK = location.search.includes('q5ok'), MODE_Q5NG = location.search.includes('q5ng');   // 5th question: the gate   // 4th question, wrong answer: hangs like the feint, then falls (game over)
 
 // ---------- renderer / scene ----------
 const W = 1920, H = 1080;
@@ -559,7 +560,8 @@ window.renderAt = function (real) {
   if (DS != null && real >= DS) return renderDash(window.DASH_D != null ? window.DASH_D : real - DS);
   renderer.shadowMap.autoUpdate = true;
   cart2.visible = false; hideSparks();
-  if (MODE_OK) renderOK(t); else if (MODE_Q4NG) renderQ4NG(t); else if (MODE_Q4) renderQ4(t); else renderFail(t);
+  if (!(MODE_Q5OK || MODE_Q5NG)) hideQ5();
+  if (MODE_Q5OK || MODE_Q5NG) renderQ5(t, MODE_Q5OK); else if (MODE_OK) renderOK(t); else if (MODE_Q4NG) renderQ4NG(t); else if (MODE_Q4) renderQ4(t); else renderFail(t);
   renderer.render(scene, camera);
   return true;
 };
@@ -679,6 +681,122 @@ function renderQ4NG(t) {
   glowRails.forEach(m => m.visible = false); glowRailsR.forEach(m => m.visible = false); railLight.intensity = 0; sparks.forEach(sp => sp.material.opacity = 0);
   const fx = frameFx(0, (t > 3.75 && t < 4.1) ? (1 - (t - 3.75) / 0.35) * 0.07 : 0);
   setCam(camPitPos.clone(), camPitLook.clone(), fx.shake, REAL, fx.fov);
+}
+
+// ---------- Q5: a gate stands in front of each tunnel ----------
+const GATE_Z = -9.45, STOP_Z = -7.7;
+function buildGate(branch) {
+  const g = new THREE.Group();
+  const u = uAtZ(branch, GATE_Z), p = branch.getPointAt(u), tg = branch.getTangentAt(u);
+  g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(tg.x, tg.z) + Math.PI;
+  const stone = new THREE.MeshStandardMaterial({ color: 0x4d4036, roughness: 0.95, flatShading: true });
+  for (const sx of [-1, 1]) { const post = new THREE.Mesh(noisify(new THREE.BoxGeometry(0.42, 3.5, 0.5, 2, 4, 2), 0.04), stone); post.position.set(sx * 1.72, 1.75, 0); post.castShadow = true; g.add(post); }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.42, 0.56), woodDark); lintel.position.set(0, 3.42, 0); g.add(lintel);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.34, 0.06), new THREE.MeshStandardMaterial({ color: 0xb8862c, metalness: 0.5, roughness: 0.4 })); plate.position.set(0, 3.42, 0.3); g.add(plate);
+  const leaves = [];
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(sx * 1.5, 0, 0); g.add(pivot);
+    const leaf = new THREE.Group(); leaf.position.x = -sx * 0.74; pivot.add(leaf);
+    for (let i = 0; i < 5; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.0, 0.14), i % 2 ? woodMat : woodDark); pl.position.set(-0.6 + i * 0.3, 1.52, 0); pl.castShadow = true; leaf.add(pl); }
+    for (const y of [0.45, 1.5, 2.55]) { const band = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.17), iron); band.position.set(0, y, 0); leaf.add(band);
+      for (const x of [-0.6, -0.2, 0.2, 0.6]) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), iron); st.position.set(x, y, 0.1); leaf.add(st); } }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 6, 12), iron); ring.position.set(sx * -0.55, 1.35, 0.12); leaf.add(ring);
+    pivot.userData.sx = sx; leaves.push(pivot);
+  }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.16), iron); bar.position.set(0, 1.55, 0.16); g.add(bar);
+  g.visible = false; scene.add(g);
+  return { g, leaves, bar, u };
+}
+const gateL = buildGate(leftC), gateR = buildGate(rightC);
+// a warm light on the face of the gate the cart heads for (only used in the 5th question)
+const gateLight = new THREE.PointLight(0xffc080, 0, 9, 1.4); scene.add(gateLight);
+[gateL, gateR].forEach(G => { for (const sx of [-1, 1]) {   // small lanterns hung on the gate posts (hidden with the gate)
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.18), new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xffa830, emissiveIntensity: 1.3 })); gl.position.set(sx * 1.72, 2.95, 0.45); G.g.add(gl);
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); h.position.copy(gl.position); h.scale.set(1.1, 1.1, 1); G.g.add(h); } });
+// outside light behind the left (correct) gate
+const outLight = new THREE.PointLight(0xfff0d0, 0, 22, 1.2); { const p = leftC.getPointAt(uAtZ(leftC, -11.5)); outLight.position.set(p.x, 2.2, p.z); } scene.add(outLight);
+const outGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff3d6, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false });
+const outGlow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.0), outGlowMat); { const p = leftC.getPointAt(uAtZ(leftC, -16)); outGlow.position.set(p.x, 1.9, p.z); } scene.add(outGlow);
+const outHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xfff0c8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }));
+outHalo.position.copy(outGlow.position).add(new THREE.Vector3(0, 0, 1.5)); outHalo.scale.set(9, 9, 1); scene.add(outHalo);
+// splinters when the cart hits the closed gate
+const splinters = [];
+for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05 + rand() * 0.06, 0.04, 0.22 + rand() * 0.3), i % 2 ? woodMat : woodDark);
+  m.userData = { v: new THREE.Vector3((rand() - 0.5) * 3, 1.2 + rand() * 2.4, 0.6 + rand() * 2.2), s: new THREE.Vector3(rand() * 9, rand() * 9, rand() * 9), d: rand() * 0.12 }; m.visible = false; scene.add(m); splinters.push(m); }
+function hideQ5() { gateL.g.visible = gateR.g.visible = false; gateLight.intensity = 0; outLight.intensity = 0; outGlowMat.opacity = 0; outHalo.material.opacity = 0; splinters.forEach(m => m.visible = false); }
+function brakeSparks(o, k, time) { // short shower at the wheels while braking hard
+  wheelSparks.forEach((s, i) => {
+    if (k <= 0 || i / wheelSparks.length > k) { s.material.opacity = 0; return; }
+    const life = 0.3, a = (time + s.userData.off * life) % life;
+    const back = new THREE.Vector3(0, 0, 1).applyQuaternion(o.quaternion).setY(0).normalize(), side = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);
+    s.position.copy(o.position).addScaledVector(side, s.userData.side).addScaledVector(back, 0.45 + s.userData.vz * a).add(new THREE.Vector3(s.userData.vx * a * 0.4, 0.2 + s.userData.vy * a - 6 * a * a, 0));
+    s.material.opacity = 1 - a / life; const sz = s.userData.size * 1.3; s.scale.set(sz, sz, sz);
+  });
+}
+function renderQ5(t, ok) {
+  const br = ok ? leftC : rightC, gate = ok ? gateL : gateR, L = br.getLength();
+  gateL.g.visible = gateR.g.visible = true;
+  [gateL, gateR].forEach(G => { G.leaves.forEach(p => p.rotation.y = 0); G.bar.position.set(0, 1.55, 0.16); G.g.position.y = 0; });
+  outLight.intensity = 0; outGlowMat.opacity = 0; outHalo.material.opacity = 0; splinters.forEach(m => m.visible = false);
+  glowRails.forEach(m => m.visible = false); glowRailsR.forEach(m => m.visible = false); railLight.intensity = 0; sparks.forEach(sp => sp.material.opacity = 0);
+  lid.visible = true; lid.position.copy(pitCenter); lid.rotation.set(0, 0, 0); debris.forEach(m => m.visible = false); dust.forEach(x => x.material.opacity = 0);
+  scene.children.forEach(o => { if (o.userData.broken) o.visible = false; });
+  const D_STOP = uAtZ(br, STOP_Z) * L, D_HIT = uAtZ(br, GATE_Z + 0.85) * L;
+  const dOf = (x) => approachD(x, 2.6, D_STOP, 0);
+  let speed = CRUISE_V, shake = 0;
+  cart.visible = true;
+  if (t < T_GO) cruise(cart);
+  else if (t < 2.6) { placeRoute(cart, dOf(t), br); speed = realSpeed(dOf, t); rattle(cart, REAL, clamp01(speed / 14)); }
+  else placeRoute(cart, D_STOP, br);
+  const braking = t > 2.05 && t < 2.62;
+  // camera: chase → a higher view that shows the gate
+  const gp = gate.g.position, gateLook = new THREE.Vector3(gp.x, 1.7, gp.z);
+  { const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(gate.g.quaternion); gateLight.position.set(gp.x - fwd.x * 2.2, 3.0, gp.z - fwd.z * 2.2); gateLight.intensity = ok && t > 4.2 ? 0 : 7 * clamp01((t - 1.6) / 0.8); }
+  const stopCart = new THREE.Object3D(); placeRoute(stopCart, D_STOP, br); stopCart.updateMatrixWorld();
+  const gv = chaseView(stopCart, 6.4, 3.4); const gvPos = gv.pos;
+  let pos, look;
+  if (t < 2.0) ({ pos, look } = chaseView(cart, lerp(4.4, 5.0, clamp01(t - 1.3)), lerp(2.15, 2.9, clamp01(t - 1.3))));
+  else { const c = chaseView(cart, 5.0, 2.9), k = ease((t - 2.0) / 0.8); pos = c.pos.lerp(gvPos, k); look = c.look.lerp(gateLook, k); if (t >= 2.6) { pos.addScaledVector(new THREE.Vector3().subVectors(gateLook, pos).normalize(), Math.min(1.2, (REAL % 1000) * 0)); } }
+  if (t >= 2.6 && t < 2.95) { const br2 = 0.03 * Math.sin(REAL * 1.3); pos.y += br2; }   // breathing while held
+  if (ok) {
+    // unlock (bar lifts), doors swing open, light floods in, rails glow, then through into the light
+    const kb = ease((t - 3.0) / 0.3); gate.bar.position.y = 1.55 + kb * 1.7;
+    const ko = ease((t - 3.3) / 0.9); gate.leaves.forEach(p => p.rotation.y = p.userData.sx < 0 ? ko * 1.5 : -ko * 1.5);
+    const kl = clamp01((t - 3.3) / 0.7); outLight.intensity = 38 * kl; outGlowMat.opacity = kl; outHalo.material.opacity = 0.85 * kl;
+    const reveal = clamp01((t - 3.6) / 0.8);
+    glowRails.forEach(m => { m.visible = reveal > 0; revealFrom(m, gate.u - 0.02, reveal); }); glowMat.opacity = 0.95; glowHaloMat.opacity = 0.25;
+    if (t > 4.2) { const dRun = (x) => herm(x, 4.2, D_STOP, 0, 6.0, uAtZ(br, -21) * L, 16 * slopeAt(6.0)); placeRoute(cart, dRun(t), br); speed = realSpeed(dRun, t); rattle(cart, REAL, clamp01(speed / 14)); }
+    const cp = cart.position.clone();
+    sparks.forEach(sp => { const q = clamp01((t - 4.3 - sp.userData.delay) / 1.1); sp.material.opacity = q > 0 && q < 1 ? Math.sin(q * Math.PI) * (0.5 + 0.5 * Math.sin(REAL * 40 + sp.userData.ph)) : 0; const sz = sp.userData.size * (0.6 + q); sp.scale.set(sz, sz, sz); sp.position.copy(cp).add(new THREE.Vector3(sp.userData.dir.x * q, 1.0 + sp.userData.dir.y * q, sp.userData.dir.z * q)); });
+    if (t > 4.2) { const k = ease((t - 4.2) / 0.8), c = chaseView(cart, 5.0, 2.6, 10); pos = pos.lerp(c.pos, k); look = look.lerp(c.look, k); }
+    if (t > 3.3 && t < 3.6) shake = (1 - (t - 3.3) / 0.3) * 0.03;
+  } else {
+    // the gate only rattles … the cart lurches forward, slams into it, bounces back, and the ground gives way
+    if (t > 3.0 && t < 3.5) { const w = Math.sin((t - 3.0) * 60) * 0.025 * (1 - (t - 3.0) / 0.5); gate.leaves.forEach(p => p.rotation.y = w * p.userData.sx); gate.bar.position.y = 1.55 + Math.abs(w) * 2; }
+    let dC = D_STOP, tip = 0, drop = 0;
+    if (t >= 3.5 && t < 3.8) { const k = (t - 3.5) / 0.3; dC = lerp(D_STOP, D_HIT, k * k); speed = 12; }
+    else if (t >= 3.8 && t < 4.05) { const k = ease((t - 3.8) / 0.25); dC = lerp(D_HIT, D_STOP + 0.25, k); tip = -0.25 * Math.sin(k * Math.PI); }
+    else if (t >= 4.05) dC = D_STOP + 0.25;
+    if (t >= 3.5) placeRoute(cart, dC, br);
+    if (t >= 3.8 && t < 4.4) { const k = clamp01((t - 3.8) / 0.25); gate.leaves.forEach(p => p.rotation.y = -0.07 * Math.sin(k * Math.PI) * p.userData.sx); }
+    splinters.forEach(m => { const k = (t - 3.8 - m.userData.d) / 0.9; m.visible = k > 0 && k < 1; if (!m.visible) return;
+      const o = new THREE.Vector3(gp.x + (rand() * 0), 1.2, gp.z + 0.4); m.position.set(o.x + m.userData.v.x * k * 0.8, o.y + m.userData.v.y * k - 4.5 * k * k, o.z + m.userData.v.z * k); m.rotation.set(m.userData.s.x * k, m.userData.s.y * k, m.userData.s.z * k); });
+    // the ground (pit lid on the right branch) collapses under the cart
+    const lk = clamp01((t - 4.05) / 0.6);
+    lid.visible = lk < 1; lid.position.set(pitCenter.x, -lk * lk * 6, pitCenter.z); lid.rotation.set(lk * 0.5, 0, -lk * 0.35);
+    scene.children.forEach(o => { if (o.userData.broken) o.visible = t > 4.15; });
+    if (t > 4.15) { const k = clamp01((t - 4.15) / 0.85); drop = k * k * 7.5; tip = -k * 1.1; }
+    cart.position.y -= drop; cart.rotateX(tip); if (t > 4.15) cart.rotateZ(clamp01((t - 4.15) / 0.85) * 0.25);
+    cart.visible = t < 5.0;
+    dust.forEach(s => { const q = clamp01((t - 4.8 - s.userData.delay) / 1.1); s.material.opacity = q > 0 ? (1 - q) * 0.38 : 0; const sc = 0.5 + q * 1.5; s.scale.set(sc, sc, sc); s.position.set(pitCenter.x + s.userData.dir.x * q, -0.4 + s.userData.dir.y * q, pitCenter.z + s.userData.dir.z * q); });
+    if (t > 4.0) { const k = ease((t - 4.0) / 0.6); pos = pos.lerp(camPitPos, k); look = look.lerp(camPitLook, k); }
+    if (t > 3.8 && t < 4.25) shake = (1 - (t - 3.8) / 0.45) * 0.09;
+    if (t > 4.9 && t < 5.2) shake = (1 - (t - 4.9) / 0.3) * 0.05;
+    speed = t < 3.8 && t >= 3.5 ? 12 : t < 2.6 ? speed : 0;
+  }
+  if (braking) brakeSparks(cart, clamp01(1 - (t - 2.05) / 0.57), REAL); else if (t >= 2.62) wheelSparks.forEach(s => s.material.opacity = 0);
+  const fx = frameFx(speed, shake);
+  setCam(pos, look, fx.shake, REAL, fx.fov);
 }
 
 // ---------- the dash between questions: full speed, then back to cruising (never stops) ----------

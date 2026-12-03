@@ -46,7 +46,11 @@ const SEQ={
   q4:{src:'seq/q43d.html?q4&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['feint',{s:3.0}],['catch',{s:3.9}],['glow',{s:4.4}],['ok',{s:5.65}],['coin',{s:6.2}],['dash',{d:.05}],['brake',{d:3.4}],['next',{s:8.3}]],
     holds:[{s:.75,n:'go',l:'発進'},{s:2.99,n:'end',l:'結末（正解：線路が戻る）'},{s:8.25,n:'next',l:'次の問題を出す'}]},
   q4ng:{src:'seq/q4ng3d.html?q4ng&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['crumble',{s:2.05}],['ah',{s:2.2}],['creak',{s:2.6}],['fall',{s:3.05}],['land',{s:3.8}],['wrong',{s:4.2}]],
-    holds:[{s:.75,n:'go',l:'発進'},{s:2.99,n:'end',l:'結末（不正解：落ちる）'}]}
+    holds:[{s:.75,n:'go',l:'発進'},{s:2.99,n:'end',l:'結末（不正解：落ちる）'}]},
+  q5ok:{src:'seq/q5ok3d.html?q5ok&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['brake',{s:2.05}],['drum',{s:2.62}],['gate',{s:3.0}],['light',{s:3.3}],['glow',{s:3.6}],['ok',{s:4.3}],['coin',{s:4.6}],['clear',{s:5.9}],['count',{s:6.60}],['count',{s:6.72}],['count',{s:6.84}],['count',{s:6.96}],['count',{s:7.08}],['count',{s:7.20}],['count',{s:7.32}],['count',{s:7.44}],['count',{s:7.56}],['count',{s:7.68}],['stamp',{s:8.0}]],
+    holds:[{s:.75,n:'go',l:'発進'},{s:2.9,n:'end',l:'結末（正解：門が開く）'}]},
+  q5ng:{src:'seq/q5ng3d.html?q5ng&live',cues:[['pick',{s:.6}],['go',{s:1.0}],['brake',{s:2.05}],['drum',{s:2.62}],['gate',{s:3.0}],['crash',{s:3.8}],['fall',{s:4.15}],['land',{s:4.8}],['wrong',{s:5.0}],['over',{s:6.2}],['count',{s:6.600}],['count',{s:6.725}],['count',{s:6.850}],['count',{s:6.975}],['count',{s:7.100}],['count',{s:7.225}],['count',{s:7.350}],['count',{s:7.475}]],
+    holds:[{s:.75,n:'go',l:'発進'},{s:2.9,n:'end',l:'結末（不正解：門に激突）'}]}
 };
 const HUSH=[1.93,2.05];
 const FR={};
@@ -67,14 +71,14 @@ function show(k){Object.entries(FR).forEach(([kk,f])=>f.classList.toggle('on',kk
 function play(k,opt){frameOf(k);pending=Object.assign({k},opt||{});$('load').style.display=ready(k)?'none':'block';}
 function startPending(){
   const {k,from,autoGo}=pending;pending=null;$('load').style.display='none';
-  cur=k;show(k);BDS.stopSounds();
+  cur=k;show(k);BDS.stopSounds();BDS.loopStop();
   const w=FR[k].contentWindow;const ct=cueTimes(k);let r=invRemap(w,.5);   // 「監督の選択」の札の少し前から
   if(from&&from!=='start'){const c=ct.find(x=>x[0]===from);if(c)r=Math.max(0,c[1]-2.6);}
   seqReal=r;lastWall=wall();dash0=null;held=null;auto=!!autoGo;
   fired=new Set(ct.filter(x=>x[1]<r-0.01).map(x=>x[0]+'@'+x[1]));
   passed=new Set(holdTimes(k).filter(h=>h.r<r-0.01).map(h=>h.n+'@'+h.r));mode='play';report();
 }
-function idle(){mode='idle';held=null;BDS.stopSounds();report();}
+function idle(){mode='idle';held=null;BDS.stopSounds();BDS.loopStop();report();}
 function cue(){if(mode==='play'&&held){passed.add(held.n+'@'+held.r);held=null;report();}}
 let lastRep='';
 function report(force){
@@ -94,11 +98,11 @@ function tick(){
       const h=holdTimes(cur).find(h=>!passed.has(h.n+'@'+h.r)&&h.r>=seqReal-1e-6&&h.r<=nxt);
       if(h){seqReal=h.r;held=h;heldAt=now;report();}else seqReal=nxt;
     }else if(auto&&now-heldAt>1.6){cue();}
-    if(held&&held.n==='end'&&!MONITOR&&now-lastCreak>2.4&&now-heldAt>1.0){lastCreak=now;BDS.sfx('creak');}
+    if(held&&held.n==='end'&&!MONITOR&&!/^q5/.test(cur)&&now-lastCreak>2.4&&now-heldAt>1.0){lastCreak=now;BDS.sfx('creak');}
     w.HOLD_SEQ=null;
     if(w.DASH_START!=null&&seqReal>=w.DASH_START){if(dash0==null)dash0=now-(seqReal-w.DASH_START);w.DASH_D=now-dash0;}else{w.DASH_D=null;dash0=null;}
     w.renderAt(seqReal);
-    if(!MONITOR)cueTimes(cur).forEach(([n,t])=>{const id=n+'@'+t;if(!fired.has(id)&&seqReal>=t){fired.add(id);BDS.sfx(n);}});
+    if(!MONITOR)cueTimes(cur).forEach(([n,t])=>{const id=n+'@'+t;if(!fired.has(id)&&seqReal>=t){fired.add(id);if(n==='drum')BDS.loop('drum');else{if(n==='gate')BDS.loopStop();BDS.sfx(n);}}});
     report();
   }else{w.HOLD_SEQ=0;w.DASH_D=null;w.renderAt(0);}
   if(!MONITOR){const s=mode==='play'?remap(w,seqReal):0;const hush=mode==='play'&&s>=HUSH[0]&&s<HUSH[1];BDS.running(hush?0:(w.CART_SPEED||0),now);}
@@ -111,7 +115,7 @@ function handle(m){
   if(m.cmd==='play'&&SEQ[m.seq])play(m.seq,{from:m.from,autoGo:m.auto});
   else if(m.cmd==='cue')cue();
   else if(m.cmd==='idle')idle();
-  else if(m.cmd==='sfx'){if(!MONITOR){if(m.name==='rumble'){BDS.sfx('rumble');}else BDS.sfx(m.name);}}
+  else if(m.cmd==='sfx'){if(!MONITOR){BDS.loopStop();if(m.name==='rumble'){BDS.sfx('rumble');}else BDS.sfx(m.name);}}
 }
 if(MONITOR){
   BDS.setAllow(()=>false);$('vst').style.display='none';

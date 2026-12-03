@@ -37,8 +37,27 @@ const SFX={
   catch(){[310,780,1210,1740].forEach((f,i)=>tone(f,0,.7-i*.1,'sine',.22-i*.04));noise(0,.12,.4,'highpass',1800);tone(80,0,.3,'sine',.5);},
   dash(){noise(0,1.4,.5,'bandpass',200,3200,1.2);tone(70,0,1.2,'sawtooth',.06,140);},
   brake(){tone(2500,0,1.0,'sawtooth',.05,1800);tone(3100,0,1.0,'sawtooth',.035,2300);noise(0,1.0,.25,'bandpass',4200,2800,6);},
-  next(){noise(0,.35,.3,'bandpass',800,3000,1.2);}
+  next(){noise(0,.35,.3,'bandpass',800,3000,1.2);},
+  drum(){for(let i=0;i<20;i++)noise(i*.05,.045,.22+i*.006,'bandpass',1700,0,1.4);tone(70,0,1.0,'sine',.12);},
+  gate(){noise(0,.06,.5,'bandpass',2600,0,3);tone(420,0,.12,'square',.12);tone(1100,.08,.3,'triangle',.18,700);noise(.12,.05,.4,'bandpass',1800,0,3);},
+  light(){[784,988,1175,1568].forEach((f,i)=>tone(f,i*.09,1.3,'sine',.15));noise(0,1.3,.12,'highpass',5000,9000);},
+  crash(){tone(60,0,.55,'sine',.85,32);noise(0,.5,.65,'lowpass',1400,180,.7);for(let i=0;i<7;i++)noise(.03+Math.random()*.25,.05,.35,'bandpass',800+Math.random()*1800,0,2);},
+  clear(){[523,659,784].forEach((f,i)=>tone(f,i*.13,.2,'square',.12));tone(1047,.39,1.0,'square',.14);tone(523,.39,1.0,'triangle',.14);tone(784,.39,1.0,'triangle',.1);},
+  over(){[392,370,349].forEach((f,i)=>tone(f,i*.36,.34,'sawtooth',.12));tone(330,1.08,1.1,'sawtooth',.12,210);},
+  count(){tone(1500,0,.045,'square',.08);},
+  stamp(){tone(95,0,.3,'sine',.65,55);noise(0,.14,.55,'lowpass',900);}
 };
+/* ---- くり返し（ドラムロール）：結末の合図を待つ間ずっと鳴らす ---- */
+let LOOP=null;
+function loop(n){loopStop();if(!ALLOW())return;const c=SOUNDS[n]||{};if(c.mode==='off')return;const vol=typeof c.vol==='number'?c.vol:1;
+  const a=ac();if(!a)return;
+  if(c.mode==='file'&&c.file){const L={n,src:null,gain:null,dead:false};LOOP=L;
+    loadBuf(c.file).then(buf=>{if(L.dead)return;const s=a.createBufferSource();s.buffer=buf;s.loop=true;const g=a.createGain();g.gain.value=VOL*vol;s.connect(g).connect(out());s.start();L.src=s;L.gain=g;rep({n,mode:'file',file:c.file,res:a.state==='running'?'ok':'blocked'});})
+      .catch(()=>{if(!L.dead){LOOP=null;loopSynth(n,vol);}});return;}
+  loopSynth(n,vol);}
+function loopSynth(n,vol){const once=()=>{GAIN=vol;try{SFX[n]&&SFX[n]();}catch(e){}GAIN=1;};once();LOOP={n,iv:setInterval(once,1000),dead:false};rep({n,mode:'synth',res:AC&&AC.state==='running'?'ok':'blocked'});}
+function loopStop(){if(!LOOP)return;const L=LOOP;LOOP=null;L.dead=true;if(L.iv)clearInterval(L.iv);
+  if(L.gain&&AC){try{L.gain.gain.setTargetAtTime(0,AC.currentTime,.05);}catch(e){}setTimeout(()=>{try{L.src&&L.src.stop();}catch(e){}},300);}}
 /* ---- 音ファイル（se/ の中）を Web Audio で鳴らす ---- */
 const BUF={};
 function loadBuf(file){const a=AC;if(!a)return Promise.reject();
@@ -85,7 +104,7 @@ function running(speed,now){
 function runningStop(){if(RUN.gain&&AC)RUN.gain.gain.setTargetAtTime(0,AC.currentTime,.1);RUN.nextClack=0;}
 function stopSounds(){SRC.forEach(s=>{try{s.stop();}catch(e){}});SRC.clear();}
 window.BDS={
-  sfx,stopSounds,running,runningStop,
+  sfx,stopSounds,running,runningStop,loop,loopStop,
   setVol(v){if(typeof v==='number')VOL=v;},
   setBase(b){BASE=b;},
   setSounds(o){const old=JSON.stringify(SOUNDS.rumble||{});SOUNDS=o||{};if(JSON.stringify(SOUNDS.rumble||{})!==old)rumbleStop();

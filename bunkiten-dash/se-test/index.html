@@ -125,6 +125,14 @@ const SLOT={
  dash:{t:'猛ダッシュ（風を切る）',d:'次の問題へ向かう一本道で全速力になるとき',c:[[SY],['ドッ…ヒュオッ（爆発＋風）','sk_explosive-impact-whoosh.mp3'],['ザァァ↑（ノイズ・長め）','sk_white-noise-riser-1.mp3'],['ブワッ（大きめ）','sk_big-whoosh-swipe.mp3'],['グォォ↑（加速）','sk_accelerating-cinematic-riser.mp3']]},
  brake:{t:'ブレーキの火花（キーッ）',d:'一本道の終わりで速さを落とし、車輪から火花が出るとき',c:[[SY],['シャリリ（シンバルをこする）','sk_cymbal-scrape.mp3'],['シュリン（金属）','sk_metal-skimmer-whoosh.mp3'],['シュッ（金属・短い）','sk_fast-metal-whoosh.mp3'],['シャッ（こする）','kn_scratch.mp3']]},
  next:{t:'次の問題を出す（箱が戻る）',d:'［次の問題を出す］の合図で、選択肢の箱が左右から戻ってくるとき',c:[[SY],['シュッ（スワイプ）','sk_swipe-ui-transition.mp3'],['ヒュッ（短い）','sk_quick-air-whoosh.mp3'],['ふわっと広がる','kn_maximize.mp3'],['ピョコッ','sk_cute-pop-up-zip.mp3']]},
+ drum:{t:'ドラムロール（門の前で溜める）',d:'第5問：門の手前で止まってから［結末］の合図まで、くり返し鳴り続けます',c:[[SY],['ドゥルルル（スネア・長め）','sk_snare-drumroll.mp3'],['ドゥルル（電子・短め）','sk_dubstep-drum-roll.mp3']]},
+ gate:{t:'門の錠前（ガチャ）',d:'第5問：［結末］の合図の直後。正解なら閂（かんぬき）が上がり、不正解なら門がガタガタ揺れるだけ',c:[[SY],['カチャッ（南京錠・短い）','sk_small-padlock-opening.mp3'],['ガチャ（掛け金）','kr_metalLatch.mp3'],['ギィ…（扉が開く）','kr_doorOpen_2.mp3']]},
+ light:{t:'門の向こうの光',d:'第5問の正解：門が開いて外の光が差し込むとき',c:[[SY],['ファーン↑（逆再生の鐘）','sk_reverse-bell-sweep.mp3'],['ポーン（あたたかいピアノの鐘）','sk_warm-piano-bell.mp3'],['シャーン（金属の上昇＋一撃）','sk_metallic-riser-hit.mp3'],['キラキラ（ガラス）','sk_glassy-shimmer.mp3']]},
+ crash:{t:'門に激突（ドガッ）',d:'第5問の不正解：開かない門にトロッコがぶつかって木片が飛ぶとき',c:[[SY],['ゴッ（木・重い）','ki_wood_heavy.mp3'],['バタン（扉が閉まる）','kr_doorClose_4.mp3'],['バキッ（砕ける）','ks_explosion_crunch.mp3'],['シャーン（シンバル）','sk_short-crash-cymbal.mp3']]},
+ clear:{t:'MISSION CLEAR（結果）',d:'第5問の正解：画面が白く光って結果カードが出るとき',c:[[SY],['パパパーン（金管・長め）','sk_brass-fanfare-stinger.mp3'],['ファンファーレ（短め）','sk_victory-fanfare-sting.mp3'],['ワーッ（スタジアムの拍手）','sk_stadium-crowd-applause.mp3'],['パチパチ（拍手）','sk_crowd-clapping.mp3']]},
+ over:{t:'MISSION FAILED（結果）',d:'第5問の不正解：画面が暗くなって結果カードが出るとき',c:[[SY],['ブォーン↓（逆再生の低いシンバル）','sk_low-reversed-crash.mp3'],['プワワ〜ン（低いラッパ）','sk_horn-fail-wah-wah-low.mp3'],['プップクプー（パーティーラッパ）','sk_fail-party-horn-wah-wah.mp3']]},
+ count:{t:'ポイントを数える（カチカチ）',d:'結果カードで獲得ポイントが 0 から数え上がるとき、1点ごとに鳴ります',c:[[SY],['カチッ（短い）','sk_tick-1.mp3'],['チリン（ガラス）','kn_glass.mp3']]},
+ stamp:{t:'PERFECT!! のハンコ',d:'第5問の正解で全問正解（10pt）のとき、「PERFECT!!」がドンと押されるとき',c:[[SY],['ドン（短い一撃）','sk_hit-4.mp3'],['ゴッ（木・重い）','ki_wood_heavy.mp3'],['キラリン（達成）','sk_achievement-sparkle.mp3']]},
 };
 /* 場面（ステップ）。plays：［流す］ボタン（seq＝演出、from＝どの音の少し前から） */
 const STEPS=[
@@ -135,10 +143,11 @@ const STEPS=[
  {id:'ok',n:'④ 正解',t:'④ 正解',p:'判定の地点で線路が光ってつながり、そのまま自動でダッシュへ',plays:[{seq:'ok',l:'合図で進める（本番と同じ）'},{seq:'ok',from:'glow',auto:true,l:'止まらずに流す（光る少し前から）'}],k:['glow','ok','coin'],flow:[['線路が光る','glow'],['正解！','ok'],['＋2pt','coin']]},
  {id:'q4',n:'⑤ 第4問',t:'⑤ 第4問（宙ぶらりん → 結末）',p:'正解でも不正解でも落ちかけて止まり、［結末］の合図で分かれます。崩れる・「あっ！」・光る・正解！などは③④で選んだ音を使います',plays:[{seq:'q4',l:'正解（フェイント）を合図で進める'},{seq:'q4ng',l:'不正解（ゲームオーバー）を合図で進める'},{seq:'q4',from:'creak',auto:true,l:'正解を止まらずに流す'},{seq:'q4ng',from:'creak',auto:true,l:'不正解を止まらずに流す'}],k:['creak','feint','catch'],flow:[['宙ぶらりん','creak'],['［結末］の合図','@end'],['…と思いきや！？（正解）','feint'],['受け止める（正解）','catch']]},
  {id:'dash',n:'⑥ ダッシュ',t:'⑥ 一本道ダッシュ → 次の問題',p:'全速力で一本道を走り、速さを落として回答待ちへ。［次の問題を出す］の合図で箱が戻る',plays:[{seq:'ok',from:'dash',l:'合図で進める（ダッシュの少し前から）'}],k:['dash','brake','next'],flow:[['猛ダッシュ','dash'],['ブレーキの火花','brake'],['［次の問題を出す］の合図','@next'],['箱が戻る','next']]},
+ {id:'q5',n:'⑦ 第5問',t:'⑦ 第5問（最後の門 → 結果）',p:'門の手前で止まってドラムロール。［結末］の合図で、正解なら門が開いて MISSION CLEAR、不正解なら門に激突して落ち MISSION FAILED。「監督の選択」「発進」「ブレーキ」「光る」「正解！」「+2pt」「落ちる」「穴の底」「不正解」は②〜⑥で選んだ音を使います',plays:[{seq:'q5ok',l:'正解（門が開く）を合図で進める'},{seq:'q5ng',l:'不正解（門に激突）を合図で進める'},{seq:'q5ok',from:'drum',auto:true,l:'正解を止まらずに流す'},{seq:'q5ng',from:'drum',auto:true,l:'不正解を止まらずに流す'}],k:['drum','gate','light','crash','clear','over','count','stamp'],flow:[['門の手前で止まる → ドラムロール','drum'],['［結末］の合図','@end'],['錠前（正解：開く／不正解：揺れるだけ）','gate'],['外の光が差し込む（正解）','light'],['門に激突（不正解）','crash'],['MISSION CLEAR（正解）','clear'],['MISSION FAILED（不正解）','over'],['ポイントを数える','count'],['PERFECT!!（全問正解）','stamp']]},
  {id:'sum',n:'まとめ',t:'まとめ：選んだ音を確かめてコピー'},
 ];
-const SQN={fail:'不正解',ok:'正解',q4:'第4問（正解）',q4ng:'第4問（不正解）'};
-const ORDER=['rumble','clack','pick','go','crumble','ah','fall','land','wrong','half','glow','ok','coin','creak','feint','catch','dash','brake','next'];
+const SQN={fail:'不正解',ok:'正解',q4:'第4問（正解）',q4ng:'第4問（不正解）',q5ok:'第5問（正解）',q5ng:'第5問（不正解）'};
+const ORDER=['rumble','clack','pick','go','crumble','ah','fall','land','wrong','half','glow','ok','coin','creak','feint','catch','dash','brake','next','drum','gate','light','crash','clear','over','count','stamp'];
 const K='bd_audition_v1';let sel={};try{sel=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
 let VOL=.8;try{const v=parseFloat(localStorage.getItem('bd_audition_vol'));if(v>=0&&v<=1)VOL=v}catch(e){}
 const sounds=()=>{const o={};ORDER.forEach(k=>{const f=sel[k];o[k]=f?{mode:'file',file:f,vol:1}:{mode:'synth',vol:1}});return o};
