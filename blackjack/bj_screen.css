@@ -337,3 +337,13 @@ body.L-back #tut{display:none!important}
 #tut .tstep{flex:none;font-size:24px;font-weight:900;color:#fff;background:#e3142d;border-radius:12px;padding:6px 14px}
 body.prestart.tutsum #total{opacity:1}  /* ルール説明の2・3番目は合計欄（8）を見せる */
 #tut .tzoom{z-index:1}
+
+/* 10面ダイス（2026-12-04） */
+.die.d10{width:240px;height:240px}
+.die.d10 .d10svg{display:block;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+.die.d10 .d10svg{overflow:visible}
+.die.d10 .d10n{font-family:var(--font-num);font-weight:900;font-size:50px;fill:#e3142d}
+.die.d10 .d10u{fill:#e3142d}
+.die.d10 polygon{stroke:rgba(150,20,35,.55);stroke-width:2;stroke-linejoin:round}
+.die.d10.landed .d10svg{animation:d10land .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes d10land{0%{transform:scale(1.18)}100%{transform:scale(1)}}

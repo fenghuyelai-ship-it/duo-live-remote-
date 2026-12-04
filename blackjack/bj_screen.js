@@ -348,6 +348,50 @@ function endBig(){document.body.classList.remove('bigfx','hidetotal');}
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 function faceHTML(n){let h='';for(let i=1;i<=9;i++)h+=PIPS[n].includes(i)?'<i></i>':'<span></span>';return h;}
 const ROT={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};
+/* 10面ダイス（2026-12-04 作り直し）：五角形のトラペゾヘドロンを3Dモデルとして計算し、見えている面だけを描く。
+   数字は各面の向きに合わせて斜めに貼る（遠近で縮む）。6と9は下線で見分ける。止まったときは出た目の面が正面 */
+const D10=(()=>{
+  const H=1.0,c36=Math.cos(Math.PI/5),Z=H*(1-c36)/(1+c36),R=1.0;
+  const U=[],L=[];for(let k=0;k<5;k++){const a=2*Math.PI*k/5,b=a+Math.PI/5;U.push([R*Math.cos(a),R*Math.sin(a),Z]);L.push([R*Math.cos(b),R*Math.sin(b),-Z]);}
+  const T=[0,0,H],B=[0,0,-H];const F=[];
+  const TOP=[1,7,3,9,5],BOT=[10,4,8,2,6];   // 向かい合う面の和は11
+  for(let k=0;k<5;k++){F.push({v:[T,U[k],L[k],U[(k+1)%5]],n:TOP[k],apex:T});F.push({v:[B,L[k],U[(k+1)%5],L[(k+1)%5]],n:BOT[k],apex:B});}
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=Math.hypot(...a);return[a[0]/l,a[1]/l,a[2]/l];};
+  F.forEach(f=>{const c=[0,0,0];f.v.forEach(p=>{c[0]+=p[0]/4;c[1]+=p[1]/4;c[2]+=p[2]/4;});f.c=c;let n=nrm(cross(sub(f.v[1],f.v[0]),sub(f.v[3],f.v[0])));if(dot(n,c)<0)n=n.map(x=>-x);f.nm=n;
+    f.up=nrm(sub(f.apex,c));});   // 数字の「上」＝面のとがった頂点の向き
+  const mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j])),ap=(M,v)=>[dot(M[0],v),dot(M[1],v),dot(M[2],v)];
+  const rotAxis=(ax,t)=>{const [x,y,z]=nrm(ax),c=Math.cos(t),s=Math.sin(t),C=1-c;return[[c+x*x*C,x*y*C-z*s,x*z*C+y*s],[y*x*C+z*s,c+y*y*C,y*z*C-x*s],[z*x*C-y*s,z*y*C+x*s,c+z*z*C]];};
+  // 出た目 v の面を正面（少し上向き）に、数字がまっすぐ読める向きにする回転
+  function finalFor(v){const f=F.find(q=>q.n===v);const n=f.nm,u=f.up,r=cross(u,n);   // 面の座標系（右・上・法線）
+    const M=[r,u,n];                                   // 面→(右,上,手前) へ
+    const tilt=rotAxis([1,0,0],-0.42);                 // 少し上から見下ろす（立体に見せる）
+    return mul(tilt,M);}
+  const LIGHT=nrm([-0.45,0.6,0.85]);
+  function build(){const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','-130 -130 260 260');svg.setAttribute('width','240');svg.setAttribute('height','240');svg.setAttribute('class','d10svg');
+    const g=document.createElementNS(NS,'g');svg.appendChild(g);
+    const els=F.map(()=>{const grp=document.createElementNS(NS,'g');const p=document.createElementNS(NS,'polygon');const t=document.createElementNS(NS,'text');t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');t.setAttribute('class','d10n');const u=document.createElementNS(NS,'rect');u.setAttribute('class','d10u');u.setAttribute('x','-13');u.setAttribute('y','21');u.setAttribute('width','26');u.setAttribute('height','5');u.setAttribute('rx','2');grp.appendChild(p);grp.appendChild(t);grp.appendChild(u);g.appendChild(grp);return{grp,p,t,u};});
+    return{svg,g,els};}
+  function draw(o,M){const S=96,P=4.2;   // 大きさと遠近（カメラの距離）
+    const proj=v=>{const w=ap(M,v);const k=P/(P-w[2]);return[w[0]*S*k,-w[1]*S*k,w[2]];};
+    const order=F.map((f,i)=>({f,i,z:ap(M,f.c)[2]})).sort((a,b)=>a.z-b.z);
+    order.forEach(({f,i},rank)=>{const e=o.els[i];o.g.appendChild(e.grp);
+      const nz=ap(M,f.nm);if(nz[2]<=0.02){e.grp.style.display='none';return;}e.grp.style.display='';
+      const pts=f.v.map(proj);e.p.setAttribute('points',pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));
+      const lam=Math.max(0,dot(nz,LIGHT)),sh=0.5+0.5*lam;const col=`rgb(${Math.round(255*sh)},${Math.round(250*sh)},${Math.round(246*sh)})`;
+      e.p.setAttribute('fill',col);
+      // 数字：面の上に貼る（右と上の向きを投影して、変形行列にする）
+      const c=proj(f.c),uu=proj(f.c.map((x,j)=>x+f.up[j]*0.1)),rr=cross(f.up,f.nm),rp=proj(f.c.map((x,j)=>x+rr[j]*0.1));
+      const ux=(uu[0]-c[0])/0.1/S,uy=(uu[1]-c[1])/0.1/S,rx=(rp[0]-c[0])/0.1/S,ry=(rp[1]-c[1])/0.1/S;
+      const off=0.06;  // 数字を面のまん中より少し下（広いほう）へ
+      e.t.setAttribute('transform',`matrix(${rx},${ry},${-ux},${-uy},${(c[0]-ux*S*off).toFixed(2)},${(c[1]-uy*S*off).toFixed(2)})`);
+      e.t.textContent=f.n;const op=Math.min(1,nz[2]*2.2).toFixed(2);e.t.setAttribute('opacity',op);
+      e.u.setAttribute('transform',e.t.getAttribute('transform'));e.u.style.display=(f.n===6||f.n===9)?'':'none';e.u.setAttribute('opacity',op);});}  // 6と9の下線は自前で描く
+  // 転がす：最後の向き × （減っていく回転）。終わりにぴたりと止まる
+  function roll(o,v,ms,done){const Mf=finalFor(v);const ax=nrm([Math.random()-.5,Math.random()-.5,Math.random()-.5]);const turns=(3+Math.random()*1.5)*2*Math.PI;const t0=performance.now();
+    (function step(){const e=Math.min(1,(performance.now()-t0)/ms);const k=1-Math.pow(1-e,3);draw(o,mul(Mf,rotAxis(ax,turns*(1-k))));if(e<1)requestAnimationFrame(step);else if(done)done();})();}
+  return{build,draw,roll,finalFor};
+})();
+function setDN(el,n){el.textContent=n;}
 async function fxDice(f,my){
   busyBig();dim.className='strong';
   const row=document.createElement('div');row.className='diceRow';fx.appendChild(row);
@@ -355,6 +399,7 @@ async function fxDice(f,my){
   f.dice.forEach((v,i)=>{
     const d=document.createElement('div');d.className='die';
     if(faces===6){d.innerHTML=`<div class="cube">${[1,2,3,4,5,6].map(n=>`<div class="f f${n}">${faceHTML(n)}</div>`).join('')}</div>`;}
+    else if(faces===10){const o=D10.build();d.appendChild(o.svg);d.classList.add('d10');d._d10=o;D10.draw(o,D10.finalFor(v));}  // 2026-12-04 10面ダイスは3Dモデルから描く（お嬢）
     else{d.innerHTML=`<div class="dchip"><span class="dn">?</span><small>D${faces}</small></div>`;}
     row.appendChild(d);cubes.push({d,v});
     d.animate([{transform:`translate(${-1400+i*120}px,-200px) rotate(-400deg)`},{transform:'translate(0,0) rotate(0)'}],{duration:900,easing:'cubic-bezier(.2,.9,.3,1)'});
@@ -366,7 +411,7 @@ async function fxDice(f,my){
       c.style.transition=`transform ${1.7+i*.25}s cubic-bezier(.15,.7,.25,1)`;
       c.style.transform=`rotateX(${rx+720+360*i}deg) rotateY(${ry+1080}deg)`;});
   }else{
-    const t0=performance.now();cubes.forEach(({d,v},i)=>{const el=d.querySelector('.dchip .dn');(function spin(){const e=performance.now()-t0;if(e<1700+i*250){el.textContent=1+Math.floor(Math.random()*faces);setTimeout(spin,70+e/30);}else el.textContent=v;})();});
+    const t0=performance.now();cubes.forEach(({d,v},i)=>{if(d._d10){D10.roll(d._d10,v,1700+i*250,()=>d.classList.add('landed'));return;}const el=d.querySelector('.dchip .dn');(function spin(){const e=performance.now()-t0;if(e<1700+i*250){setDN(el,1+Math.floor(Math.random()*faces));setTimeout(spin,70+e/30);}else setDN(el,v);})();});
   }
   await sleep(1800+(f.dice.length-1)*250);if(my!==abortFx)return;
   sfx('land');
