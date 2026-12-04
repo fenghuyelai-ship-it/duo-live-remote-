@@ -347,3 +347,18 @@ body.prestart.tutsum #total{opacity:1}  /* ルール説明の2・3番目は合�
 .die.d10 polygon{stroke:rgba(150,20,35,.55);stroke-width:2;stroke-linejoin:round}
 .die.d10.landed .d10svg{animation:d10land .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes d10land{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* ルール説明の小さな動き（2026-12-04） */
+#tut .tring{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1)}
+#tut .tfade{animation:tfade .4s ease-out both}
+@keyframes tfade{from{opacity:0}to{opacity:1}}
+#tut .tslide{animation:tslide .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tslide{from{opacity:0;transform:translateX(64px)}to{opacity:1;transform:none}}
+#tut .tpop{animation:tpop .5s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes tpop{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
+#tut .tflip{animation:tflip .5s ease-out both;transform-origin:50% 50%}
+@keyframes tflip{0%{opacity:0;transform:scale(1.6) rotateY(90deg)}100%{opacity:1;transform:none}}
+#tut .tbang{animation:tbang .45s cubic-bezier(.2,1.6,.4,1) .35s both}
+@keyframes tbang{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+#tut .tbounce{animation:tbounce .55s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes tbounce{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}

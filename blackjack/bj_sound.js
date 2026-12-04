@@ -31,6 +31,10 @@ const SFX={
   draw(){tone(660,0,.3,'sine',.25);tone(660,.35,.6,'sine',.25);}
 };
 SFX.hbust=SFX.bust;
+/* ルール説明の小さな音（2026-12-04 お嬢）：場面が変わる＝めくり（ピロッ）／＋8＝ポップ（ポポン）／STOPの札＝電子音（ピッ） */
+SFX.tutnext=function(){noise(0,.05,.14,2200);tone(1175,.02,.07,'triangle',.16);tone(1568,.07,.09,'triangle',.14);};
+SFX.tutpop=function(){tone(520,0,.07,'sine',.28,820);tone(780,.08,.08,'sine',.26,1180);};
+SFX.tutstop=function(){tone(1480,0,.1,'square',.09);};
 /* 効果音の差し替え：操作画面④設定 → state.sounds = {名前:{mode:'synth'|'file'|'off', file:'○○.mp3', vol:0〜2}}
    file のときは このフォルダの se/ の中のファイルを鳴らす。読めなければ合成音に戻す */
 const AUD={},PLAYING=new Set();let SOUNDS={},FORCE=false;
@@ -83,6 +87,7 @@ window.BJS={
   base:'se/',
   // 名前と見出し（操作画面の一覧の順）
   SLOTS:[
+    ['tutnext','ルール説明：場面が変わる'],['tutpop','ルール説明：＋8が出る'],['tutstop','ルール説明：STOPの札'],
     ['start','スタート（カードを配りはじめる）'],['deal','カードが1枚置かれる'],['flipl','配ったカードがめくれる'],
     ['zoom','1回目のクリック（カードが拡大）'],['flip','2回目のクリック（カードがめくれる）'],['coin','加点のチップ・基礎点が決まる'],
     ['tick','合計のカウントアップ（1ずつ）'],['heart','心音（合計20のとき2秒ごと）'],

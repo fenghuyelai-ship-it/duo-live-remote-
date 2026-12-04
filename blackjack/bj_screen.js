@@ -103,26 +103,34 @@ function render(){
 const TUT_CARD={id:'tut',lines:['たこの足は','何本？'],answer:8,status:'done'};
 const TUT_SPOTS=[[{x:32,y:56,w:1856,h:960}],[{x:304,y:112,w:1088,h:760}],[{x:512,y:392,w:432,h:288},{x:1440,y:248,w:432,h:128}],[{x:512,y:392,w:432,h:288},{x:1440,y:248,w:432,h:128}],[{x:736,y:336,w:448,h:288}],[]];
 let tutEl=null,tutKey='';
+let tutPrev=null,tutPrevI=-1;  // 前の場面の光の場所（次の場所へ滑らせる）
 function renderTut(){
   const t=S.tut&&S.started===false?S.tut:null;
   const key=t?JSON.stringify(t):'';if(key===tutKey)return;tutKey=key;
   if(!tutEl){tutEl=document.createElement('div');tutEl.id='tut';document.body.appendChild(tutEl);}
   document.body.classList.toggle('tutsum',!!(t&&t.i>=2&&t.i<=3));
-  if(!t){tutEl.innerHTML='';tutEl.style.display='none';return;}
+  if(!t){tutEl.innerHTML='';tutEl.style.display='none';tutPrev=null;tutPrevI=-1;return;}
   tutEl.style.display='block';
-  const sp=TUT_SPOTS[t.i]||[];
-  const holes=sp.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="24" fill="#000"/>`).join('');
-  const rings=sp.map(r=>`<div class="tring" style="left:${r.x-8}px;top:${r.y-8}px;width:${r.w+16}px;height:${r.h+16}px"></div>`).join('');
+  /* 2026-12-04 小さな動き（お嬢）：光は前の場所から滑って移る／見出しは横から入る／カードはふわっと・めくり・＋8はポン／STOPは弾む。どれも1秒以内 */
+  const sp=TUT_SPOTS[t.i]||[],first=!tutPrev,from=tutPrev||sp,D='0.45s';  // 説明のはじめは小さい四角から広げず、その場にふわっと出す
+  const fromOf=(r,k)=>from[k]||from[0]||{x:r.x+r.w/2-40,y:r.y+r.h/2-40,w:80,h:80};
+  const holes=sp.map((r,k)=>{const f=fromOf(r,k);return `<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="24" fill="#000">`+
+    ['x','y','width','height'].map((a,n)=>`<animate attributeName="${a}" from="${[f.x,f.y,f.w,f.h][n]}" to="${[r.x,r.y,r.w,r.h][n]}" dur="${D}" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/>`).join('')+`</rect>`;}).join('');
+  const rings=sp.map((r,k)=>{const f=fromOf(r,k);return `<div class="tring" data-to="${r.x-8},${r.y-8},${r.w+16},${r.h+16}" style="left:${f.x-8}px;top:${f.y-8}px;width:${f.w+16}px;height:${f.h+16}px"></div>`;}).join('');
   let extra='';
-  if(t.i===1){extra+=`<div class="zoom tzoom" style="left:320px;top:144px;width:1056px;height:640px">${cardHTML(Object.assign({},TUT_CARD,{status:'idle'}),0,true)}<div class="zribbon">CHOOSE!</div><div class="zsub">この問題に挑戦！</div></div>`;}  // 本番の拡大と同じ見た目・同じ文字の大きさ（2026-12-04 お嬢「もじちっちゃい」）  // 問題を大きく見せる（答えはまだ）
-  if(t.i>=2&&t.i<=3){extra+=`<div class="card done tcard" style="left:512px;top:392px">${cardHTML(TUT_CARD,0,false)}</div>`;}
-  if(t.i===2){extra+=`<div class="tplus">＋8</div>`;}
-  if(t.i===4){extra+=`<div class="tstop"><b>STOP</b><span>好きなところで</span></div>`;}
-  tutEl.innerHTML=`<svg width="1920" height="1080" class="tdim"><defs><mask id="tmask"><rect width="1920" height="1080" fill="#fff"/>${holes}</mask></defs>
+  if(t.i===1){extra+=`<div class="zoom tzoom tpop" style="left:320px;top:144px;width:1056px;height:640px">${cardHTML(Object.assign({},TUT_CARD,{status:'idle'}),0,true)}<div class="zribbon">CHOOSE!</div><div class="zsub">この問題に挑戦！</div></div>`;}  // 本番の拡大と同じ見た目・同じ文字の大きさ（答えはまだ）
+  if(t.i>=2&&t.i<=3){extra+=`<div class="card done tcard${t.i===2&&tutPrevI===1?' tflip':''}" style="left:512px;top:392px">${cardHTML(TUT_CARD,0,false)}</div>`;}
+  if(t.i===2){extra+=`<div class="tplus tbang">＋8</div>`;}
+  if(t.i===4){extra+=`<div class="tstop tbounce"><b>STOP</b><span>好きなところで</span></div>`;}
+  tutEl.innerHTML=`<svg width="1920" height="1080" class="tdim${first?' tfade':''}"><defs><mask id="tmask"><rect width="1920" height="1080" fill="#fff"/>${holes}</mask></defs>
     <rect width="1920" height="1080" fill="rgba(8,20,14,${sp.length?.62:.35})" mask="url(#tmask)"/></svg>${extra}${rings}
-    <div class="thead"><span class="tstep">ルール説明 ${t.i+1}/${t.n}</span>${esc(t.title)}</div>`;
+    <div class="thead tslide"><span class="tstep">ルール説明 ${t.i+1}/${t.n}</span>${esc(t.title)}</div>`;
   const zq=tutEl.querySelector('.tzoom .qtext');if(zq)fitLines(zq,1056-220,640-180,172);
   const q=tutEl.querySelector('.tcard .qtext');if(q)fitLines(q,432-112,288-64,64);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>tutEl.querySelectorAll('.tring').forEach(e=>{const [x,y,w,h]=e.dataset.to.split(',');Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});})));
+  // 小さな音（読み直したときの途中の場面では鳴らさない）
+  if(t.i!==tutPrevI&&(tutPrevI!==-1||t.i===0)){sfx('tutnext');if(t.i===2)setTimeout(()=>sfx('tutpop'),350);if(t.i===4)setTimeout(()=>sfx('tutstop'),120);}
+  tutPrev=sp.length?sp:tutPrev;tutPrevI=t.i;
 }
 function tickerText(){
   if(S.ticker)return S.ticker;
