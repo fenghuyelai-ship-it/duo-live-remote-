@@ -288,7 +288,7 @@ body.bigfx #board .card{filter:blur(6px);transition:filter .35s}
 .plate.lose{opacity:1;filter:none;background:#e4e7eb;border-color:#9aa3ad}
 .plate.lose .who,.plate.lose .jp,.plate.lose .num{color:#7c8794}
 /* 勝敗の下の一言・ダイスの説明に濃い座布団 */
-.judge .js{display:inline-block;background:rgba(10,16,24,.88);padding:4px 32px 8px;border-radius:16px;margin-top:16px}
+.judge .js{display:table;background:rgba(10,16,24,.88);padding:4px 32px 8px;border-radius:16px;margin:16px auto 0}  /* 2026-12-03 一言は帯の下・まん中に */
 .diceSum .cap{display:inline-block;background:rgba(10,16,24,.88);padding:4px 32px 8px;border-radius:16px;margin-top:16px}
 /* OPEN札は右上へ（左上の数字を隠さない） */
 .opentag{left:auto;right:16px;top:16px;font-size:20px}

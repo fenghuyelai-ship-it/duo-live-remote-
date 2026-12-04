@@ -36,7 +36,8 @@
 #gate .box{background:#fff;color:#141716;border-radius:16px;border-top:8px solid #088a4c;padding:28px 36px;max-width:560px;text-align:center}
 #gate b{display:block;font-size:28px;margin-bottom:8px}#gate p{margin:0;font-size:16px;line-height:1.6;color:#4a524e}
 #gate .btn{display:inline-block;margin-top:16px;background:#088a4c;color:#fff;font-weight:700;font-size:20px;padding:12px 28px;border-radius:12px}
-#vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
+/* 2026-12-03 お知らせは画面下の帯の中に（お嬢「画面下部のお知らせに出そう」）。見出しに重ねない */
+#vst{position:fixed;left:480px;bottom:12px;max-width:1120px;z-index:98;font:700 22px/40px "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(150,20,32,.94);padding:0 20px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .6s}#vst.hide{opacity:0}
 </style>
 <div id="vst">つないでいます…</div>
 <script>

@@ -63,7 +63,7 @@ kbd{background:#eef1f4;border:1px solid #d3d9df;border-radius:5px;padding:1px 6p
 .pbtn .ansS{position:absolute;right:8px;top:4px;font-size:12px;color:var(--mute)}
 .pbtn.zoom{background:var(--warn);border-color:var(--gold);box-shadow:0 0 0 4px rgba(224,162,26,.35)}
 .pbtn.zoom .lab{color:#8a5a00}
-.pbtn.zoom:after{content:"もう一度押すと正答を公開";position:absolute;bottom:6px;left:0;right:0;font-size:13px;color:#8a5a00;text-align:center}
+.pbtn.zoom:after{content:"拡大中";position:absolute;bottom:6px;left:0;right:0;font-size:13px;color:#8a5a00;text-align:center}
 .pbtn.done{background:#eef1f4;color:#9aa4ae;border-style:dashed}
 .pbtn.done .big{font-size:40px;color:var(--ink);font-family:"Bahnschrift","Arial Black",sans-serif}
 .pbtn.wait{opacity:.6}
@@ -153,6 +153,8 @@ button,select{touch-action:manipulation}
 .toolbox summary{font-size:16px;min-height:36px;display:flex;align-items:center}
 .tbin{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:12px}
 #tab-live .pbtn{height:100px}
+#tab-live.busy #statusBar{border-color:var(--gold)}
+#tab-live.busy .hero:disabled,#tab-live.busy .pbtn:disabled{opacity:.35}
 .topline{display:flex;gap:12px;align-items:stretch;margin-bottom:12px}.topline #statusBar{flex:1;margin-bottom:0}
 #miniMon{display:none;width:256px;flex:none}#tab-live.mini #miniMon{display:block}
 #miniMon #monitorWrap{border-radius:10px;border:2px solid var(--line)}
@@ -194,7 +196,7 @@ button,select{touch-action:manipulation}
     <p style="margin:0 0 10px">表示ページは <b>【背面】と【前面】の2枚</b> です。視点主さんがOBSのブラウザソースに<b>URLで</b>入れます（ファイルを渡す必要はありません）。ワイプ（ゲストDUOの映像）は <b>いちばん上</b> に置きます。</p>
     <div class="layerpic">
       <div class="lp wipe">いちばん上（手前）　<b>ワイプ</b>（discord-wipe-css の StreamKit）　(1464, 16)・384×216 の空けてある場所いっぱいに合わせる（枠はなし）</div>
-      <div class="lp front">まんなか　<b>【前面】</b>　ワイプの枠・合計・演出・<b>効果音</b></div>
+      <div class="lp front">まんなか　<b>【前面】</b>　合計・暗転・演出・<b>効果音</b></div>
       <div class="lp back">いちばん下（奥）　<b>【背面】</b>　背景・カード・見出し・下の帯（音なし）</div>
     </div>
     <div class="row copyrow" style="margin-top:12px">
@@ -338,9 +340,9 @@ button,select{touch-action:manipulation}
 <section class="tab" id="tab-conf">
   <div class="box">
     <h2>配信画面に出す文字</h2>
-    <div class="row"><label>ゲストDUOの名前（ワイプの右の札・下の帯） <input id="cfChallenger" size="22" placeholder="例：○○DUO"></label></div>
+    <div class="row"><label>ゲストDUOの名前（下の帯の左・勝敗の札） <input id="cfChallenger" size="22" placeholder="例：○○DUO"></label></div>
     <div class="row" style="margin-top:8px"><label>流れる文字（空なら自動） <input id="cfTicker" size="60"></label></div>
-    <div class="row" style="margin-top:8px"><label>合計欄の札 <input id="cfWipe" size="16" placeholder="GUEST DUO"></label><span class="muted">「なし」と書くと札を消します</span></div>
+    <div class="row" style="margin-top:8px;display:none"><label>合計欄の札 <input id="cfWipe" size="16" placeholder="GUEST DUO"></label><span class="muted">「なし」と書くと札を消します</span></div>
   </div>
   <div class="box">
     <h2>ワイプの場所</h2>
@@ -413,7 +415,7 @@ function parseMondai(t){
   const out=[];String(t||'').split(/^\s*-{3,}\s*$/m).forEach(b=>{
     const lines=b.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
     let ans=0;const q=[];
-    lines.forEach(l=>{const m=l.match(/^正答\s*[:：]\s*([0-9０-９]+)/);if(m)ans=parseInt(m[1].replace(/[０-９]/g,c=>c.charCodeAt(0)-65248),10);else q.push(l);});
+    lines.forEach(l=>{const m=l.match(/^正答\s*[:：]\s*([0-9０-９]+)/);if(m)ans=parseInt(m[1].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)),10);else q.push(l);});
     out.push({lines:q.slice(0,3),answer:ans});
   });
   return out.slice(0,11).map((q,i)=>({id:'q'+(i+1),lines:q.lines,answer:q.answer,status:'idle'}));
@@ -437,6 +439,7 @@ const isSample=qs=>qs&&qs.length&&qs.every(q=>/^見本の/.test((q.lines&&q.line
 let bank=(saved&&saved.bank&&saved.bank.length&&!isSample(saved.bank))?saved.bank:fileQs;  // 2026-12-03 本番の問題を最初から入れた（お嬢：許可あり）。見本のまま保存していた端末は本番の問題に入れ替える
 //          // 問題の元（並び替え前）
 let G=(saved&&saved.game&&!isSample(saved.game.questions))?saved.game:freshGame(bank);
+if(!(saved&&saved.game&&!isSample(saved.game.questions))){const a=G.questions;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}  // 新しく作ったゲームは出題順をシャッフル（見本から入れ替えた端末も）
 if(G.started===undefined)G.started=true;
 let hist=[];let fxSeq=Date.now()%1000000;let seq=0;let focusAt=0;let lastResultFx=null;
 
@@ -449,7 +452,18 @@ function publicState(){
     challenger:conf.challenger,ticker:conf.ticker,wipeLabel:conf.wipe==='なし'?'':(conf.wipe||'GUEST DUO'),wipe:{hole:!!conf.wHole,frame:!!conf.wFrame,x:+conf.wX,y:+conf.wY,w:+conf.wW,h:+conf.wH,r:+conf.wR},volume:+conf.volume,sounds:conf.sounds||{},
     style:conf.font?{fontJP:`${/["']/.test(conf.font)?conf.font:"'"+conf.font+"'"},"Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif`}:null};
 }
+/* 演出中は次の操作を待たせる（お嬢 2026-12-03「操作者は間違える可能性があるから」）。［1つ戻す］と道具箱はいつでも押せる */
+const FX_MS={deal:5200,zoom:800,unzoom:300,reveal:3900,stop:3500,bj:5300,bust:4400,dice:5600,judge:6600};
+let busyUntil=0,busyT=0;
+function isBusy(){return Date.now()<busyUntil;}
+function markBusy(fx){
+  if(!fx||!fx.length){return;}
+  let ms=0;fx.forEach(e=>{ms+=FX_MS[e.name]||0;if(e.name==='dice'&&e.value>21)ms+=2200;});
+  if(!ms)return;busyUntil=Date.now()+ms;clearTimeout(busyT);busyT=setTimeout(()=>{busyUntil=0;renderLive();},ms+50);
+}
 function send(fx,cmd){
+  if(cmd==='clear'){busyUntil=0;clearTimeout(busyT);}
+  markBusy(fx);
   const m={app:'duobj',v:1,seq:++seq,state:publicState()};
   if(fx){m.fx=fx;m.fxId=++fxSeq;}
   if(cmd)m.cmd=cmd;
@@ -486,6 +500,7 @@ function onData(d){
 }
 function lamps(){
   const b=isLive('back'),f=isLive('front');
+  if(b||f)$('notSent').style.display='none';
   if(!conn)setLamp('obs','','部屋：まだ入っていません');else if(!joined)setLamp('obs','mid','部屋：入っています…');else setLamp('obs','ok','部屋：入りました');
   const t='背面'+(b?'○':'×')+'　前面'+(f?'○':'×');
   setLamp('ov',!conn?'':(b&&f)?'ok':(b||f)?'mid':'ng','表示ページ：'+(conn?t:'？'));
@@ -538,6 +553,7 @@ function setLamp(which,cls,text){const el=$(which==='obs'?'lampObs':'lampOv');el
 function qIndex(id){return G.questions.findIndex(q=>q.id===id);}
 function qLabel(q){return q.lines.join('');}
 function clickPanel(id){
+  if(isBusy()){toast('演出中です。終わってから押してください');return;}
   if(G.started===false){toast('先に「▶ スタート（カードを配る）」を押してください');return;}
   if(G.result){toast('もう決着しています。続けるときは「1つ戻す」か「最初からやり直す」');return;}
   const q=G.questions[qIndex(id)];if(!q||q.status==='done')return;
@@ -560,12 +576,14 @@ function reveal(q){
   send(fx);
 }
 function doStop(){
+  if(isBusy()){toast('演出中です。終わってから押してください');return;}
   if(G.started===false){toast('まだスタートしていません');return;}
   if(G.result){toast('もう決着しています');return;}
   if(G.focus){toast('拡大中の問題があります。先に「拡大を閉じる」か、もう一度押して公開してください');return;}
   snapshot('ストップを取り消す');G.result='stop';lastResultFx=[{name:'stop',total:G.total}];send(lastResultFx);
 }
 function replay(){
+  if(isBusy()){toast('演出中です。終わってから押してください');return;}
   const map={stop:'stop',bj:'bj',bust:'bust'};
   if(!G.result){toast('まだストップ・ブラックジャック・バーストになっていません');return;}
   if(G.judge){send([{name:'judge',winner:G.judge,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);return;}
@@ -582,25 +600,36 @@ function autoWinner(){
   return{w:'draw',why:`合計 ${t} ＝ 基礎点 ${b} なので引き分け`};
 }
 function judge(w){
+  if(isBusy()){toast('演出中です。終わってから押してください');return;}
   if(!w){const a=autoWinner();if(!a.w){toast(a.why);return;}w=a.w;}
   if(!G.result){toast('先に「ストップ」か、ブラックジャック／バーストで決着させてください');return;}
   snapshot('勝敗の発表を取り消す');G.judge=w;
   send([{name:'judge',winner:w,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);
 }
 function startGame(){
+  if(isBusy()){toast('演出中です。終わってから押してください');return;}
   if(G.started!==false){toast('もうスタートしています（最初からやり直すと、また緑のテーブルに戻ります）');return;}
   snapshot('スタートを取り消す（緑のテーブルに戻す）');G.started=true;send([{name:'deal'}]);
 }
 function unzoom(){if(!G.focus)return;G.focus=null;send([{name:'unzoom'}]);}
 function undo(){
+  if(G.focus){unzoom();toast('拡大を閉じました');return;}  // 2026-12-03 拡大中の［1つ戻す］は「拡大を閉じる」と同じ（お嬢）
   const h=hist.pop();if(!h){toast('戻せる操作がありません');return;}
   G=h.game;send(null,'clear');toast('戻しました：'+h.label.replace(/を(取り消す|戻す)$/,''));
 }
 function rollDice(manual){
+  if(G.started===false||!G.result){toast('ダイスは、ストップかブラックジャックで決着してから振ります');return;}
+  if(G.judge){toast('もう勝敗を発表しています');return;}
+  if(isBusy()){toast('演出中です。終わってから押してください');return;}
   const n=Math.max(1,Math.min(5,+conf.diceN||1)),f=Math.max(2,+conf.diceF||6),add=+conf.diceAdd||0;
   let dice;
-  if(manual){dice=manual.split(/[,、，\s]+/).filter(Boolean).map(x=>parseInt(String(x).replace(/[０-９]/g,c=>c.charCodeAt(0)-65248),10));
-    if(!dice.length||dice.some(v=>!(v>=1&&v<=f))){toast(`出目は 1〜${f} の数字を「,」で区切って入れてください`);return;}}
+  if(manual!==undefined&&manual!==null){
+    const parts=String(manual).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).split(/[,、，\s]+/).filter(Boolean);
+    if(!parts.length){toast(`出目を入れてください（${n}個、1〜${f}、「,」で区切る）`);return;}
+    if(parts.some(x=>!/^\d+$/.test(x))){toast(`出目は 1〜${f} の整数で入れてください（小数や文字は使えません）`);return;}
+    dice=parts.map(x=>parseInt(x,10));
+    if(dice.some(v=>!(v>=1&&v<=f))){toast(`出目は 1〜${f} の数字を「,」で区切って入れてください`);return;}
+    if(dice.length!==n){toast(`サイコロは ${n}個 です。出目を ${n}個 入れてください（いま ${dice.length}個）`);return;}}
   else dice=Array.from({length:n},()=>1+Math.floor(Math.random()*f));
   const value=dice.reduce((a,b)=>a+b,0)+add;
   snapshot('基礎点のダイスを取り消す');
@@ -650,7 +679,7 @@ function renderLive(){
   else if(G.result==='bj'){txt='🎉 ブラックジャック達成！（合計21）';sb.className='end';}
   else if(G.result==='bust'){txt=`💥 バースト（合計 ${G.total}）`;sb.className='bust';}
   else if(G.result==='stop'){txt=`✋ ストップ（合計 ${G.total} で勝負）`;sb.className='end';}
-  else if(G.focus){const q=G.questions[qIndex(G.focus)];txt=`「${q.lines.join('')}」を拡大中 → もう一度押すと正答を公開して加点`;sb.className='zoom';}
+  else if(G.focus){const q=G.questions[qIndex(G.focus)];txt=`「${q.lines.join('')}」を拡大中 →［正答を公開して加点］で公開`;sb.className='zoom';}
   else if(G.started===false)txt='スタート前：配信画面は緑のテーブルだけです。「▶ スタート」でカードを配ります';
   else txt=doneN?'パネルを選んでください（続けるか、ストップか）':'待機中：パネルを選んでください';
   sub=`合計 ${G.total} ／ 公開 ${doneN}問 ／ 基礎点 ${G.base&&G.base.shown?G.base.value+(G.base.value>21?'（BUST）':''):'未決定'}`;
@@ -668,10 +697,18 @@ function renderLive(){
   $('btnReplay').style.display=G.result?'':'none';
   $('btnStop').disabled=!!G.result||G.started===false;$('btnReplay').disabled=!G.result;$('btnUnzoom').disabled=!G.focus;
   $('btnShuffle').disabled=G.questions.some(q=>q.status==='done');
-  const h=hist[hist.length-1];$('btnUndo').textContent='↩ 1つ戻す'+(h?`（${h.label}）`:'');$('btnUndo').disabled=!h;
+  const h=hist[hist.length-1];
+  if(G.focus){$('btnUndo').textContent='↩ 1つ戻す（拡大を閉じる）';$('btnUndo').disabled=false;}
+  else{$('btnUndo').textContent='↩ 1つ戻す'+(h?`（${h.label.replace(/（[^（）]*）/g,'')}）`:'');$('btnUndo').disabled=!h;}
   $('diceRule').textContent=`${conf.diceF}面のサイコロ ${conf.diceN}個${+conf.diceAdd?` ＋ ${conf.diceAdd}`:''}／22以上で運営もバースト（④設定で変更）`;
   {const a=autoWinner();$('judgeHint').textContent=G.judge?('発表済み：'+(G.judge==='challenger'?'ゲストDUOの勝ち':G.judge==='house'?'運営の勝ち':'引き分け')+'（もう一度出すときは「演出をもう一度」）'):a.why;$('btnJudge').disabled=!a.w||!!G.judge;$('btnJudge').textContent='⚖ 勝敗を発表'+(a.w&&!G.judge?`（${a.w==='challenger'?'ゲストDUOの勝ち':a.w==='house'?'運営の勝ち':'引き分け'}）`:'');['btnJC','btnJH','btnJD'].forEach(id=>$(id).disabled=!G.result);}
   $('baseNow').textContent=G.base&&G.base.shown?`いまの基礎点：${G.base.value}${G.base.value>21?'（運営バースト）':''}`:'';
+  ['btnReveal','btnUnzoom','btnDice','btnDiceManual','btnJC','btnJH','btnJD','btnReplay'].forEach(id=>{const e=$(id);if(e)e.disabled=false;});
+  // 演出中は次の操作を薄くして待たせる
+  {const bz=isBusy();$('tab-live').classList.toggle('busy',bz);
+   ['btnStart','btnStop','btnReveal','btnUnzoom','btnDice','btnDiceManual','btnJudge','btnJC','btnJH','btnJD','btnReplay'].forEach(id=>{const e=$(id);if(e&&bz)e.disabled=true;});
+   document.querySelectorAll('#pgrid .pbtn').forEach(b=>{if(bz)b.disabled=true;});
+   if(bz)$('statusSub').textContent='⏳ 演出中…（終わるとボタンが押せます）';}
 }
 
 /* ================= 問題タブ ================= */
@@ -794,7 +831,7 @@ $('btnStop').onclick=doStop;$('btnStart').onclick=startGame;$('btnReplay').oncli
 $('btnClearFx').onclick=()=>send(null,'clear');$('btnResend').onclick=()=>{send(null,'clear');toast('今の状態を送り直しました');};
 $('btnRefreshOv').onclick=refreshOverlay;
 $('btnDice').onclick=()=>rollDice();$('btnDiceManual').onclick=()=>rollDice($('diceManual').value);
-$('btnUndo').onclick=undo;$('btnReveal').onclick=()=>{if(!G.focus)return;if(Date.now()-focusAt<800)return;reveal(G.questions[qIndex(G.focus)]);};
+$('btnUndo').onclick=undo;$('btnReveal').onclick=()=>{if(!G.focus||isBusy())return;if(Date.now()-focusAt<800)return;reveal(G.questions[qIndex(G.focus)]);};
 try{$('cbShowAll').checked=localStorage.getItem('bj_showall_v1')==='1';$('toolbox').open=localStorage.getItem('bj_toolbox_v1')==='1';}catch(e){}
 $('tab-live').classList.toggle('showall',$('cbShowAll').checked);
 function placeMonitor(){const on=$('cbMini').checked,w=$('monitorWrap'),dest=on?$('miniMon'):$('tbMon');if(w.parentNode!==dest){dest.appendChild(w);}$('tab-live').classList.toggle('mini',on);setTimeout(fitMonitor,50);}

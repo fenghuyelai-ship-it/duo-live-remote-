@@ -7,7 +7,7 @@
 <!--
   DUO MISSION「BLACK JACK」表示ページ【前面】（遠隔版・1920×1080）
   視点主さんのOBSのブラウザソースにURLで入れます（#r=部屋&p=合言葉 つき）。【背面】の上、ワイプの下に置きます。
-  ワイプの枠・合計欄・暗転や演出を描きます。効果音はこちらから鳴ります。
+  合計欄・暗転や演出を描きます（ワイプの枠は描きません）。効果音はこちらから鳴ります。
 -->
 <link rel="stylesheet" href="bj_screen.css">
 </head>
@@ -36,7 +36,10 @@
 #gate .box{background:#fff;color:#141716;border-radius:16px;border-top:8px solid #088a4c;padding:28px 36px;max-width:560px;text-align:center}
 #gate b{display:block;font-size:28px;margin-bottom:8px}#gate p{margin:0;font-size:16px;line-height:1.6;color:#4a524e}
 #gate .btn{display:inline-block;margin-top:16px;background:#088a4c;color:#fff;font-weight:700;font-size:20px;padding:12px 28px;border-radius:12px}
-#vst{position:fixed;left:16px;top:8px;z-index:98;font:700 18px/1.4 "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:8px;transition:opacity .6s}#vst.hide{opacity:0}
+/* 2026-12-03 お知らせは画面下の帯の中に（お嬢「画面下部のお知らせに出そう」）。見出しに重ねない */
+#vst{position:fixed;left:480px;bottom:12px;max-width:1120px;z-index:98;font:700 22px/40px "Noto Sans JP","Yu Gothic UI",sans-serif;color:#fff;background:rgba(150,20,32,.94);padding:0 20px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .6s}#vst.hide{opacity:0}
+/* 【前面】は【背面】と重ならないよう、URLの間違いのときだけ出す */
+#vst{display:none}#vst.err{display:block}
 </style>
 <div id="vst">つないでいます…</div>
 <div id="gate" role="button" tabindex="0" aria-label="タップして音をオンにする"><div class="box"><b>表示ページ【前面】</b><p>ブラウザの決まりで、この画面に一度タップ（クリック）しないと音が出ません。<br>OBSのブラウザソースでは、この案内は出ません。</p><span class="btn">🔊 タップして音をオン</span></div></div>
@@ -59,7 +62,7 @@ addEventListener('hashchange',()=>location.reload());
 const {room,pw}=DuoVdo.readHash();
 const vst=$('vst');let hideT=0;
 const setV=(t,keep)=>{vst.textContent=t;vst.classList.remove('hide');clearTimeout(hideT);if(!keep)hideT=setTimeout(()=>vst.classList.add('hide'),4000);};
-if(!room||!pw){setV('URLに部屋の名前と合言葉が入っていません（操作ページの［【前面】のURLだけコピー］で作ったURLを使ってください）',true);return;}
+if(!room||!pw){vst.classList.add('err');setV('URLに部屋の名前と合言葉が入っていません（操作ページの［【前面】のURLだけコピー］で作ったURLを使ってください）',true);return;}
 const g=$('gate');
 let conn=null,lastAt=0;
 const hello=ping=>conn&&conn.send({kind:'bj-hello',layer:LAYER,audio:LAYER==='front'?BJS.audioState():'none',ping:ping||0});

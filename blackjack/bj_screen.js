@@ -23,7 +23,7 @@ function parseMondai(t){
   const out=[];String(t||'').split(/^\s*-{3,}\s*$/m).forEach(b=>{
     const lines=b.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
     let ans=0;const q=[];
-    lines.forEach(l=>{const m=l.match(/^正答\s*[:：]\s*([0-9０-９]+)/);if(m)ans=parseInt(m[1].replace(/[０-９]/g,c=>c.charCodeAt(0)-65248),10);else q.push(l);});
+    lines.forEach(l=>{const m=l.match(/^正答\s*[:：]\s*([0-9０-９]+)/);if(m)ans=parseInt(m[1].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)),10);else q.push(l);});
     out.push({lines:q.slice(0,3),answer:ans});
   });
   return out.slice(0,11).map((q,i)=>({id:'q'+(i+1),lines:q.lines,answer:q.answer,status:'idle'}));
@@ -223,7 +223,8 @@ function confetti(ms){
 function stopConfetti(){confAnim++;const cv=$('confetti');cv.getContext('2d').clearRect(0,0,1920,1080);}
 
 /* ---------- 演出 ---------- */
-function clearFxLayer(keepZoom){endBig();[...fx.children].forEach(c=>{if(keepZoom&&c.classList.contains('zoom'))return;c.remove();});stopConfetti();}
+let FALLS=[];  // BUSTで落としたカードの動き（演出の終わりで元に戻す）
+function clearFxLayer(keepZoom){endBig();FALLS.forEach(a=>{try{a.cancel();}catch(e){}});FALLS=[];[...fx.children].forEach(c=>{if(keepZoom&&c.classList.contains('zoom'))return;c.remove();});stopConfetti();}
 /* 遠隔版：表示ページには、めくる前の正答を送らない。拡大・めくりの合図に入ってくる正答をここで入れる */
 function setAns(f){if(f&&f.answer!=null){const i=S.questions.findIndex(q=>q.id===f.id);if(i>=0&&S.questions[i].answer!==f.answer){S.questions=S.questions.map((q,j)=>j===i?Object.assign({},q,{answer:f.answer}):q);}}}
 async function fxZoom(f){
@@ -310,7 +311,7 @@ async function fxBust(f,my){
   fx.appendChild(big);
   // めくったカードが落ちる
   S.questions.forEach(q=>{if(q.status!=='done')return;const c=$('card_'+q.id);if(!c)return;
-    c.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${Math.random()*120-60}px,${1100-parseFloat(c.style.top)}px) rotate(${Math.random()*80-40}deg)`}],{duration:1500+Math.random()*500,easing:'cubic-bezier(.5,0,.9,.6)',delay:300+Math.random()*400});});
+    FALLS.push(c.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${Math.random()*120-60}px,${1100-parseFloat(c.style.top)}px) rotate(${Math.random()*80-40}deg)`}],{duration:1500+Math.random()*500,easing:'cubic-bezier(.5,0,.9,.6)',delay:300+Math.random()*400,fill:'forwards'}));});
   await sleep(3300);if(my!==abortFx)return;
   big.style.transition='opacity .4s';big.style.opacity=0;vg.style.opacity=0;dim.className='';await sleep(450);clearFxLayer(true);
 }
