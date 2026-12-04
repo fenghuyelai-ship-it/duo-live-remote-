@@ -153,6 +153,13 @@ button,select{touch-action:manipulation}
 .toolbox summary{font-size:16px;min-height:36px;display:flex;align-items:center}
 .tbin{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:12px}
 #tab-live .pbtn{height:100px}
+#tab-live.sc-rules .scene[data-scene=rules]{display:block}
+.tutbtn{background:#fff;color:var(--green);border:3px solid var(--green)}
+.tutbox{background:#fff;border:3px solid var(--green);border-radius:20px;padding:20px 24px;margin-bottom:12px}
+.tutno{font-size:15px;font-weight:900;color:#fff;background:#e3142d;display:inline-block;border-radius:10px;padding:4px 12px}
+.tuthead{font-size:30px;font-weight:900;line-height:1.35;margin:10px 0 14px}
+.tutlab{font-size:13px;font-weight:800;color:var(--mute)}
+.tutscript{font-size:22px;line-height:1.6;background:#f5f7f6;border-radius:12px;padding:12px 16px;margin-top:4px}
 #tab-live.busy #statusBar{border-color:var(--gold)}
 #tab-live.busy .hero:disabled,#tab-live.busy .pbtn:disabled{opacity:.35}
 .topline{display:flex;gap:12px;align-items:stretch;margin-bottom:12px}.topline #statusBar{flex:1;margin-bottom:0}
@@ -242,8 +249,21 @@ button,select{touch-action:manipulation}
 
   <!-- 場面：スタート前 -->
   <div class="scene" data-scene="start">
+    <button class="hero tutbtn" id="btnTut">📖 ルール説明をはじめる</button>
     <button class="pri hero" id="btnStart">▶ スタート（カードを配る）</button>
     <div class="muted center">押すまでは、配信画面に緑のテーブルだけが出ています（右上のワイプはそのまま）。</div>
+  </div>
+
+  <!-- 場面：ルール説明（2026-12-04 お嬢：配る前・演出はなし・さらっと。運営のダイスはダイスの場面でその場で紹介） -->
+  <div class="scene" data-scene="rules">
+    <div class="tutbox">
+      <div class="tutno" id="tutNo"></div>
+      <div class="tuthead" id="tutHead"></div>
+      <div class="tutlab">司会の台本（読み上げ用・配信には出ません）</div>
+      <div class="tutscript" id="tutScript"></div>
+    </div>
+    <button class="pri hero" id="btnTutNext">次へ ▶</button>
+    <div class="always" style="margin-top:12px"><button id="btnTutPrev">◀ 1つ前へ</button><button id="btnTutSkip">説明を飛ばす（緑のテーブルに戻る）</button></div>
   </div>
 
   <!-- 場面：問題を選ぶ -->
@@ -448,7 +468,7 @@ function snapshot(label){hist.push({label,game:JSON.parse(JSON.stringify(G))});i
 
 /* ================= 送る ================= */
 function publicState(){
-  return{questions:G.questions,focus:G.focus,total:G.total,result:G.result,base:G.base,judge:G.judge||null,started:G.started!==false,
+  return{tut:(G.tut!=null&&G.started===false)?{i:G.tut,n:TUT.length,title:TUT[G.tut].t,total:G.tut>=2&&G.tut<=3?8:0}:null,questions:G.questions,focus:G.focus,total:G.total,result:G.result,base:G.base,judge:G.judge||null,started:G.started!==false,
     challenger:conf.challenger,ticker:conf.ticker,wipeLabel:conf.wipe==='なし'?'':(conf.wipe||'GUEST DUO'),wipe:{hole:!!conf.wHole,frame:!!conf.wFrame,x:+conf.wX,y:+conf.wY,w:+conf.wW,h:+conf.wH,r:+conf.wR},volume:+conf.volume,sounds:conf.sounds||{},
     style:conf.font?{fontJP:`${/["']/.test(conf.font)?conf.font:"'"+conf.font+"'"},"Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif`}:null};
 }
@@ -606,6 +626,18 @@ function judge(w){
   snapshot('勝敗の発表を取り消す');G.judge=w;
   send([{name:'judge',winner:w,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);
 }
+const TUT=[
+ {t:'11枚の問題に答えて、答えの数字を足していく',s:'ここに11枚の問題カードが配られます。好きな問題を選んで、答えてください。'},
+ {t:'選んだ問題が大きく表示される',s:'カードを選ぶと、問題が大きく表示されます。たとえば「たこの足は何本？」。'},
+ {t:'正解でも不正解でも、答えの数字が足される',s:'答えは8なので、合計に8が足されます。正解でも不正解でも、答えの数字がそのまま足されます。'},
+ {t:'点をためて、21に近づけてください！',s:'こうやって点をためて、ブラックジャック、21に近づけてください！'},
+ {t:'好きなところでストップできる',s:'「もうやめておこう」と思ったら、好きなところでストップできます。'},
+ {t:'それでは、ゲームスタート！',s:'それでは、ゲームスタートです！'}];
+function tutGo(i){
+  if(G.started!==false){toast('ルール説明はスタートの前だけです');return;}
+  if(i==null){G.tut=null;send(null);return;}
+  G.tut=Math.max(0,Math.min(TUT.length-1,i));send(null);
+}
 function startGame(){
   if(isBusy()){toast('演出中です。終わってから押してください');return;}
   if(G.started!==false){toast('もうスタートしています（最初からやり直すと、また緑のテーブルに戻ります）');return;}
@@ -680,15 +712,18 @@ function renderLive(){
   else if(G.result==='bust'){txt=`💥 バースト（合計 ${G.total}）`;sb.className='bust';}
   else if(G.result==='stop'){txt=`✋ ストップ（合計 ${G.total} で勝負）`;sb.className='end';}
   else if(G.focus){const q=G.questions[qIndex(G.focus)];txt=`「${q.lines.join('')}」を拡大中 →［正答を公開して加点］で公開`;sb.className='zoom';}
+  else if(G.started===false&&G.tut!=null)txt='ルール説明中：司会の話に合わせて［次へ］で進めます';
   else if(G.started===false)txt='スタート前：配信画面は緑のテーブルだけです。「▶ スタート」でカードを配ります';
   else txt=doneN?'パネルを選んでください（続けるか、ストップか）':'待機中：パネルを選んでください';
   sub=`合計 ${G.total} ／ 公開 ${doneN}問 ／ 基礎点 ${G.base&&G.base.shown?G.base.value+(G.base.value>21?'（BUST）':''):'未決定'}`;
   $('statusText').textContent=txt;$('statusSub').textContent=sub;
   $('btnStart').disabled=G.started!==false;
+  if(G.tut!=null&&G.started===false){const t=TUT[G.tut];$('tutNo').textContent=`ルール説明 ${G.tut+1}/${TUT.length}`;$('tutHead').textContent=t.t;$('tutScript').textContent=t.s;
+    $('btnTutNext').textContent=G.tut===TUT.length-1?'説明を終えて ▶ スタート（カードを配る）':'次へ ▶';$('btnTutPrev').disabled=G.tut===0;}
   // 場面（2026-12-03 iPad向け）：その場面で押すものだけを出す
-  const sc=G.judge?'end':G.started===false?'start':G.focus?'zoom':G.result?((G.result==='bust'||(G.base&&G.base.shown))?'judge':'dice'):'pick';
-  const tl=$('tab-live');['start','pick','zoom','dice','judge','end'].forEach(k=>tl.classList.toggle('sc-'+k,k===sc));
-  {const order=['start','pick','dice','judge','end'],cur=order.indexOf(sc==='zoom'?'pick':sc);
+  const sc=G.judge?'end':G.started===false?(G.tut!=null?'rules':'start'):G.focus?'zoom':G.result?((G.result==='bust'||(G.base&&G.base.shown))?'judge':'dice'):'pick';
+  const tl=$('tab-live');['start','rules','pick','zoom','dice','judge','end'].forEach(k=>tl.classList.toggle('sc-'+k,k===sc));
+  {const order=['start','pick','dice','judge','end'],cur=order.indexOf(sc==='zoom'?'pick':sc==='rules'?'start':sc);
    document.querySelectorAll('#flow li').forEach((li,i)=>{li.className=i<cur?'done':i===cur?'now':'';});}
   if(G.focus){const q=G.questions[qIndex(G.focus)];
     $('zQ').innerHTML=q.lines.map(l=>l.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')).join('<br>');
@@ -831,6 +866,10 @@ $('btnStop').onclick=doStop;$('btnStart').onclick=startGame;$('btnReplay').oncli
 $('btnClearFx').onclick=()=>send(null,'clear');$('btnResend').onclick=()=>{send(null,'clear');toast('今の状態を送り直しました');};
 $('btnRefreshOv').onclick=refreshOverlay;
 $('btnDice').onclick=()=>rollDice();$('btnDiceManual').onclick=()=>rollDice($('diceManual').value);
+$('btnTut').onclick=()=>tutGo(0);
+$('btnTutNext').onclick=()=>{if(G.tut==null)return;if(G.tut>=TUT.length-1){G.tut=null;startGame();}else tutGo(G.tut+1);};
+$('btnTutPrev').onclick=()=>{if(G.tut!=null)tutGo(G.tut-1);};
+$('btnTutSkip').onclick=()=>tutGo(null);
 $('btnUndo').onclick=undo;$('btnReveal').onclick=()=>{if(!G.focus||isBusy())return;if(Date.now()-focusAt<800)return;reveal(G.questions[qIndex(G.focus)]);};
 try{$('cbShowAll').checked=localStorage.getItem('bj_showall_v1')==='1';$('toolbox').open=localStorage.getItem('bj_toolbox_v1')==='1';}catch(e){}
 $('tab-live').classList.toggle('showall',$('cbShowAll').checked);

@@ -89,7 +89,8 @@ function render(){
   if(S.focus&&!z){const qi=S.questions.findIndex(q=>q.id===S.focus);if(qi>=0){makeZoom(qi,true);dim.className='on';}}
   if(!S.focus&&z){z.remove();}
   if(!S.focus&&!fx.querySelector('.big'))dim.className='';
-  setTotal(S.total,false);
+  setTotal(S.tut?S.tut.total:S.total,false);
+  renderTut();
   $('who').innerHTML=S.challenger?`<span>ゲストDUO</span>${esc(S.challenger)}`:'<span>DUO MISSION</span>BLACK JACK';
   $('tickText').textContent=tickerText();
   const jb=$('jbadge');jb.style.display=S.judge?'block':'none';jb.textContent=S.judge==='challenger'?'ゲストDUOの勝ち':S.judge==='house'?'運営の勝ち':S.judge==='draw'?'引き分け':'';jb.style.color=S.judge==='house'?'#e3142d':S.judge==='draw'?'#4a5560':'#088a4c';
@@ -97,6 +98,31 @@ function render(){
   if(S.wipeLabel!==undefined)$('wipeLabel').textContent=S.wipeLabel||'GUEST DUO';
   applyWipe();
   $('wipeLabel').style.display=(S.wipeLabel==='')?'none':'';
+}
+/* ---------- ルール説明（2026-12-04 お嬢：配る前・演出はなし・さらっと） ---------- */
+const TUT_CARD={id:'tut',lines:['たこの足は','何本？'],answer:8,status:'done'};
+const TUT_SPOTS=[[{x:32,y:56,w:1856,h:960}],[{x:304,y:112,w:1088,h:760}],[{x:512,y:392,w:432,h:288},{x:1440,y:248,w:432,h:128}],[{x:512,y:392,w:432,h:288},{x:1440,y:248,w:432,h:128}],[{x:736,y:336,w:448,h:288}],[]];
+let tutEl=null,tutKey='';
+function renderTut(){
+  const t=S.tut&&S.started===false?S.tut:null;
+  const key=t?JSON.stringify(t):'';if(key===tutKey)return;tutKey=key;
+  if(!tutEl){tutEl=document.createElement('div');tutEl.id='tut';document.body.appendChild(tutEl);}
+  document.body.classList.toggle('tutsum',!!(t&&t.i>=2&&t.i<=3));
+  if(!t){tutEl.innerHTML='';tutEl.style.display='none';return;}
+  tutEl.style.display='block';
+  const sp=TUT_SPOTS[t.i]||[];
+  const holes=sp.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="24" fill="#000"/>`).join('');
+  const rings=sp.map(r=>`<div class="tring" style="left:${r.x-8}px;top:${r.y-8}px;width:${r.w+16}px;height:${r.h+16}px"></div>`).join('');
+  let extra='';
+  if(t.i===1){extra+=`<div class="zoom tzoom" style="left:320px;top:144px;width:1056px;height:640px">${cardHTML(Object.assign({},TUT_CARD,{status:'idle'}),0,true)}<div class="zribbon">CHOOSE!</div><div class="zsub">この問題に挑戦！</div></div>`;}  // 本番の拡大と同じ見た目・同じ文字の大きさ（2026-12-04 お嬢「もじちっちゃい」）  // 問題を大きく見せる（答えはまだ）
+  if(t.i>=2&&t.i<=3){extra+=`<div class="card done tcard" style="left:512px;top:392px">${cardHTML(TUT_CARD,0,false)}</div>`;}
+  if(t.i===2){extra+=`<div class="tplus">＋8</div>`;}
+  if(t.i===4){extra+=`<div class="tstop"><b>STOP</b><span>好きなところで</span></div>`;}
+  tutEl.innerHTML=`<svg width="1920" height="1080" class="tdim"><defs><mask id="tmask"><rect width="1920" height="1080" fill="#fff"/>${holes}</mask></defs>
+    <rect width="1920" height="1080" fill="rgba(8,20,14,${sp.length?.62:.35})" mask="url(#tmask)"/></svg>${extra}${rings}
+    <div class="thead"><span class="tstep">ルール説明 ${t.i+1}/${t.n}</span>${esc(t.title)}</div>`;
+  const zq=tutEl.querySelector('.tzoom .qtext');if(zq)fitLines(zq,1056-220,640-180,172);
+  const q=tutEl.querySelector('.tcard .qtext');if(q)fitLines(q,432-112,288-64,64);
 }
 function tickerText(){
   if(S.ticker)return S.ticker;
@@ -443,13 +469,13 @@ async function playOne(f,my){
     case 'dice':return fxDice(f,my);
     case 'toast':return fxToast(f,my);
     case 'judge':return fxJudge(f,my);
-    case 'deal':return fxDeal(f,my);
+    case 'deal':S.tut=null;renderTut();return fxDeal(f,my);  // 配り始めたらルール説明は消す
   }
 }
 function applyState(st){
   if(!st)return;
   S.questions=st.questions||S.questions;S.focus=st.focus||null;S.total=st.total||0;S.result=st.result||null;S.base=st.base||null;
-  S.challenger=st.challenger||'';S.ticker=st.ticker||'';S.wipeLabel=st.wipeLabel;S.started=(st.started===undefined)?true:!!st.started;if(st.wipe)S.wipe=st.wipe;S.judge=st.judge||null;
+  S.tut=st.tut||null;S.challenger=st.challenger||'';S.ticker=st.ticker||'';S.wipeLabel=st.wipeLabel;S.started=(st.started===undefined)?true:!!st.started;if(st.wipe)S.wipe=st.wipe;S.judge=st.judge||null;
   BJS.setVol(st.volume);if(st.sounds)BJS.setSounds(st.sounds);
   if(st.style){const r=document.documentElement.style;if(st.style.fontJP)r.setProperty('--font-jp',st.style.fontJP);if(st.style.fontNum)r.setProperty('--font-num',st.style.fontNum);}
 }
