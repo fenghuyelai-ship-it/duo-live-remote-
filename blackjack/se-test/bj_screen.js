@@ -90,7 +90,7 @@ function render(){
   if(!S.focus&&z){z.remove();}
   if(!S.focus&&!fx.querySelector('.big'))dim.className='';
   setTotal(S.total,false);
-  $('who').innerHTML=S.challenger?`<span>ゲストDUO</span>${esc(S.challenger)}`:'<span>DUO MISSION</span>BLACK JACK';
+  $('who').innerHTML=S.challenger?`<span>ゲストDUO</span>${esc(S.challenger)}`:'<span>DUO MISSION!!</span>BLACK JACK';
   $('tickText').textContent=tickerText();
   const jb=$('jbadge');jb.style.display=S.judge?'block':'none';jb.textContent=S.judge==='challenger'?'ゲストDUOの勝ち':S.judge==='house'?'運営の勝ち':S.judge==='draw'?'引き分け':'';jb.style.color=S.judge==='house'?'#e3142d':S.judge==='draw'?'#4a5560':'#088a4c';
   const b=S.base;$('house').classList.toggle('unset',!(b&&b.shown));$('house').classList.toggle('hbust',!!(b&&b.shown&&b.value>21));$('houseVal').textContent=(b&&b.shown)?b.value:'？';
@@ -134,7 +134,7 @@ setInterval(()=>{if(!busy&&shownTotal===20&&!S.result)sfx('heart');},2000);
   const f=document.createElement('div');f.id='feltbg';
   let h='';SLOTS.forEach(p=>{h+=`<div class="slot" style="left:${p.x}px;top:${p.y}px"></div>`;});
   h+=`<svg width="1920" height="1080"><defs><path id="arc" d="M520 690 A 520 300 0 0 0 1440 690"/></defs>
-    <text font-family="Georgia,serif" font-weight="700" font-size="46" letter-spacing="10" fill="rgba(255,255,255,.16)"><textPath href="#arc" startOffset="50%" text-anchor="middle">DUO MISSION · BLACK JACK · 21</textPath></text></svg>`;
+    <text font-family="Georgia,serif" font-weight="700" font-size="46" letter-spacing="10" fill="rgba(255,255,255,.16)"><textPath href="#arc" startOffset="50%" text-anchor="middle">DUO MISSION!! · BLACK JACK · 21</textPath></text></svg>`;
   f.innerHTML=h;$('bg').appendChild(f);
   const d=document.createElement('div');d.id='deal';stage.insertBefore(d,$('wipe'));
 })();

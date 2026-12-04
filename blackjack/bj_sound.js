@@ -1,4 +1,4 @@
-/* DUO MISSION BLACK JACK 効果音（配信画面と操作画面の試し聞きで共通）
+/* DUO MISSION!! BLACK JACK 効果音（配信画面と操作画面の試し聞きで共通）
    合成音（ファイル不要）＋ se フォルダの音声ファイルへの差し替え */
 (function(){
 'use strict';

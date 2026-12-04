@@ -168,11 +168,12 @@ button,select{touch-action:manipulation}
 @media (max-width:900px){#miniMon{width:208px}}
 #tab-live #statusBar{font-size:20px;min-height:52px;padding:10px 16px;margin-bottom:12px}
 @media (max-width:900px){.tbin{grid-template-columns:minmax(0,1fr)}.zq{font-size:32px}}
+.tabs button{white-space:nowrap}  /* 2026-12-04 見出しが「DUO MISSION!!」で長くなってもタブが折り返さない */
 </style>
 </head>
 <body>
 <header>
-  <h1>DUO MISSION <span>BLACK JACK</span> 操作ページ</h1>
+  <h1>DUO MISSION!! <span>BLACK JACK</span> 操作ページ</h1>
   <div class="tabs">
     <button data-tab="setup">① はじめに</button>
     <button data-tab="live">② 本番</button>
@@ -859,7 +860,7 @@ $('btnCopyBack').onclick=()=>{if(needRoom())return;copyText(urlOf('display_back.
 $('btnCopyFront').onclick=()=>{if(needRoom())return;copyText(urlOf('display_front.html'),'【前面】のURLをコピーしました');};
 $('btnCopyOp').onclick=()=>{if(needRoom())return;copyText(urlOf(''),'操作する人に渡すリンクをコピーしました');};
 $('btnCopyGuide').onclick=()=>{if(needRoom())return;
-  const t='DUO MISSION「BLACK JACK」表示ページの入れ方（OBS）\n\n'+guideSteps().map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n【背面】のURL\n'+urlOf('display_back.html')+'\n\n【前面】のURL\n'+urlOf('display_front.html')+'\n\n※URLには部屋の名前と合言葉が入っています。人に見せないでください。';
+  const t='DUO MISSION!!「BLACK JACK」表示ページの入れ方（OBS）\n\n'+guideSteps().map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n【背面】のURL\n'+urlOf('display_back.html')+'\n\n【前面】のURL\n'+urlOf('display_front.html')+'\n\n※URLには部屋の名前と合言葉が入っています。人に見せないでください。';
   copyText(t,'視点主さん向けの手順をコピーしました（DMで渡してください）');};
 
 $('btnStop').onclick=doStop;$('btnStart').onclick=startGame;$('btnReplay').onclick=replay;$('btnUnzoom').onclick=unzoom;

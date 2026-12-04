@@ -67,7 +67,7 @@ function result(c) {
   stage.insertAdjacentHTML('beforeend', `<div class="abs veil" style="left:0;top:0;width:1920px;height:1080px;background:${ok ? '#fff' : '#0b0705'}"></div>
   <div class="abs card" style="left:300px;top:200px;width:1200px;height:760px;box-sizing:border-box;border-radius:40px;padding:8px;background:linear-gradient(160deg,#f6d77a 0%,#b8862c 38%,#f2cf6e 62%,#8a5f1a 100%);box-shadow:0 24px 60px rgba(0,0,0,.45)">
     <div style="position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:32px;background:${ok ? '#fffaf0' : '#1d1510'};display:flex;flex-direction:column;align-items:center;padding:40px 56px">
-      <div style="font-size:40px;font-weight:900;color:${ok ? '#8a5f1a' : '#c9b48a'};letter-spacing:.06em">DUO MISSION 分岐点ダッシュ!!</div>
+      <div style="font-size:40px;font-weight:900;color:${ok ? '#8a5f1a' : '#c9b48a'};letter-spacing:.06em">DUO MISSION!! 分岐点ダッシュ!!</div>
       <div class="num" style="font-size:132px;line-height:1.05;white-space:nowrap;color:${ok ? '#e3142d' : '#ff8a8a'};margin-top:8px">${ok ? 'MISSION CLEAR' : 'MISSION FAILED'}</div>
       <div style="display:flex;gap:28px;margin-top:28px">${lamps}</div>
       <div style="display:flex;align-items:baseline;gap:16px;margin-top:8px;color:${ok ? '#1a1a1a' : '#fff'}"><span style="font-size:56px;font-weight:900">獲得ポイント</span><span class="num count" style="font-size:160px;line-height:.9;color:${ok ? '#b8862c' : '#ffe08a'}"></span><span style="font-size:64px;font-weight:900">pt</span></div>
