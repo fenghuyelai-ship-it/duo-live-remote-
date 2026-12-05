@@ -336,6 +336,7 @@ const vset=v=>{VOL=Math.max(0,Math.min(1,Math.round(v*20)/20));$('vnum').textCon
 $('vdown').onclick=()=>vset(VOL-.05);$('vup').onclick=()=>vset(VOL+.05);$('vnum').textContent=Math.round(VOL*100)+'%';
 BDS.setAllow(()=>false);
 if(room&&pw){join(room,pw);showTab(QFILLED||missing().length?'qs':'live')}else showTab(QFILLED?'qs':'prep');
+addEventListener('hashchange',()=>{if(/[#&]qs=/.test(location.hash))location.reload()});   // 開いたままのページで問題のリンクを開いたとき
 if(QFILLED)setTimeout(()=>tmsg('リンクから問題を入れました（'+QFILLED+'問ぶん。このiPadにだけ保存）。内容を確かめてください'),300);
 lamp();
 }
