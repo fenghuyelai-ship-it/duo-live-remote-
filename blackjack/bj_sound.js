@@ -31,6 +31,19 @@ const SFX={
   draw(){tone(660,0,.3,'sine',.25);tone(660,.35,.6,'sine',.25);}
 };
 SFX.hbust=SFX.bust;
+/* ゲストDUOのBUSTの余韻（2026-12-05 お嬢：候補A「テレビの砂嵐」に決定）。
+   音程の出ない広い帯域のノイズに不規則な揺れをのせ、「ざざっ……ざざ……さーっ」と消える。
+   BUSTの音が合成音でもファイルでも、そのあとに必ず重ねる（「鳴らさない」のときは鳴らさない） */
+function staticNoise(t0,d,v,hp,lp,env,grit){const a=ac();if(!a)return;const sr=a.sampleRate,n=sr*d|0,b=a.createBuffer(1,n,sr),c=b.getChannelData(0);
+  let g=1,tg=1,k=0;for(let i=0;i<n;i++){if(--k<=0){k=(sr*(.006+Math.random()*.03))|0;tg=1-grit*Math.random();}g+=(tg-g)*.004;c[i]=(Math.random()*2-1)*g*env(i/n);}
+  const s=a.createBufferSource();s.buffer=b;const h=a.createBiquadFilter();h.type='highpass';h.frequency.value=hp;const l=a.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;
+  const gg=a.createGain();gg.gain.value=v*VOL;s.connect(h).connect(l).connect(gg).connect(a.destination);s.start(a.currentTime+t0);}
+function bustTail(){
+  const att=(x,a,r)=>Math.min(1,x/a)*Math.pow(1-x,r);
+  staticNoise(.03,.42,.55,250,7000,x=>att(x,.04,.8),.55);   // ざざっ
+  staticNoise(.62,.34,.34,250,6500,x=>att(x,.08,1),.55);    // ……ざざ
+  staticNoise(1.05,1.0,.20,300,5500,x=>att(x,.15,2.2),.4);  // ……さーっと消える
+}
 /* ルール説明の小さな音（2026-12-04 お嬢）：場面が変わる＝めくり（ピロッ）／＋8＝ポップ（ポポン）／STOPの札＝電子音（ピッ） */
 SFX.tutnext=function(){noise(0,.05,.14,2200);tone(1175,.02,.07,'triangle',.16);tone(1568,.07,.09,'triangle',.14);};
 SFX.tutpop=function(){tone(520,0,.07,'sine',.28,820);tone(780,.08,.08,'sine',.26,1180);};
@@ -63,6 +76,7 @@ function playBuf(n,file,vol,fallback){
 function stopSounds(){PLAYING.forEach(a=>{try{a.pause();}catch(e){}});PLAYING.clear();SRC.forEach(s=>{try{s.stop();}catch(e){}});SRC.clear();}
 function sfx(n,force){
   if(!force&&!ALLOW())return;
+  if(n==='bust'){const c0=SOUNDS[n]||{};if(c0.mode!=='off'){const v0=VOL;VOL=v0*(typeof c0.vol==='number'?c0.vol:1);FORCE=!!force;try{bustTail();}catch(e){}VOL=v0;FORCE=false;}}
   const c=SOUNDS[n]||{};const mode=c.mode||'synth';const vol=typeof c.vol==='number'?c.vol:1;
   if(mode==='off'){rep({n,mode:'off',res:'off'});return;}
   const synth=(why)=>{const v0=VOL;VOL=v0*vol;FORCE=!!force;let st='none';try{const a=ac();st=a?a.state:'none';SFX[n]&&SFX[n]();}catch(e){}VOL=v0;FORCE=false;

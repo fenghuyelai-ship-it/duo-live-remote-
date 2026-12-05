@@ -607,12 +607,13 @@ function replay(){
   if(isBusy()){toast('演出中です。終わってから押してください');return;}
   const map={stop:'stop',bj:'bj',bust:'bust'};
   if(!G.result){toast('まだストップ・ブラックジャック・バーストになっていません');return;}
-  if(G.judge){send([{name:'judge',winner:G.judge,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);return;}
+  if(G.judge){send([{name:'judge',winner:G.judge,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',bj:G.result==='bj',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);return;}
   send([{name:map[G.result],total:G.total}]);
 }
 function autoWinner(){
   if(!G.result)return{w:null,why:'先に「ストップ」か、ブラックジャック／バーストで決着させてください'};
   if(G.result==='bust')return{w:'house',why:'ゲストDUOがバーストなので運営の勝ち'};
+  if(G.result==='bj')return{w:'challenger',why:'ブラックジャックなので、運営のダイスなしでゲストDUOの勝ち'};
   if(!(G.base&&G.base.shown))return{w:null,why:'先に「ダイスを振る」で運営の基礎点を出してください'};
   if(G.base.value>21)return{w:'challenger',why:`運営がバースト（基礎点 ${G.base.value}）なのでゲストDUOの勝ち`};
   const t=G.total,b=G.base.value;
@@ -625,7 +626,7 @@ function judge(w){
   if(!w){const a=autoWinner();if(!a.w){toast(a.why);return;}w=a.w;}
   if(!G.result){toast('先に「ストップ」か、ブラックジャック／バーストで決着させてください');return;}
   snapshot('勝敗の発表を取り消す');G.judge=w;
-  send([{name:'judge',winner:w,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);
+  send([{name:'judge',winner:w,total:G.total,base:G.base&&G.base.shown?G.base.value:'？',bust:G.result==='bust',bj:G.result==='bj',hbust:!!(G.base&&G.base.shown&&G.base.value>21)}]);
 }
 const TUT=[
  {t:'11枚の問題に答えて、答えの数字を足していく',s:'ここに11枚の問題カードが配られます。好きな問題を選んで、答えてください。'},
@@ -651,8 +652,9 @@ function undo(){
   G=h.game;send(null,'clear');toast('戻しました：'+h.label.replace(/を(取り消す|戻す)$/,''));
 }
 function rollDice(manual){
-  if(G.started===false||!G.result){toast('ダイスは、ストップかブラックジャックで決着してから振ります');return;}
+  if(G.started===false||!G.result){toast('ダイスは、ストップしてから振ります');return;}
   if(G.judge){toast('もう勝敗を発表しています');return;}
+  if(G.result==='bj'||G.result==='bust'){toast('ブラックジャック・バーストのときはダイスを振りません');return;}
   if(isBusy()){toast('演出中です。終わってから押してください');return;}
   const n=Math.max(1,Math.min(5,+conf.diceN||1)),f=Math.max(2,+conf.diceF||6),add=+conf.diceAdd||0;
   let dice;
@@ -722,7 +724,7 @@ function renderLive(){
   if(G.tut!=null&&G.started===false){const t=TUT[G.tut];$('tutNo').textContent=`ルール説明 ${G.tut+1}/${TUT.length}`;$('tutHead').textContent=t.t;$('tutScript').textContent=t.s;
     $('btnTutNext').textContent=G.tut===TUT.length-1?'説明を終えて ▶ スタート（カードを配る）':'次へ ▶';$('btnTutPrev').disabled=G.tut===0;}
   // 場面（2026-12-03 iPad向け）：その場面で押すものだけを出す
-  const sc=G.judge?'end':G.started===false?(G.tut!=null?'rules':'start'):G.focus?'zoom':G.result?((G.result==='bust'||(G.base&&G.base.shown))?'judge':'dice'):'pick';
+  const sc=G.judge?'end':G.started===false?(G.tut!=null?'rules':'start'):G.focus?'zoom':G.result?((G.result==='bust'||G.result==='bj'||(G.base&&G.base.shown))?'judge':'dice'):'pick';
   const tl=$('tab-live');['start','rules','pick','zoom','dice','judge','end'].forEach(k=>tl.classList.toggle('sc-'+k,k===sc));
   {const order=['start','pick','dice','judge','end'],cur=order.indexOf(sc==='zoom'?'pick':sc==='rules'?'start':sc);
    document.querySelectorAll('#flow li').forEach((li,i)=>{li.className=i<cur?'done':i===cur?'now':'';});}

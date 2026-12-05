@@ -94,7 +94,8 @@ function render(){
   $('who').innerHTML=S.challenger?`<span>ゲストDUO</span>${esc(S.challenger)}`:'<span>DUO MISSION!!</span>BLACK JACK';
   $('tickText').textContent=tickerText();
   const jb=$('jbadge');jb.style.display=S.judge?'block':'none';jb.textContent=S.judge==='challenger'?'ゲストDUOの勝ち':S.judge==='house'?'運営の勝ち':S.judge==='draw'?'引き分け':'';jb.style.color=S.judge==='house'?'#e3142d':S.judge==='draw'?'#4a5560':'#088a4c';
-  const b=S.base;$('house').classList.toggle('unset',!(b&&b.shown));$('house').classList.toggle('hbust',!!(b&&b.shown&&b.value>21));$('houseVal').textContent=(b&&b.shown)?b.value:'？';$('houseLbl').innerHTML=(b&&b.shown&&b.value>21)?'HOUSE<br>BUST':'HOUSE<br>基礎点';
+  const b=S.base;$('house').style.visibility=(S.result==='bj'||S.result==='bust')?'hidden':'';  // BJ・バーストは運営のダイスなし：基礎点の「？」も出さない
+  $('house').classList.toggle('unset',!(b&&b.shown));$('house').classList.toggle('hbust',!!(b&&b.shown&&b.value>21));$('houseVal').textContent=(b&&b.shown)?b.value:'？';$('houseLbl').innerHTML=(b&&b.shown&&b.value>21)?'HOUSE<br>BUST':'HOUSE<br>基礎点';
   if(S.wipeLabel!==undefined)$('wipeLabel').textContent=S.wipeLabel||'GUEST DUO';
   applyWipe();
   $('wipeLabel').style.display=(S.wipeLabel==='')?'none':'';
@@ -129,14 +130,14 @@ function renderTut(){
   const q=tutEl.querySelector('.tcard .qtext');if(q)fitLines(q,432-112,288-64,64);
   requestAnimationFrame(()=>requestAnimationFrame(()=>tutEl.querySelectorAll('.tring').forEach(e=>{const [x,y,w,h]=e.dataset.to.split(',');Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});})));
   // 小さな音（読み直したときの途中の場面では鳴らさない）
-  if(t.i!==tutPrevI&&(tutPrevI!==-1||t.i===0)){sfx('tutnext');if(t.i===2)setTimeout(()=>sfx('tutpop'),350);if(t.i===4)setTimeout(()=>sfx('tutstop'),120);}
+  if(t.i!==tutPrevI&&(tutPrevI!==-1||t.i===0)){sfx('tutnext');if(t.i===2){setTimeout(()=>sfx('tutpop'),720);setTotal(0,false);setTimeout(()=>{if(S.tut&&S.tut.i===2)setTotal(8,false);},900);}if(t.i===4)setTimeout(()=>sfx('tutstop'),120);}  // ＋8はカードのあと、合計はそのあと（カード→＋8→合計の順）
   tutPrev=sp.length?sp:tutPrev;tutPrevI=t.i;
 }
 function tickerText(){
   if(S.ticker)return S.ticker;
   const t=S.total;
-  if(S.judge==='challenger')return '★ ゲストDUOの勝ち！ おめでとうございます！ ★ ゲストDUO '+t+(t>21?'（バースト）':'')+' ／ 運営 '+(S.base&&S.base.shown?S.base.value:'');
-  if(S.judge==='house')return '運営の勝ち！ ゲストDUO '+t+(t>21?'（バースト）':'')+' ／ 運営 '+(S.base&&S.base.shown?S.base.value:'')+' ― またの挑戦をお待ちしております';
+  if(S.judge==='challenger')return '★ ゲストDUOの勝ち！ おめでとうございます！ ★ ゲストDUO '+t+(t>21?'（バースト）':'')+(S.base&&S.base.shown?' ／ 運営 '+S.base.value:'');
+  if(S.judge==='house')return '運営の勝ち！ ゲストDUO '+t+(t>21?'（バースト）':'')+(S.base&&S.base.shown?' ／ 運営 '+S.base.value:'')+' ― またの挑戦をお待ちしております';
   if(S.judge==='draw')return '引き分け！ ゲストDUO '+t+' ／ 運営 '+(S.base&&S.base.shown?S.base.value:'');
   if(S.result==='bj'||(t===21&&!S.result))return '♠♥ ブラックジャック達成！ おめでとうございます！ ♦♣';
   if(S.result==='bust')return 'バースト… 合計 '+t+'（21オーバー）';
@@ -445,19 +446,21 @@ async function fxJudge(f,my){
   row.innerHTML=`<div class="plate" id="plH" style="--pc:#e3142d"><div class="who">HOUSE</div><div class="jp">運営の基礎点</div>${f.hbust?`<div class="num bust">BUST</div>`:`<div class="num">${f.base}</div>`}</div>
     <div class="vs pophi">VS</div>
     <div class="plate" id="plC" style="--pc:#088a4c"><div class="who">GUEST DUO</div><div class="jp">${esc(name)}</div>${chNum}</div>`;
-  fx.appendChild(row);
+  const quick=f.bust||f.bj;  // バースト・ブラックジャックは点数を並べず、勝敗だけ出す
+  if(!quick){fx.appendChild(row);
   $('plH').animate([{transform:'translateX(-900px)'},{transform:'translateX(0)'}],{duration:500,easing:'cubic-bezier(.2,1.2,.4,1)'});
   $('plC').animate([{transform:'translateX(900px)'},{transform:'translateX(0)'}],{duration:500,easing:'cubic-bezier(.2,1.2,.4,1)'});
-  await sleep(1700);if(my!==abortFx)return;
+  }
+  await sleep(quick?900:1700);if(my!==abortFx)return;
   const w=f.winner;
-  if(w==='challenger'){$('plC').classList.add('win');$('plH').classList.add('lose');}
+  if(quick){}else if(w==='challenger'){$('plC').classList.add('win');$('plH').classList.add('lose');}
   else if(w==='house'){$('plH').classList.add('win');$('plC').classList.add('lose');}
-  const j=document.createElement('div');j.className='judge';
+  const j=document.createElement('div');j.className='judge'+(quick?' solo':'');
   const txt=w==='challenger'?'ゲストDUOの勝ち！':w==='house'?'運営の勝ち！':'引き分け！';
-  const sub=w==='challenger'?(f.hbust?'運営がバースト！ ゲストDUOの勝利！':f.total===21&&!f.bust?'ブラックジャックで勝利！':`${esc(name)} おめでとう！`):w==='house'?(f.bust?'バーストで運営の勝利…':'あと一歩…！'):'まさかの同点！';
+  const sub=w==='challenger'?(f.hbust?'運営がバースト！ ゲストDUOの勝利！':(f.bj||f.total===21&&!f.bust)?'ブラックジャックで勝利！':`${esc(name)} おめでとう！`):w==='house'?(f.bust?'バーストで運営の勝利…':'あと一歩…！'):'まさかの同点！';
   j.innerHTML=`<span class="jw slam ${w==='challenger'?'ch':w==='house'?'ho':'dr'}">${txt}</span><span class="js fadein">${sub}</span>`;
   fx.appendChild(j);
-  if(w==='challenger'){sfx('win');confetti(4500);const r=document.createElement('div');r.className='rays';r.style.top='450px';fx.insertBefore(r,row);void r.offsetWidth;r.style.opacity=1;}
+  if(w==='challenger'){sfx('win');confetti(4500);const r=document.createElement('div');r.className='rays';r.style.top='450px';fx.insertBefore(r,quick?j:row);void r.offsetWidth;r.style.opacity=1;}
   else if(w==='house'){sfx('lose');}else sfx('draw');
   await sleep(4300);if(my!==abortFx)return;
   [...fx.children].forEach(e=>{if(!e.classList.contains('zoom')){e.style.transition='opacity .5s';e.style.opacity=0;}});dim.className='';await sleep(520);clearFxLayer(true);
