@@ -93,8 +93,8 @@ window.BD_FILL = function (c) {
   $$('.pick, .verdict, .chiptag').forEach(e => e.remove());
   const P = c.pick === 'A' ? $('.slideA') : $('.slideB'), col = c.pick === 'A' ? RED : GRN;
   if (P) P.insertAdjacentHTML('afterbegin', `<div class="pick abs" style="left:24px;top:-34px;background:${col};color:#fff;font-size:40px;font-weight:900;border-radius:14px;padding:2px 20px">監督の選択</div>`);
+  // 選ばなかった方の箱を薄くする「dimA」は、箱がはける動きを上書きして箱が残ってしまうことがあるので使わない
   $$('.dimA').forEach(e => e.classList.remove('dimA'));
-  const other = c.pick === 'A' ? $('.slideB') : $('.slideA'); if (other) other.classList.add('dimA');
   const chips = $$('.chip'), ch = chips[c.pick === 'A' ? 0 : 1];
   const ch2 = chips[c.pick === 'A' ? 1 : 0];
   if (ch2 && kind === 'fail') ch2.insertAdjacentHTML('beforeend', `<span class="chiptag cver" style="margin-left:auto;flex:none;background:${GRN};color:#fff;border-radius:12px;padding:0 14px;white-space:nowrap">◯ 正解</span>`);
@@ -115,7 +115,15 @@ window.BD_FILL = function (c) {
   if (kind === 'fail') { if (zero) { b2a.textContent = 'まだ 0pt…'; b2b.textContent = '第' + (c.n + 1) + '問で取り返せ！'; } else { b2a.textContent = '気を取り直して…'; b2b.textContent = '第' + (c.n + 1) + '問へ再出発！'; } }
   if (kind === 'ok' && b2b) b2b.textContent = '第' + (c.n + 1) + '問へ！';
   if (kind === 'q4ng' && b2b) b2b.textContent = '獲得 ' + c.after + 'pt はそのまま！';
-  [b2a, b2b].forEach(e => { if (e) fitLine(e, e === b2b ? 72 : 44, 44); });
+  // 文字の大きさ合わせは、配信用の字体が読み込まれてからもう一度やり直す（先に別の字体で測ると、あとで文字がはみ出して「…」で切れる）
+  const refit = () => {
+    if (q) fit(q, 60, 44);
+    $$('.slideA .f-a, .slideB .f-b').forEach(e => fit(e, 60, 44));
+    $$('.chip .f-a, .chip .f-b').forEach(e => fitLine(e, 44, 32));
+    [b2a, b2b].forEach(e => { if (e) fitLine(e, e === b2b ? 72 : 44, 36); });
+  };
+  refit();
+  if (document.fonts) { document.fonts.ready.then(refit); setTimeout(refit, 1500); setTimeout(refit, 4000); }
   result(c);
   window.BD_CONTENT = c;
 };
