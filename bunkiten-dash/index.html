@@ -120,6 +120,15 @@ let QD={q:[0,1,2,3,4].map(i=>({text:'',a:'',b:'',ans:i===3?'B':''})),q4name:''};
 try{const s=JSON.parse(localStorage.getItem(QK)||'null');if(s&&s.q&&s.q.length===5)QD=s}catch(e){}
 QD.q[3].ans='B';
 const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(QD))}catch(e){}};
+/* 問題を入れるリンク（…/bunkiten-dash/#qs=…）：アドレスの # より後ろはサーバーに送られないので、問題が公開のページに載らない。
+   開くとこのiPadに保存して、アドレスから消す。第4問（青特）はリンクに入っていなければ今のまま */
+let QFILLED=0;
+try{const m=location.hash.match(/[#&]qs=([^&]+)/);if(m){
+  const b=atob(decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));
+  const L=JSON.parse(new TextDecoder().decode(u));
+  (L.q||[]).forEach((q,i)=>{if(q&&i<5&&QD.q[i]){['text','a','b','ans'].forEach(k=>{if(q[k]!=null)QD.q[i][k]=q[k]});QFILLED++}});
+  if(L.q4name!=null)QD.q4name=L.q4name;QD.q[3].ans='B';saveQ();
+  history.replaceState(null,'',location.pathname+location.hash.replace(/[#&]qs=[^&]+/,'').replace(/^&/,'#'));}}catch(e){}
 const q4text=()=>(QD.q4name.trim()||'（選手名）')+'の初期青特、ないのは？';
 const qsForGame=()=>QD.q.map((q,i)=>({text:i===3?q4text():q.text.trim(),a:q.a.trim(),b:q.b.trim(),ans:q.ans}));
 function missing(){const m=[];QD.q.forEach((q,i)=>{const n='第'+(i+1)+'問';
@@ -326,7 +335,8 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dat
 const vset=v=>{VOL=Math.max(0,Math.min(1,Math.round(v*20)/20));$('vnum').textContent=Math.round(VOL*100)+'%';try{localStorage.setItem('bd_live_vol',VOL)}catch(e){}post({cmd:'state'})};
 $('vdown').onclick=()=>vset(VOL-.05);$('vup').onclick=()=>vset(VOL+.05);$('vnum').textContent=Math.round(VOL*100)+'%';
 BDS.setAllow(()=>false);
-if(room&&pw){join(room,pw);showTab(missing().length?'qs':'live')}else showTab('prep');
+if(room&&pw){join(room,pw);showTab(QFILLED||missing().length?'qs':'live')}else showTab(QFILLED?'qs':'prep');
+if(QFILLED)setTimeout(()=>tmsg('リンクから問題を入れました（'+QFILLED+'問ぶん。このiPadにだけ保存）。内容を確かめてください'),300);
 lamp();
 }
 </script>
