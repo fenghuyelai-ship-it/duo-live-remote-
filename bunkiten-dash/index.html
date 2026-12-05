@@ -129,10 +129,10 @@ try{const m=location.hash.match(/[#&]qs=([^&]+)/);if(m){
   (L.q||[]).forEach((q,i)=>{if(q&&i<5&&QD.q[i]){['text','a','b','ans'].forEach(k=>{if(q[k]!=null)QD.q[i][k]=q[k]});QFILLED++}});
   if(L.q4name!=null)QD.q4name=L.q4name;QD.q[3].ans='B';saveQ();
   history.replaceState(null,'',location.pathname+location.hash.replace(/[#&]qs=[^&]+/,'').replace(/^&/,'#'));}}catch(e){}
-const q4text=()=>(QD.q4name.trim()||'（選手名）')+'の初期青特、ないのは？';
+const q4text=()=>QD.q[3].text.trim()||((QD.q4name.trim()||'（選手名）')+'の初期青特、ないのは？');   // 第4問：問題文があればそれ、なければ選手名から作る
 const qsForGame=()=>QD.q.map((q,i)=>({text:i===3?q4text():q.text.trim(),a:q.a.trim(),b:q.b.trim(),ans:q.ans}));
 function missing(){const m=[];QD.q.forEach((q,i)=>{const n='第'+(i+1)+'問';
-  if(i===3){if(!QD.q4name.trim())m.push(n+'の選手名')}else if(!q.text.trim())m.push(n+'の問題文');
+  if(i===3){if(!q.text.trim()&&!QD.q4name.trim())m.push(n+'の問題文')}else if(!q.text.trim())m.push(n+'の問題文');
   if(!q.a.trim())m.push(n+'のA');if(!q.b.trim())m.push(n+'のB');if(!q.ans)m.push(n+'の正解');});return m}
 
 /* ---- ゲームの進み具合（このiPadに保存。読み込み直しても続きから） ---- */
@@ -290,8 +290,9 @@ function renderQs(){
   info.append(el('p','note','改行を入れると、配信画面でもそこで行が変わります。長い文は配信画面で自動的に少し小さくなります。'));Q.append(info);
   QD.q.forEach((q,i)=>{
     const c=el('div','card qcard');const h=el('div','qh');h.append(el('h3','','第'+(i+1)+'問'));const st=el('span','st');h.append(st);c.append(h);
-    const upd=()=>{const ok=(i===3?QD.q4name.trim():q.text.trim())&&q.a.trim()&&q.b.trim()&&q.ans;st.className='st '+(ok?'ok':'ng');st.textContent=ok?'そろっています':'まだ入っていないところがあります';saveQ();if(GS.phase==='before')renderLive()};
-    if(i===3){c.append(el('label','','選手名（「選択した転生選手」）'));const n=el('input');n.value=QD.q4name;n.placeholder='例：〇〇〇〇';n.oninput=()=>{QD.q4name=n.value;pv.textContent='配信に出る問題文：'+q4text();upd()};c.append(n);
+    const upd=()=>{const ok=(i===3?(q.text.trim()||QD.q4name.trim()):q.text.trim())&&q.a.trim()&&q.b.trim()&&q.ans;st.className='st '+(ok?'ok':'ng');st.textContent=ok?'そろっています':'まだ入っていないところがあります';saveQ();if(GS.phase==='before')renderLive()};
+    if(i===3){c.append(el('label','','問題文（空のときは下の選手名から「（選手名）の初期青特、ないのは？」を作ります）'));const t=el('textarea');t.value=q.text;t.placeholder='例：〇〇の初期青特、ないのは？';t.oninput=()=>{q.text=t.value;pv.textContent='配信に出る問題文：'+q4text();upd()};c.append(t);
+      c.append(el('label','','選手名（問題文が空のときだけ使います）'));const n=el('input');n.value=QD.q4name;n.placeholder='例：〇〇〇〇';n.oninput=()=>{QD.q4name=n.value;pv.textContent='配信に出る問題文：'+q4text();upd()};c.append(n);
       const pv=el('p','note','配信に出る問題文：'+q4text());c.append(pv);}
     else{c.append(el('label','','問題文'));const t=el('textarea');t.value=q.text;t.oninput=()=>{q.text=t.value;upd()};c.append(t)}
     const two=el('div','two');
