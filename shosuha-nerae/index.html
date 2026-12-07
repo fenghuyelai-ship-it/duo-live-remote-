@@ -109,6 +109,8 @@ details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700
 .pk .ansv{font-size:22px;font-weight:900;line-height:1.35}
 .pk .ansv.none{color:var(--red)}
 .bad{color:var(--red);font-weight:700}
+.prac{margin-top:24px;border:2px dashed var(--gold);border-radius:14px;padding:12px 16px;background:#fff8e1}
+.prac p{margin:0 0 8px}.prac button{width:100%}
 .todo{background:var(--yel);color:var(--ink);font-weight:700;border-radius:8px;padding:1px 8px}
 .qrow.td{border-left:6px solid var(--yel);padding-left:10px;background:#fff9e0}
 .qrow.ng{border-left:6px solid var(--red);padding-left:10px;background:#fff5f6}
@@ -195,6 +197,11 @@ const normQ=q=>({text:String(q&&q.text||''),opts:[0,1,2].map(i=>String(q&&q.opts
 let SETS=sampleSets(),SAMPLE=true;
 try{const s=JSON.parse(localStorage.getItem(QK)||'null');if(Array.isArray(s)){SETS=s.filter(Array.isArray).slice(0,MAXSET).map(x=>x.map(normQ));SAMPLE=false}}catch(e){}
 const saveQ=()=>{SAMPLE=false;try{localStorage.setItem(QK,JSON.stringify(SETS))}catch(e){}};
+/* 練習問題（ルール説明用。セットとは別に1問だけ。回答なし・的中数に数えない）。{text, opts:[3]} か null */
+const PK='sn_practice_v1';const normP=q=>q&&String(q.text||'').trim()?{text:String(q.text),opts:[0,1,2].map(i=>String(q.opts&&q.opts[i]||''))}:null;
+let PRAC=SAMPLE?{text:'見本の練習問題',opts:['選択肢1','選択肢2','選択肢3']}:null;
+try{const v=localStorage.getItem(PK);if(v!=null)PRAC=normP(JSON.parse(v))}catch(e){}
+const saveP=()=>{try{localStorage.setItem(PK,JSON.stringify(PRAC))}catch(e){}};
 
 /* ---- 貼り付けたテキストの読み取り ----
    行頭 # か「セット1」「第1セット」「SET 1」の行でセットを切る。空行で問題を切る。
@@ -227,30 +234,37 @@ function parseBlock(b){
   if(text.length>80)warns.push('問題文が長めです（'+text.length+'字。配信画面で小さくなるかもしれません）');
   opts.forEach((o,i)=>{if(o.length>24)warns.push('選択肢'+(i+1)+'が長めです（'+o.length+'字）')});
   return{text,opts,ans,errs,warns}}
+function parsePrac(b){const plain=b.filter((l,i)=>!(i>0&&splitAns(l))),text=plain[0]||'',opts=plain.slice(1),errs=[],warns=[];   /* 練習問題：回答の行は無視する */
+  if(opts.length!==3)errs.push('選択肢が'+opts.length+'つです（3つにしてください）');
+  if(text.length>80)warns.push('問題文が長めです（'+text.length+'字。配信画面で小さくなるかもしれません）');opts.forEach((o,i)=>{if(o.length>24)warns.push('選択肢'+(i+1)+'が長めです（'+o.length+'字）')});
+  return{text,opts,ans:[null,null],errs,warns}}
 function parseImport(text){
+  const PRACHEAD=/^#?\s*(?:練習問題|練習|ルール説明)(?:用)?$/;
   const HEAD=/^(?:#.*|第?\s*[0-9]+\s*セット目?|セット\s*[0-9]+|SET\s*[0-9]+)$/i;
   const sets=[];let cur=null,blk=[];
   const flush=()=>{if(!blk.length)return;if(!cur){cur={label:'',blocks:[]};sets.push(cur)}
     if(cur.blocks.length&&blk.every(l=>splitAns(l)))cur.blocks[cur.blocks.length-1].push(...blk);else cur.blocks.push(blk);blk=[]};   /* 回答だけのかたまりは、直前の問題の回答として読む */
   String(text).replace(/\r/g,'').split('\n').map(x=>x.trim()).forEach(l=>{
-    if(HEAD.test(NK(l).trim())){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
-  const out=sets.filter(s=>s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(parseBlock)}));
+    const n=NK(l).trim();if(PRACHEAD.test(n)){flush();cur={label:'',blocks:[],prac:true};sets.push(cur)}
+    else if(HEAD.test(n)){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
+  const prac=[];sets.filter(s=>s.prac).forEach(s=>s.blocks.forEach(b=>prac.push(parsePrac(b))));prac.forEach((q,i)=>{if(i>0)q.errs.unshift('練習問題は1問だけです（この問題は取り込めません）')});
+  const out=sets.filter(s=>!s.prac&&s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(parseBlock)}));
   out.forEach(s=>{if(s.over)s.qs.forEach(q=>q.errs.unshift('セットは'+MAXSET+'つまでです（このセットは取り込めません）'))});
   let ok=0,ng=0,todo=0;out.forEach(s=>s.qs.forEach(q=>{if(q.errs.length)ng++;else{ok++;if(q.ans[0]==null||q.ans[1]==null)todo++}}));
-  return{sets:out,ok,ng,todo}}
+  return{sets:out,ok,ng,todo,prac,prOk:!!prac.length&&!prac[0].errs.length}}
 const importable=P=>P.sets.slice(0,MAXSET).map(s=>s.qs.filter(q=>!q.errs.length).map(q=>normQ(q))).filter(s=>s.length);
 
 /* ---- ゲームの進み具合（このiPadに保存。読み込み直しても続きから） ----
    phase: before 始まる前／q 問題を出した／open 回答オープン済み／shown 結果表示／judged 判定済み／setend まとめ演出／done おしまい
    si=いまのセット（0始まり）、order=このセットで出す問題の並び、qi=次に出す位置、n=いま何問目、score・marks=このセットの的中 */
 const GK='sn_game_v2';
-const fresh=()=>({phase:'before',si:0,n:0,qi:0,order:[],cur:null,score:[0,0],marks:[[],[]],res:null,jd:null,fin:null,from:null,prev:null,hist:[],played:[]});
+const fresh=()=>({phase:'before',si:0,n:0,qi:0,order:[],cur:null,score:[0,0],marks:[[],[]],res:null,jd:null,fin:null,from:null,prev:null,practice:false,hist:[],played:[]});
 let GS=fresh();try{const s=JSON.parse(localStorage.getItem(GK)||'null');if(s&&s.phase)GS=Object.assign(fresh(),s)}catch(e){}
 if(GS.phase==='before')GS.si=Math.max(0,Math.min(GS.si,SETS.length-1));
 const saveG=()=>{try{localStorage.setItem(GK,JSON.stringify(GS))}catch(e){}};
 const curSet=()=>SETS[GS.si]||[];
-const qTotal=()=>GS.phase==='before'?(curSet().length||QPS):GS.order.length;
-const inProgress=()=>GS.phase!=='before'||GS.played.length>0;
+const qTotal=()=>GS.phase==='before'||GS.practice?(curSet().length||QPS):GS.order.length;
+const inProgress=()=>(GS.phase!=='before'&&!GS.practice)||GS.played.length>0;
 const missing=q=>!q||q.ans[0]==null||q.ans[1]==null;
 
 /* ---- 効果音（共通仕様7章の合成音の名前。音そのものは表示ページ側＝OBSで鳴る） ---- */
@@ -279,7 +293,10 @@ function viewState(){
   const opened=p==='open'||p==='shown'||p==='judged'||(under&&!!GS.res);
   const hasRes=p==='shown'||p==='judged'||(under&&!!GS.res),hasJd=p==='judged'||(under&&!!GS.jd);
   const pad=a=>{const o=a.slice(0,T);while(o.length<T)o.push(null);return o};
-  return{phase:p,setNo:GS.si+1,setTotal:Math.max(1,Math.min(MAXSET,SETS.length)),n:p==='before'?0:GS.n,qTotal:T,
+  if(GS.practice&&c)return{phase:p,practice:true,setNo:GS.si+1,setTotal:Math.max(1,Math.min(MAXSET,SETS.length)),n:0,qTotal:T,q:{text:c.text,opts:c.opts.slice(0,3)},names:[ST.nameH,ST.nameG],
+    score:GS.score.slice(0,2),marks:[pad(GS.marks[0]),pad(GS.marks[1])],answered:[false,false],opened:false,picks:null,
+    res:p==='shown'&&GS.res?{counts:GS.res.counts.slice(0,3),total:GS.res.total}:null,jd:null,fin:null};   /* 練習：回答・判定・的中は出さない */
+  return{phase:p,practice:false,setNo:GS.si+1,setTotal:Math.max(1,Math.min(MAXSET,SETS.length)),n:p==='before'?0:GS.n,qTotal:T,
     q:c?{text:c.text,opts:c.opts.slice(0,3)}:null,names:[ST.nameH,ST.nameG],
     score:GS.score.slice(0,2),marks:[pad(GS.marks[0]),pad(GS.marks[1])],
     answered:c?[c.ans[0]!=null,c.ans[1]!=null]:[true,true],opened,picks:opened&&c?[c.ans[0],c.ans[1]]:null,
@@ -356,6 +373,10 @@ function askNext(){
   if(!putQ()){tmsg('問題が見つかりません（問題のタブを確かめてください）');return}
   post({cmd:'ask'});render();
 }
+function askPractice(){   /* 練習問題を出す（始まる前のときだけ。的中数・履歴には入れない） */
+  if(busy())return;if(GS.phase!=='before'||GS.practice||!PRAC)return;
+  GS.practice=true;GS.cur={text:PRAC.text,opts:PRAC.opts.slice(0,3),ans:[null,null],idx:-1};GS.res=null;GS.jd=null;GS.phase='q';saveG();post({cmd:'ask'});render()}
+function endPractice(msg){if(!GS.practice)return;if(busy())return;GS.practice=false;GS.cur=null;GS.res=null;GS.jd=null;GS.phase='before';saveG();post({cmd:'hide'});render();tmsg(msg||'練習を終えました（配信は「始まる前」に戻りました）')}
 function chooseSet(i){if(GS.phase!=='before'||!SETS[i])return;GS.si=i;saveG();post({cmd:'sync'});render()}
 function startRec(){if(busy())return;post({cmd:'open',mode:ST.mode,secs:ST.secs,grace:ST.grace,sgrace:ST.sgrace});tmsg(live()?(ST.mode==='survey'?'アンケートの待ち受けを始めました':'受付を始めました（'+ST.secs+'秒）'):'まだ届いていません（表示ページとつながると始まります）');renderLive()}
 const pollText=q=>q.text+'\n'+q.opts.map((o,i)=>(i+1)+'：'+o).join('\n');
@@ -365,15 +386,16 @@ function extend(){post({cmd:'extend',secs:10});tmsg('10秒延ばしました')}
 function closeNow(){post({cmd:'closeNow'});tmsg('いま締め切ります（このあと遅れのぶんだけ受付を続けます）')}
 function discard(){post({cmd:'discard'});tmsg('この問題の票を捨てました。［受付を始める］からやり直せます')}
 function fixAns(side,v){   /* 万一のとき用：いまの問題の回答を直す（この端末の問題リストにも反映） */
-  const c=GS.cur;if(!c||!okAns(v)||!(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown'))return;
+  const c=GS.cur;if(GS.practice)return;if(!c||!okAns(v)||!(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown'))return;
   c.ans[side]=v;const q=curSet()[c.idx];if(q&&q.text===c.text){q.ans[side]=v;saveQ()}
   saveG();post({cmd:GS.phase==='q'?'answered':'sync'});renderLive();tmsg((side?ST.nameG:ST.nameH)+'の回答を '+v+' に直しました')}
-function reveal(){if(busy())return;if(GS.phase!=='q')return;if(missing(GS.cur)){tmsg('回答が入っていない側があります');return}if(accepting()){tmsg('まだ受付中です（締め切ってから回答オープン）');return}GS.phase='open';saveG();post({cmd:'reveal'});render()}
+function reveal(){if(GS.practice)return;if(busy())return;if(GS.phase!=='q')return;if(missing(GS.cur)){tmsg('回答が入っていない側があります');return}if(accepting()){tmsg('まだ受付中です（締め切ってから回答オープン）');return}GS.phase='open';saveG();post({cmd:'reveal'});render()}
 function showResult(){if(busy())return;
   if(!closed()&&recPhase()!=='idle'){tmsg(recPhase()==='open'||recPhase()==='wait'?'まだ受付中です':'まだ集計中です');return}
+  if(GS.practice&&GS.phase==='q'){GS.phase='open';saveG()}   /* 練習：回答オープンは無いので、結果を取りに行くところで open に進める */
   post({cmd:'show'});tmsg(live()?'結果を取りに行きます…':'まだ届いていません（表示ページとつながると結果が返ります）')}
 function showManual(c){if(busy())return;GS.res={counts:c,total:c[0]+c[1]+c[2],manual:true};GS.phase='shown';saveG();post({cmd:'manual',counts:c});render()}
-function doJudge(){if(busy()||!GS.res||GS.phase!=='shown')return;
+function doJudge(){if(GS.practice||busy()||!GS.res||GS.phase!=='shown')return;
   const c=GS.cur,J=judge(GS.res.counts,c.ans);GS.jd=J;
   [0,1].forEach(s=>{if(J.hit[s])GS.score[s]++;GS.marks[s].push(!!J.hit[s])});
   GS.hist.unshift({set:GS.si+1,n:GS.n,idx:c.idx,text:c.text,opts:c.opts,counts:GS.res.counts,total:GS.res.total,manual:!!GS.res.manual,picks:c.ans.slice(),hit:J.hit,tie:J.tie,min:J.minority});
@@ -395,7 +417,7 @@ function finishFromBefore(){if(backToPrevSet(true))finishGame()}   /* 次のセ�
 function finishGame(){if(GS.phase!=='setend'&&GS.phase!=='judged')return;GS.from=GS.phase;if(GS.phase==='setend')GS.played.push(playedNow());GS.phase='done';saveG();post({cmd:'end'});render()}
 function undoDone(){if(GS.phase!=='done'||!GS.from)return;if(GS.from==='setend'){GS.played.pop();GS.phase='setend'}else GS.phase='judged';GS.from=null;saveG();post({cmd:'sync'});render();tmsg('1つ戻しました')}
 function skipQ(){   /* 予備：いま出している問題を使わずに飛ばす（このセットの問題数が1つ減る） */
-  if(GS.phase!=='q')return;GS.order.splice(GS.qi-1,1);GS.qi--;
+  if(GS.phase!=='q'||GS.practice)return;GS.order.splice(GS.qi-1,1);GS.qi--;
   if(GS.qi<GS.order.length&&putQ()){post({cmd:'ask'});tmsg('この問題を飛ばして、次の問題を出しました')}
   else if(GS.qi>0&&GS.hist.length){const h=GS.hist[0];GS.cur={text:h.text,opts:h.opts,ans:h.picks.slice(),idx:h.idx};GS.res={counts:h.counts,total:h.total,manual:h.manual};GS.jd={hit:h.hit,minority:h.min,tie:h.tie};GS.n=GS.qi;GS.phase='judged';saveG();post({cmd:'discard'});post({cmd:'sync'});tmsg('この問題を飛ばしました（前の問題の判定の画面に戻りました）')}
   else{GS.cur=null;GS.n=0;GS.qi=0;GS.order=[];GS.phase='before';saveG();post({cmd:'hide'});tmsg('この問題を飛ばしました（出せる問題がなくなりました）')}
@@ -406,7 +428,7 @@ function resetGame(){GS=fresh();saveG();post({cmd:'hide'});render();tmsg('最初
 /* ---- 上の帯：第○セット・○問目／5 と、両者の的中数 ○／5 ---- */
 function renderTop(){
   const T=qTotal(),s='第'+(GS.si+1)+'セット';
-  $('sQ').textContent=GS.phase==='before'?s+'・始まる前':GS.phase==='done'?'おしまい':GS.phase==='setend'?s+'・まとめ':s+'・'+GS.n+'問目／'+T;
+  $('sQ').textContent=GS.practice?'練習（的中数に数えません）':GS.phase==='before'?s+'・始まる前':GS.phase==='done'?'おしまい':GS.phase==='setend'?s+'・まとめ':s+'・'+GS.n+'問目／'+T;
   $('nmH').textContent=ST.nameH;$('nmG').textContent=ST.nameG;$('scH').textContent=GS.score[0];$('scG').textContent=GS.score[1];$('ofH').textContent='／'+T;$('ofG').textContent='／'+T;
 }
 
@@ -435,13 +457,40 @@ function renderStat(){if(!statEl||!statEl.isConnected)return;const v=vote(),p=re
 }
 const scoreLine=(sc,T)=>ST.nameH+' '+sc[0]+'／'+T+'　'+ST.nameG+' '+sc[1]+'／'+T;
 function finView(c,F){const b=el('div','fin');b.append(el('div','t',F.title));if(F.sub)b.append(el('div','s',F.sub));c.append(b)}
+function pracBox(c){   /* 始まる前：練習問題を出す段（セットを始めるボタンとは別の見た目） */
+  if(!PRAC)return;const b=el('div','prac');b.append(el('p','stage-h','ルール説明のとき（的中数には数えません）'));b.append(el('p','','練習問題：'+PRAC.text+'　［'+PRAC.opts.join('／')+'］'));
+  const x=el('button','','練習問題を出す（ルール説明用）');x.id='pracAsk';x.onclick=askPractice;b.append(x);
+  b.append(el('p','note','投票だけを練習します。'+ST.nameH+'と'+ST.nameG+'の回答や当たり外れは出ません。終わると「始まる前」に戻り、何度でも出せます。'));c.append(b)}
+function renderPractice(L,c){
+  const p=recPhase(),sv=ST.mode==='survey';
+  c.append(el('p','stage-h','練習問題（ルール説明用・的中数に数えません）'));c.append(el('p','qtext',GS.cur.text));optsView(c,GS.phase==='shown'?GS.res:null);
+  if(GS.phase==='shown'){const R=GS.res,ms=minSet(R.counts);
+    if(R.total===0)c.append(el('div','warn','票が0票です。受付の時刻がずれていないか、わんコメが配信枠を拾っているかを確かめてください（手入力で直せます）。'));
+    c.append(el('div','what ok',(ms.length>1?'少数派が同票で並びました：':'少数派：')+ms.map(i=>(i+1)+' 番（'+GS.cur.opts[i]+'）').join(' と ')));
+    c.append(el('p','note','練習なので、回答オープンと判定はありません。配信には結果と「少数派は ○○ ！」が出ています。'));
+    const b=el('button','go grn','▶ 練習を終える（配信は「始まる前」に戻ります）');b.onclick=()=>endPractice();c.append(b);
+    const s2=el('div','sub2');const u=el('button','','1つ戻す（結果を出す前に戻す）');u.onclick=()=>{GS.res=null;backTo('open','結果の表示を取り消しました')};s2.append(u);c.append(s2);return}
+  statEl=el('div','stat');c.append(statEl);renderStat();
+  if(p==='idle'){
+    if(sv){const box=el('div');const cb=el('button','','アンケート用の文をコピー（問題文と選択肢1〜3）');cb.style.cssText='width:100%;margin-top:16px';cb.onclick=()=>copyPoll(box);box.append(cb);c.append(box);
+      c.append(el('p','note','YouTubeでアンケートを作るスタッフに、この文を渡します。アンケートは［受付を始める］のあとに開始してもらいます。'))}
+    const b=el('button','go red',sv?'▶ 受付を始める（YouTubeのアンケートの結果を取り込みます）':'▶ 受付開始（'+ST.secs+'秒・コメントで 1・2・3 を投票）');b.onclick=startRec;c.append(b);
+    if(ST.mode==='cue')c.append(el('p','note','いまの区切り方は「合図コメント」です。配信者本人かモデレーターが「ここから集計」などと書くと始まります（このボタンからも始められます）。'));
+  }else{
+    if(p!=='closed'){const s2=el('div','sub2');
+      if(sv){if(p!=='grace'){const e2=el('button','',p==='wait'?'待ち受けをやめる':'いまの票で締め切る');e2.onclick=p==='wait'?discard:closeNow;s2.append(e2)}}
+      else if(p==='open'){const e1=el('button','','＋10秒');e1.onclick=extend;const e2=el('button','','いま締め切る');e2.onclick=closeNow;s2.append(e1,e2)}
+      c.append(s2)}
+    const wait=p!=='closed';const b=el('button','go '+(wait?'wait':'red'),wait?(p==='grace'?'▶ 結果を表示（集計中'+(vote().graceRemain!=null?'・あと'+fmt(vote().graceRemain):'')+'）':'▶ 結果を表示（受付中です。受付が終わるまでお待ちください）'):'▶ 結果を表示（'+(vote().n||0)+'票）');b.disabled=wait;b.onclick=showResult;c.append(b)}
+  const s2=el('div','sub2');const q=el('button','','練習をやめる（結果を出さずに「始まる前」に戻る）');q.onclick=()=>endPractice('練習をやめました（配信は「始まる前」に戻りました）');s2.append(q);c.append(s2)}
 function renderLive(){
   renderTop();const L=$('live');L.innerHTML='';const c=el('div','card');L.append(c);statEl=null;
   if(!live()||onecomme===false)c.append(el('div','warn',!live()?'表示ページ（OBS）とつながっていません。準備のタブで部屋に入り、上のランプが緑になってから始めてください。':'わんコメがつながっていません。視点主さんのわんコメと配信枠の登録を確かめてください（手入力にすれば票なしでも進められます）。'));
   const T=qTotal(),setName='第'+(GS.si+1)+'セット';
+  if(GS.practice&&GS.cur){renderPractice(L,c);trouble(L);histView(L);return}
   if(GS.phase==='before'){
     c.append(el('h3','','始まる前：セットを選んで始めます'));
-    if(!SETS.length){c.append(el('div','warn','問題が入っていません。問題のタブで、問題と回答を取り込んでください。'));const g=el('button','go grn','問題のタブを開く');g.onclick=()=>showTab('qs');c.append(g);trouble(L);histView(L);return}
+    if(!SETS.length){c.append(el('div','warn','問題が入っていません。問題のタブで、問題と回答を取り込んでください。'));const g=el('button','go grn','問題のタブを開く');g.onclick=()=>showTab('qs');c.append(g);pracBox(c);trouble(L);histView(L);return}
     if(SAMPLE)c.append(el('div','warn','いま入っているのは見本の問題です。本番の前に、問題のタブで問題と回答を取り込んでください。'));
     const sg=el('div','seg');SETS.forEach((S,i)=>{const pl=GS.played.some(p=>p.set===i+1);const b=el('button',GS.si===i?'on':'','第'+(i+1)+'セット（'+S.length+'問'+(pl?'・済':'')+'）');b.onclick=()=>chooseSet(i);sg.append(b)});c.append(sg);
     const S=curSet(),miss=S.map((q,i)=>missing(q)?(i+1)+'問目':'').filter(Boolean);
@@ -450,7 +499,7 @@ function renderLive(){
     if(miss.length)c.append(el('div','warn',setName+'の回答がそろっていません（'+ST.nameH+'：'+S.length+'問中'+ansCount(S,0)+'問／'+ST.nameG+'：'+S.length+'問中'+ansCount(S,1)+'問。未回答があるのは '+miss.join('・')+'）。このまま始めることはできますが、未回答の問題では［回答オープン］が押せません。問題のタブの「③ 事前回答を取り込む」か［直す］で入れてください。'));
     const b=el('button','go grn','▶ '+setName+'の1問目を出す（配信に問題が出ます）');b.onclick=askNext;c.append(b);
     if(GS.prev){const s2=el('div','sub2');const u=el('button','','1つ戻す（第'+(GS.prev.si+1)+'セットのまとめ演出に戻る）');u.onclick=()=>backToPrevSet();const f=el('button','','このセットをやらずにおしまいにする（長押し1秒）');hold(f,1000,finishFromBefore);s2.append(u,f);c.append(s2)}
-    trouble(L);histView(L);return}
+    pracBox(c);trouble(L);histView(L);return}
   if(GS.phase==='setend'){
     const F=GS.fin,more=GS.si+1<SETS.length;
     c.append(el('p','stage-h',setName+'・まとめ演出を配信に出しています'));finView(c,F);
@@ -514,15 +563,15 @@ function trouble(L){
   const s2=el('div','sub2');
   if(GS.phase==='q'||GS.phase==='open'){
     const a=el('button','','この問題の票を捨てて受付をやり直す（長押し1.5秒）');hold(a,1500,discard);s2.append(a)}
-  if(GS.phase==='q'){const k=el('button','','この問題を飛ばす（長押し1.5秒・使わずに次へ）');hold(k,1500,skipQ);s2.append(k)}
-  if(GS.phase==='open'){const b=el('button','','回答オープンを取り消す（回答を伏せた状態に戻る）');b.onclick=()=>backTo('q','回答オープンを取り消しました');s2.append(b)}
+  if(GS.phase==='q'&&!GS.practice){const k=el('button','','この問題を飛ばす（長押し1.5秒・使わずに次へ）');hold(k,1500,skipQ);s2.append(k)}
+  if(GS.phase==='open'&&!GS.practice){const b=el('button','','回答オープンを取り消す（回答を伏せた状態に戻る）');b.onclick=()=>backTo('q','回答オープンを取り消しました');s2.append(b)}
   if(GS.phase==='shown'){const b=el('button','','結果を出す前に戻す');b.onclick=()=>{GS.res=null;backTo('open','結果の表示を取り消しました')};s2.append(b)}
   const r=el('button','','ゲームを最初に戻す（長押し2秒）');hold(r,2000,resetGame);s2.append(r);d.append(s2);
-  if(GS.phase==='open'||GS.phase==='shown'){
+  if(GS.phase==='open'||GS.phase==='shown'||(GS.practice&&GS.phase==='q')){
     d.append(el('p','note','わんコメで票が取れなかったときの予備：票数を3つ打って［手入力で結果を出す］。'));
     const t=el('div','three');const ins=[1,2,3].map(i=>{const w=el('div');w.append(el('label','',i+' 番の票数'));const x=el('input');x.type='number';x.min=0;x.max=99999;x.inputMode='numeric';x.value=MAN[i-1];x.oninput=()=>{MAN[i-1]=x.value};w.append(x);t.append(w);return x});d.append(t);
     const mb=el('button','big','手入力で結果を出す');mb.style.cssText='width:100%;margin-top:12px';mb.onclick=()=>{const c=ins.map(x=>Math.max(0,Math.min(99999,parseInt(x.value,10)||0)));showManual(c)};d.append(mb)}
-  if(GS.cur&&(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown')){
+  if(GS.cur&&!GS.practice&&(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown')){
     d.append(el('p','note','回答を直す（事前の回答が違っていたときだけ。'+(GS.phase==='q'?'配信にはまだ出ません':'押すとすぐ配信の回答も変わります')+'）'));
     const w=el('div','pk');[[0,'h',ST.nameH],[1,'g',ST.nameG]].forEach(([s,k,nm])=>{const b=el('div','box '+k);b.append(el('h4','',nm+'の回答を直す'));
       const n=el('div','nums');[1,2,3].forEach(v=>{const x=el('button',GS.cur.ans[s]===v?'on':'',String(v));x.onclick=()=>fixAns(s,v);n.append(x)});b.append(n);w.append(b)});d.append(w)}
@@ -538,12 +587,12 @@ function histView(L){
     it.append(el('div','',ST.nameH+' '+x.picks[0]+(x.hit[0]?'◯':'✕')+'　'+ST.nameG+' '+x.picks[1]+(x.hit[1]?'◯':'✕')+(x.tie?'　（少数派が同票）':'')));h.append(it)});d.append(h);L.append(d)}
 
 /* ---- 問題のタブ：テキストを貼って取り込む → セットごとの一覧 → 1問ずつ手直し ---- */
-const FMT='# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…\n\n回答も一緒に書くとき（無くてもかまいません）：\n見本の問題3\n選択肢1\n選択肢2\n選択肢3\n主催=2\n雨谷山=3';
-const FMTFILL=()=>[1,2,3].map(s=>'# セット'+s+'\n'+[1,2,3,4,5].map(i=>'見本の問題'+((s-1)*5+i)+'\n選択肢1\n選択肢2\n選択肢3\n主催='+(1+i%3)+'\n雨谷山='+(1+(i+s)%3)).join('\n\n')).join('\n\n');
+const FMT='# 練習\n見本の練習問題\n選択肢1\n選択肢2\n選択肢3\n\n（「# 練習」の下の1問は、ルール説明用の練習問題。無くてもかまいません）\n\n# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…\n\n回答も一緒に書くとき（無くてもかまいません）：\n見本の問題3\n選択肢1\n選択肢2\n選択肢3\n主催=2\n雨谷山=3';
+const FMTFILL=()=>'# 練習\n見本の練習問題\n選択肢1\n選択肢2\n選択肢3\n\n'+[1,2,3].map(s=>'# セット'+s+'\n'+[1,2,3,4,5].map(i=>'見本の問題'+((s-1)*5+i)+'\n選択肢1\n選択肢2\n選択肢3\n主催='+(1+i%3)+'\n雨谷山='+(1+(i+s)%3)).join('\n\n')).join('\n\n');
 let IMP='',IMPSHOW=false,EDIT=null;
-function qRow(q,no,errs,warns){const r=el('div','qrow'+(errs&&errs.length?' ng':''));r.append(el('span','no',String(no)));const tx=el('div','tx');
+function qRow(q,no,errs,warns,noAns){const r=el('div','qrow'+(errs&&errs.length?' ng':''));r.append(el('span','no',String(no)));const tx=el('div','tx');
   tx.append(el('b','',q.text||'（問題文なし）'));tx.append(el('span','',q.opts.length?q.opts.map((o,i)=>(i+1)+'：'+o).join('　'):'（選択肢なし）'));
-  const an=el('span','an');[[0,ST.nameH],[1,ST.nameG]].forEach(([s,nm],j)=>{if(j)an.append('　／　');const x=el('span',q.ans[s]==null?'todo':'',nm+'：'+ansLabel(q,s));x.style.display='inline';an.append(x)});tx.append(an);
+  const an=el('span','an');if(!noAns)[[0,ST.nameH],[1,ST.nameG]].forEach(([s,nm],j)=>{if(j)an.append('　／　');const x=el('span',q.ans[s]==null?'todo':'',nm+'：'+ansLabel(q,s));x.style.display='inline';an.append(x)});tx.append(an);
   (errs||[]).forEach(e=>tx.append(el('span','bad','✕ '+e)));(warns||[]).forEach(e=>tx.append(el('span','an','△ '+e)));r.append(tx);return r}
 function editForm(si,qi){
   const q=SETS[si][qi],D=clone(q),f=el('div','edit');
@@ -562,13 +611,15 @@ function editForm(si,qi){
   const del=el('button','','この問題を消す（長押し1.5秒）');hold(del,1500,()=>{if(inProgress()){tmsg('本番の途中は消せません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}
     SETS[si].splice(qi,1);if(!SETS[si].length)SETS.splice(si,1);GS.si=Math.max(0,Math.min(GS.si,SETS.length-1));saveQ();saveG();EDIT=null;renderQs();renderTop();tmsg('消しました')});r.append(del);f.append(r);return f}
 function previewView(host,P){
-  host.innerHTML='';if(!P.sets.length){host.append(el('p','bad','問題が読み取れませんでした。書式の見本と見くらべてください。'));return}
+  host.innerHTML='';if(!P.sets.length&&!P.prac.length){host.append(el('p','bad','問題が読み取れませんでした。書式の見本と見くらべてください。'));return}
   host.append(el('p','note','確認の一覧です。赤い所は直すべき所で、その問題は取り込まれません（上の欄で直して、もう一度［確認の一覧を出す］）。「未回答」は、あとで事前回答を取り込めば入るので、そのまま取り込めます。'));
+  if(P.prac.length){host.append(el('div','sethd','練習問題（ルール説明用・的中数に数えません）'));P.prac.forEach((q,j)=>host.append(qRow(q,'練',q.errs,q.warns,true)))}
+  else if(PRAC&&P.ok)host.append(el('p','bad','△ このテキストには練習問題（# 練習）がありません。取り込むと、いま入っている練習問題は消えます。'));
   P.sets.forEach((s,i)=>{const n=s.qs.length;const hd=el('div','sethd','第'+(i+1)+'セット（'+n+'問）'+(s.label?'　見出し：'+s.label:''));host.append(hd);
     if(s.over)host.append(el('p','bad','✕ セットは'+MAXSET+'つまでです。この第'+(i+1)+'セットは取り込めません。'));
     else if(n!==QPS)host.append(el('p','bad','△ '+QPS+'問ではありません（'+n+'問）。このままでも取り込めますが、'+n+'問勝負になります。'));
     s.qs.forEach((q,j)=>host.append(qRow(q,j+1,q.errs,q.warns)))});
-  host.append(el('div','what '+(P.ng?'ng':'ok'),'取り込める問題：'+P.ok+'問'+(P.ng?'　／　直すべき問題：'+P.ng+'問（赤い所）':'　／　直すべき所はありません')+(P.todo?'　／　回答がまだの問題：'+P.todo+'問（取り込めます）':'')));
+  host.append(el('div','what '+(P.ng?'ng':'ok'),'取り込める問題：'+P.ok+'問'+(P.ng?'　／　直すべき問題：'+P.ng+'問（赤い所）':'　／　直すべき所はありません')+(P.todo?'　／　回答がまだの問題：'+P.todo+'問（取り込めます）':'')+(P.prac.length?'　／　練習問題：'+(P.prOk?'1問':'直すべき所があります'):'')));
 }
 /* ---- 事前回答（answer.html で選んでもらった「回答の文」）の取り込み。取り決め v2 の G-2 ---- */
 /* 照合＝1セットぶんの問題の指紋。各問題を 問題文\n選択肢1\n選択肢2\n選択肢3 にし、\n\n でつないだ文字列の FNV-1a 32bit を36進・小文字・6桁に。
@@ -606,7 +657,7 @@ function applyAns(list){let air=false;ANSNOTE='';
   list.forEach(r=>{r.rows.forEach((x,i)=>{SETS[r.set-1][i].ans[r.side]=x.v});
     const c=GS.cur;if(c&&GS.si===r.set-1&&(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown')){const q=SETS[GS.si][c.idx];if(q&&q.text===c.text&&c.ans[r.side]!==q.ans[r.side]){c.ans[r.side]=q.ans[r.side];air=true}}});
   saveQ();if(air){saveG();post({cmd:GS.phase==='q'?'answered':'sync'})}return air}
-const plainText=()=>SETS.map((S,i)=>'# セット'+(i+1)+'\n'+S.map(q=>[q.text].concat(q.opts.slice(0,3)).join('\n')).join('\n\n')).join('\n\n');   /* 回答は入れない */
+const plainText=()=>(PRAC?'# 練習\n'+[PRAC.text].concat(PRAC.opts.slice(0,3)).join('\n')+'\n\n':'')+SETS.map((S,i)=>'# セット'+(i+1)+'\n'+S.map(q=>[q.text].concat(q.opts.slice(0,3)).join('\n')).join('\n\n')).join('\n\n');   /* 回答は入れない */
 const ansCount=(S,s)=>S.filter(q=>q.ans[s]!=null).length;
 let ANS='',ANSSHOW=false,ANSOK={};
 function ansPreview(host,row){
@@ -645,11 +696,16 @@ function renderQs(){
   const ta=el('textarea');ta.rows=8;ta.placeholder='# セット1\n問題文\n選択肢1\n選択肢2\n選択肢3\n\n次の問題文\n選択肢1\n選択肢2\n選択肢3';ta.value=IMP;ta.id='impText';b.append(ta);
   const r0=el('div','row');const pvb=el('button','big','確認の一覧を出す');pvb.id='impCheck';const smp=el('button','','見本を入力欄に入れる');r0.append(pvb,smp);b.append(r0);
   const pv=el('div');pv.id='impPreview';b.append(pv);const r=el('div','row');b.append(r);
-  const showPv=()=>{r.innerHTML='';if(!IMPSHOW||!IMP.trim()){pv.innerHTML='';return}const P=parseImport(IMP);previewView(pv,P);if(!P.ok)return;
-    const real=SETS.length&&!SAMPLE,lab='問題のない'+P.ok+'問を取り込む'+(P.ng?'（赤い'+P.ng+'問は入りません）':'')+(real?'（いまの問題と回答を入れ替え・長押し1.5秒）':'');
+  const showPv=()=>{r.innerHTML='';if(!IMPSHOW||!IMP.trim()){pv.innerHTML='';return}const P=parseImport(IMP);previewView(pv,P);if(!P.ok&&!P.prOk)return;
+    const real=SETS.length&&!SAMPLE&&P.ok,ngN=P.ng+P.prac.filter(q=>q.errs.length).length;
+    const lab=(P.ok?'問題のない'+P.ok+'問'+(P.prOk?'と練習問題':'')+'を取り込む':'練習問題だけを取り込む（セットの問題と回答はそのまま）')+(ngN?'（赤い'+ngN+'問は入りません）':'')+(real?'（いまの問題と回答を入れ替え・長押し1.5秒）':'');
     const go=el('button','go grn','▶ '+lab);go.id='impGo';const run=()=>{
-      if(inProgress()){tmsg('本番の途中は入れ替えられません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}
-      const P2=parseImport(IMP),S=importable(P2);if(!S.length)return;SETS=S;saveQ();GS=fresh();saveG();post({cmd:'sync'});IMP='';IMPSHOW=false;EDIT=null;renderQs();renderTop();tmsg(SETS.length+'セット・'+P2.ok+'問を取り込みました')};
+      const P2=parseImport(IMP),S=importable(P2);if(!S.length&&!P2.prOk)return;
+      if(GS.practice){tmsg('練習問題を出している途中は取り込めません（練習を終えてから）');return}
+      if(S.length){if(inProgress()){tmsg('本番の途中は入れ替えられません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}
+        SETS=S;saveQ();PRAC=P2.prOk?normP(P2.prac[0]):null;saveP();GS=fresh();saveG();post({cmd:'sync'})}
+      else{PRAC=normP(P2.prac[0]);saveP()}
+      IMP='';IMPSHOW=false;EDIT=null;renderQs();renderTop();tmsg(S.length?SETS.length+'セット・'+P2.ok+'問'+(PRAC?'と練習問題':'')+'を取り込みました':'練習問題を取り込みました')};
     if(real)hold(go,1500,run);else go.onclick=run;r.append(go)};
   ta.oninput=()=>{IMP=ta.value;if(IMPSHOW){IMPSHOW=false;showPv()}};
   pvb.onclick=()=>{IMP=ta.value;if(!IMP.trim()){tmsg('上の欄にテキストを貼ってください');return}IMPSHOW=true;showPv()};
@@ -673,6 +729,17 @@ function renderQs(){
   ab.onclick=()=>{ANS=at.value;if(!ANS.trim()){tmsg('上の欄に回答の文を貼ってください');return}if(!SETS.length){tmsg('先に問題を取り込んでください');return}ANSSHOW=true;ANSOK={};ansPreview(apv,arow)};
   ansPreview(apv,arow);Q.append(a);
   /* いま入っている問題：一覧と手直し */
+  {const c=el('div','card');c.id='pracCard';c.append(el('h3','','練習問題（ルール説明用）'));
+   if(!PRAC){c.append(el('p','note','練習問題は入っていません。①のテキストに「# 練習」の見出しと1問（問題文と選択肢3つ。回答はいりません）を書くと入ります。'));}
+   else if(EDIT&&EDIT.pr){const f=el('div','edit');f.append(el('label','','問題文'));const ft=el('input');ft.type='text';ft.value=PRAC.text;f.append(ft);
+     const t=el('div','three');const fo=[0,1,2].map(i=>{const w=el('div');w.append(el('label','','選択肢'+(i+1)));const x=el('input');x.type='text';x.value=PRAC.opts[i];w.append(x);t.append(w);return x});f.append(t);
+     const r=el('div','row');const sv=el('button','big','この内容で保存する');sv.onclick=()=>{const text=ft.value.trim(),o=fo.map(x=>x.value.trim());if(!text||o.some(x=>!x)){tmsg('問題文と選択肢3つを入れてください');return}
+       PRAC={text,opts:o};saveP();const air=GS.practice&&GS.cur;if(air){GS.cur.text=text;GS.cur.opts=o.slice();saveG();post({cmd:'sync'})}EDIT=null;renderQs();tmsg(air?'保存しました（いま配信に出している練習問題にも反映しました）':'保存しました')};
+     const cn=el('button','','やめる');cn.onclick=()=>{EDIT=null;renderQs()};r.append(sv,cn);f.append(r);c.append(f)}
+   else{c.append(el('p','note','ルール説明のときに、投票だけを練習する1問です。回答はいりません。的中数には数えません。本番のタブの「始まる前」から出せます。'));
+     const r=qRow({text:PRAC.text,opts:PRAC.opts,ans:[null,null]},'練',null,null,true);const e=el('button','','直す');e.onclick=()=>{EDIT={pr:true};renderQs()};
+     const d=el('button','','消す（長押し1.5秒）');hold(d,1500,()=>{if(GS.practice){tmsg('練習問題を出している途中は消せません（練習を終えてから）');return}PRAC=null;saveP();renderQs();tmsg('練習問題を消しました')});r.append(e,d);c.append(r)}
+   Q.append(c)}
   if(!SETS.length){const c=el('div','card');c.append(el('h3','','いま入っている問題'));c.append(el('p','note','まだ問題がありません。①の欄から取り込んでください。'));Q.append(c)}
   SETS.forEach((S,si)=>{const c=el('div','card');c.dataset.set=si+1;c.append(el('h3','','第'+(si+1)+'セット（'+S.length+'問）'+(SAMPLE?'　※見本':'')));
     const n0=ansCount(S,0),n1=ansCount(S,1),full=n0===S.length&&n1===S.length;const st=el('p','');st.style.cssText='margin:0 0 4px;font-weight:700';
@@ -681,11 +748,12 @@ function renderQs(){
     S.forEach((q,qi)=>{if(EDIT&&EDIT.si===si&&EDIT.qi===qi){const r=el('div','qrow');r.append(el('span','no',String(qi+1)),editForm(si,qi));c.append(r);return}
       const r=qRow(q,qi+1);if(missing(q))r.classList.add('td');const e=el('button','','直す');e.onclick=()=>{EDIT={si,qi};renderQs()};r.append(e);c.append(r)});Q.append(c)});
   /* スタッフに渡す文 */
-  if(SETS.length){const c=el('div','card');c.append(el('h3','','スタッフに渡す文（YouTubeのアンケートを作る人へ）'));c.append(el('p','note','セットごとに、問題文と選択肢1〜3をまとめてコピーします。回答は入りません。'));
-    const box=el('div');const s2=el('div','sub2');SETS.forEach((S,si)=>{const cp=el('button','','第'+(si+1)+'セットの'+S.length+'問ぶんをまとめてコピー');
+  if(SETS.length){const c=el('div','card');c.append(el('h3','','スタッフに渡す文（YouTubeのアンケートを作る人へ）'));c.append(el('p','note','練習問題と、セットごとの問題文・選択肢1〜3をコピーします。回答は入りません。'));
+    const box=el('div');const s2=el('div','sub2');if(PRAC){const cp=el('button','','練習問題をコピー');cp.id='pracCopy';cp.onclick=()=>copyText('【練習問題】（ルール説明用）\n\n'+pollText(PRAC),'練習問題をコピーしました',box,'練習問題の問題文と選択肢（選んでコピーしてください）');s2.append(cp)}
+    SETS.forEach((S,si)=>{const cp=el('button','','第'+(si+1)+'セットの'+S.length+'問ぶんをまとめてコピー');
       cp.onclick=()=>copyText(setText(si),'第'+(si+1)+'セットの'+S.length+'問ぶんをコピーしました（回答は入っていません）',box,'第'+(si+1)+'セットの問題文と選択肢（選んでコピーしてください。回答は入っていません）');s2.append(cp)});box.append(s2);c.append(box);Q.append(c)}
-  if(SETS.length){const c=el('div','card');c.append(el('h3','','ぜんぶ消す'));c.append(el('p','note','この端末に入っている問題と回答を、すべて消します。'));
-    const x=el('button','','ぜんぶ消す（長押し2秒）');x.id='wipeAll';hold(x,2000,()=>{if(inProgress()){tmsg('本番の途中は消せません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}SETS=[];saveQ();GS=fresh();saveG();post({cmd:'sync'});EDIT=null;renderQs();renderTop();tmsg('問題と回答をすべて消しました')});c.append(x);Q.append(c)}
+  if(SETS.length){const c=el('div','card');c.append(el('h3','','ぜんぶ消す'));c.append(el('p','note','この端末に入っている問題・回答・練習問題を、すべて消します。'));
+    const x=el('button','','ぜんぶ消す（長押し2秒）');x.id='wipeAll';hold(x,2000,()=>{if(inProgress()){tmsg('本番の途中は消せません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}if(GS.practice){tmsg('練習問題を出している途中は消せません（練習を終えてから）');return}SETS=[];saveQ();PRAC=null;saveP();GS=fresh();saveG();post({cmd:'sync'});EDIT=null;renderQs();renderTop();tmsg('問題と回答をすべて消しました')});c.append(x);Q.append(c)}
 }
 
 /* ---- 設定のタブ ---- */

@@ -434,13 +434,16 @@ function ansLineRe(names){const k=['運営陣','運営','主催側','主催','�
   names.forEach(n=>{if(n&&k.indexOf(n)<0)k.push(n)});k.sort((a,b)=>b.length-a.length);
   return new RegExp('^(?:'+k.map(reEsc).join('|')+')(?:の回答|の答え)?\\s*[=:：＝\\s]')}
 function parseMake(text,names){
+  const PRACHEAD=/^#?\s*(?:練習問題|練習|ルール説明)(?:用)?$/;   /* 練習問題（ルール説明用）の見出し。このかたまりはリンクに入れない */
   const HEAD=/^(?:#.*|第?\s*[0-9]+\s*セット目?|セット\s*[0-9]+|SET\s*[0-9]+)$/i,re=ansLineRe(names),isAns=l=>re.test(l);
   const sets=[];let cur=null,blk=[],dropped=0;
   const flush=()=>{if(!blk.length)return;if(!cur){cur={label:'',blocks:[]};sets.push(cur)}
     if(cur.blocks.length&&blk.every(isAns))dropped+=blk.length;else cur.blocks.push(blk);blk=[]};   /* 回答だけのかたまりは丸ごと捨てる */
   String(text).replace(/\r/g,'').split('\n').map(x=>x.trim()).forEach(l=>{
-    if(HEAD.test(NK(l).trim())){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
-  const out=sets.filter(s=>s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(b=>{
+    const n=NK(l).trim();if(PRACHEAD.test(n)){flush();cur={label:'',blocks:[],prac:true};sets.push(cur)}
+    else if(HEAD.test(n)){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
+  const prac=[];sets.filter(s=>s.prac).forEach(s=>s.blocks.forEach(b=>prac.push(b[0])));   /* 練習問題の問題文だけ覚えておく（表示用） */
+  const out=sets.filter(s=>!s.prac&&s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(b=>{
     const plain=[],errs=[];b.forEach((l,j)=>{if(j>0&&isAns(l))dropped++;else plain.push(l)});
     const text=plain[0]||'',opts=plain.slice(1);
     if(isAns(text))errs.push('1行目が回答の行に見えます（問題文が抜けていませんか）');
@@ -450,7 +453,7 @@ function parseMake(text,names){
   /* リンクに入れる分：直す所のない問題だけ。空になったセットは詰める（操作ページの取り込みと同じ数え方） */
   const good=out.slice(0,MAXSET).map(s=>s.qs.filter(q=>!q.errs.length).map(q=>[q.text,q.opts[0],q.opts[1],q.opts[2]])).filter(s=>s.length);
   let ng=0;out.forEach(s=>s.qs.forEach(q=>{if(q.errs.length)ng++}));
-  return{sets:out,good,ng,dropped}}
+  return{sets:out,good,ng,dropped,prac}}
 
 let mkSeq=0;
 const M={names:null,plain:false,all:[],inc:[]};   /* いま出している読み取り結果（ページの中だけ。保存しない） */
@@ -459,9 +462,10 @@ function makeList(){
   const names=[($('mkH').value||'').trim()||'主催',($('mkG').value||'').trim()||'雨谷山'];
   const P=parseMake($('mkText').value,names);
   M.names=names;M.plain=$('mkPlain').checked;M.all=P.good.map((q,i)=>({no:i+1,q}));M.inc=M.all.map(()=>true);
-  if(!P.sets.length){mkSeq++;out.innerHTML='<div class="card"><p class="bad">問題が見つかりませんでした。上の欄に問題のテキストを貼ってください。</p></div>';return}
+  if(!P.sets.length){mkSeq++;out.innerHTML='<div class="card"><p class="bad">'+(P.prac.length?'練習問題しか見つかりませんでした（練習問題はリンクに入れません）。セットの問題も貼ってください。':'問題が見つかりませんでした。上の欄に問題のテキストを貼ってください。')+'</p></div>';return}
   /* 読み取りの一覧 */
   let h='<div class="card" id="mkList"><h2>2. 読み取った内容<span class="cnt">'+P.good.length+'セット・'+P.good.reduce((a,s)=>a+s.length,0)+'問</span></h2>';
+  P.prac.forEach(x=>{h+='<p class="note" id="mkPrac">練習問題：'+esc(x)+'（リンクには入れません）</p>'});
   if(P.dropped)h+='<p class="note" id="mkDropped">回答の行を '+P.dropped+'行 見つけました。リンクには入れていません。</p>';
   if(P.ng)h+='<p class="badbox" id="mkNg">直すべき所が '+P.ng+'問 あります（下の赤い行）。その問題はリンクに入っていません。テキストを直してから、もう一度［リンクを作る］を押してください。</p>';
   if(P.good.length>1)h+='<p class="note">チェックを外したセットは「まとめて1本」のリンクに入りません（予備のセットは外しておき、必要になったらそのセットだけのリンクをあとから渡せます）。</p>';
