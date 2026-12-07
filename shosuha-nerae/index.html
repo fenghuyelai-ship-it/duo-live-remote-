@@ -108,6 +108,8 @@ details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700
 .pk .ansv{font-size:22px;font-weight:900;line-height:1.35}
 .pk .ansv.none{color:var(--red)}
 .bad{color:var(--red);font-weight:700}
+.todo{background:var(--yel);color:var(--ink);font-weight:700;border-radius:8px;padding:1px 8px}
+.qrow.td{border-left:6px solid var(--yel);padding-left:10px;background:#fff9e0}
 .qrow.ng{border-left:6px solid var(--red);padding-left:10px;background:#fff5f6}
 .qrow .tx b{display:block;font-size:16px}
 .qrow .tx span{display:block}
@@ -218,7 +220,7 @@ function parseBlock(b){
   const text=plain[0]||'',opts=plain.slice(1);
   if(opts.length!==3)errs.push('選択肢が'+opts.length+'つです（3つにしてください）');
   [[0,'運営陣（主催側）'],[1,'雨谷山（ゲスト側）']].forEach(([s,nm])=>{const xs=raw.filter(x=>x.side===s);
-    if(!xs.length){errs.push(nm+'の回答がありません');return}
+    if(!xs.length){warns.push(nm+'の回答はまだありません（あとで事前回答を取り込めます）');return}
     if(xs.length>1){errs.push(nm+'の回答が2回書かれています');return}
     const r=resolveAns(xs[0].val,opts);if(r.err)errs.push(nm+'：'+r.err);else ans[s]=r.n});
   if(text.length>80)warns.push('問題文が長めです（'+text.length+'字。配信画面で小さくなるかもしれません）');
@@ -233,8 +235,8 @@ function parseImport(text){
     if(HEAD.test(NK(l).trim())){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
   const out=sets.filter(s=>s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(parseBlock)}));
   out.forEach(s=>{if(s.over)s.qs.forEach(q=>q.errs.unshift('セットは'+MAXSET+'つまでです（このセットは取り込めません）'))});
-  let ok=0,ng=0;out.forEach(s=>s.qs.forEach(q=>q.errs.length?ng++:ok++));
-  return{sets:out,ok,ng}}
+  let ok=0,ng=0,todo=0;out.forEach(s=>s.qs.forEach(q=>{if(q.errs.length)ng++;else{ok++;if(q.ans[0]==null||q.ans[1]==null)todo++}}));
+  return{sets:out,ok,ng,todo}}
 const importable=P=>P.sets.slice(0,MAXSET).map(s=>s.qs.filter(q=>!q.errs.length).map(q=>normQ(q))).filter(s=>s.length);
 
 /* ---- ゲームの進み具合（このiPadに保存。読み込み直しても続きから） ----
@@ -402,7 +404,7 @@ function optsView(c,res){
   const g=el('div','opts');const ms=res?minSet(res.counts):[];
   GS.cur.opts.forEach((t,i)=>{const o=el('div','op'+(res&&ms.indexOf(i)>=0?' min':''));o.append(el('span','L',String(i+1)),el('span','',t));
     if(res){o.append(el('span','n',res.counts[i]+'票（'+(res.total?Math.round(res.counts[i]/res.total*100):0)+'%）'));const b=el('i','bar2');b.style.width=(res.total?res.counts[i]/res.total*100:0)+'%';o.append(b)}g.append(o)});c.append(g)}
-const ansLabel=(q,s)=>q.ans[s]==null?'回答なし':q.ans[s]+'（'+(q.opts[q.ans[s]-1]||'')+'）';
+const ansLabel=(q,s)=>q.ans[s]==null?'未回答':q.ans[s]+'（'+(q.opts[q.ans[s]-1]||'')+'）';
 function ansBox(c){   /* 事前の回答。操作者にだけ見せる */
   const w=el('div','pk'),q=GS.cur;
   [[0,'h',ST.nameH],[1,'g',ST.nameG]].forEach(([s,k,nm])=>{const b=el('div','box '+k);b.append(el('h4','',nm+'の回答（事前）'));b.append(el('div','ansv'+(q.ans[s]==null?' none':''),ansLabel(q,s)));w.append(b)});
@@ -434,7 +436,7 @@ function renderLive(){
     const S=curSet(),miss=S.map((q,i)=>missing(q)?(i+1)+'問目':'').filter(Boolean);
     c.append(el('p','note',setName+'は '+S.length+' 問です。下のボタンで、配信に1問目が出ます。2問目からは順番に出ます。'));
     if(S.length!==QPS)c.append(el('div','warn',setName+'は'+QPS+'問ではありません（'+S.length+'問）。このまま始めると '+S.length+' 問勝負になります。'));
-    if(miss.length)c.append(el('div','warn',setName+'の '+miss.join('・')+' に、回答が入っていない側があります。問題のタブで入れてください（入れないと、その問題で［回答オープン］が押せません）。'));
+    if(miss.length)c.append(el('div','warn',setName+'の回答がそろっていません（'+ST.nameH+'：'+S.length+'問中'+ansCount(S,0)+'問／'+ST.nameG+'：'+S.length+'問中'+ansCount(S,1)+'問。未回答があるのは '+miss.join('・')+'）。このまま始めることはできますが、未回答の問題では［回答オープン］が押せません。問題のタブの「③ 事前回答を取り込む」か［直す］で入れてください。'));
     const b=el('button','go grn','▶ '+setName+'の1問目を出す（配信に問題が出ます）');b.onclick=askNext;c.append(b);trouble(L);histView(L);return}
   if(GS.phase==='setend'){
     const F=GS.fin,more=GS.si+1<SETS.length;
@@ -479,7 +481,7 @@ function renderLive(){
     const R=GS.res,q=GS.cur;
     if(R.total===0)c.append(el('div','warn','票が0票です。受付の時刻がずれていないか、わんコメが配信枠を拾っているかを確かめてください（手入力で直せます）。'));
     const J=GS.phase==='judged'?GS.jd:judge(R.counts,q.ans);
-    const names=[ST.nameH,ST.nameG];const sel=names.map((nm,i)=>nm+'：'+(q.ans[i]==null?'回答なし':q.ans[i])+' → '+(J.hit[i]?'当たり':'外れ')).join('　／　');
+    const names=[ST.nameH,ST.nameG];const sel=names.map((nm,i)=>nm+'：'+(q.ans[i]==null?'未回答':q.ans[i])+' → '+(J.hit[i]?'当たり':'外れ')).join('　／　');
     const msg=J.tie?(ST.tie==='miss'?'少数派が同票で並びました（設定：外れ扱い）':'少数派が同票で並びました（設定：どれでも当たり）'):'少数派：'+(J.minority[0]+1)+' 番';
     c.append(el('div','what',msg));
     const both=J.hit[0]&&J.hit[1],none=!J.hit[0]&&!J.hit[1];
@@ -523,12 +525,12 @@ function histView(L){
     it.append(el('div','',ST.nameH+' '+x.picks[0]+(x.hit[0]?'◯':'✕')+'　'+ST.nameG+' '+x.picks[1]+(x.hit[1]?'◯':'✕')+(x.tie?'　（少数派が同票）':'')));h.append(it)});d.append(h);L.append(d)}
 
 /* ---- 問題のタブ：テキストを貼って取り込む → セットごとの一覧 → 1問ずつ手直し ---- */
-const FMT='# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n運営陣=2\n雨谷山=3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n運営陣=1 雨谷山=1\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…';
+const FMT='# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…\n\n回答も一緒に書くとき（無くてもかまいません）：\n見本の問題3\n選択肢1\n選択肢2\n選択肢3\n運営陣=2\n雨谷山=3';
 const FMTFILL=()=>[1,2,3].map(s=>'# セット'+s+'\n'+[1,2,3,4,5].map(i=>'見本の問題'+((s-1)*5+i)+'\n選択肢1\n選択肢2\n選択肢3\n運営陣='+(1+i%3)+'\n雨谷山='+(1+(i+s)%3)).join('\n\n')).join('\n\n');
 let IMP='',IMPSHOW=false,EDIT=null;
 function qRow(q,no,errs,warns){const r=el('div','qrow'+(errs&&errs.length?' ng':''));r.append(el('span','no',String(no)));const tx=el('div','tx');
   tx.append(el('b','',q.text||'（問題文なし）'));tx.append(el('span','',q.opts.length?q.opts.map((o,i)=>(i+1)+'：'+o).join('　'):'（選択肢なし）'));
-  const an=el('span','an');[[0,ST.nameH],[1,ST.nameG]].forEach(([s,nm],j)=>{if(j)an.append('　／　');const x=el('span',q.ans[s]==null?'bad':'',nm+'：'+ansLabel(q,s));x.style.display='inline';an.append(x)});tx.append(an);
+  const an=el('span','an');[[0,ST.nameH],[1,ST.nameG]].forEach(([s,nm],j)=>{if(j)an.append('　／　');const x=el('span',q.ans[s]==null?'todo':'',nm+'：'+ansLabel(q,s));x.style.display='inline';an.append(x)});tx.append(an);
   (errs||[]).forEach(e=>tx.append(el('span','bad','✕ '+e)));(warns||[]).forEach(e=>tx.append(el('span','an','△ '+e)));r.append(tx);return r}
 function editForm(si,qi){
   const q=SETS[si][qi],D=clone(q),f=el('div','edit');
@@ -547,26 +549,84 @@ function editForm(si,qi){
     SETS[si].splice(qi,1);if(!SETS[si].length)SETS.splice(si,1);GS.si=Math.max(0,Math.min(GS.si,SETS.length-1));saveQ();saveG();EDIT=null;renderQs();renderTop();tmsg('消しました')});r.append(del);f.append(r);return f}
 function previewView(host,P){
   host.innerHTML='';if(!P.sets.length){host.append(el('p','bad','問題が読み取れませんでした。書式の見本と見くらべてください。'));return}
-  host.append(el('p','note','確認の一覧です。赤い所は直すべき所で、その問題は取り込まれません（上の欄で直して、もう一度［確認の一覧を出す］）。'));
+  host.append(el('p','note','確認の一覧です。赤い所は直すべき所で、その問題は取り込まれません（上の欄で直して、もう一度［確認の一覧を出す］）。「未回答」は、あとで事前回答を取り込めば入るので、そのまま取り込めます。'));
   P.sets.forEach((s,i)=>{const n=s.qs.length;const hd=el('div','sethd','第'+(i+1)+'セット（'+n+'問）'+(s.label?'　見出し：'+s.label:''));host.append(hd);
     if(s.over)host.append(el('p','bad','✕ セットは'+MAXSET+'つまでです。この第'+(i+1)+'セットは取り込めません。'));
     else if(n!==QPS)host.append(el('p','bad','△ '+QPS+'問ではありません（'+n+'問）。このままでも取り込めますが、'+n+'問勝負になります。'));
     s.qs.forEach((q,j)=>host.append(qRow(q,j+1,q.errs,q.warns)))});
-  host.append(el('div','what '+(P.ng?'ng':'ok'),'取り込める問題：'+P.ok+'問'+(P.ng?'　／　直すべき問題：'+P.ng+'問（赤い所）':'　／　直すべき所はありません')));
+  host.append(el('div','what '+(P.ng?'ng':'ok'),'取り込める問題：'+P.ok+'問'+(P.ng?'　／　直すべき問題：'+P.ng+'問（赤い所）':'　／　直すべき所はありません')+(P.todo?'　／　回答がまだの問題：'+P.todo+'問（取り込めます）':'')));
 }
+/* ---- 事前回答（answer.html で選んでもらった「回答の文」）の取り込み。取り決め v2 の G-2 ---- */
+/* 照合＝1セットぶんの問題の指紋。各問題を 問題文\n選択肢1\n選択肢2\n選択肢3 にし、\n\n でつないだ文字列の FNV-1a 32bit を36進・小文字・6桁に。
+   qs は [[問題文,選択肢1,選択肢2,選択肢3],…] でも [{text,opts:[3]},…] でもよい（字面はそのまま使う） */
+function snFingerprint(qs){
+  const s=qs.map(q=>Array.isArray(q)?q[0]+'\n'+q[1]+'\n'+q[2]+'\n'+q[3]:q.text+'\n'+q.opts[0]+'\n'+q.opts[1]+'\n'+q.opts[2]).join('\n\n');
+  let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
+  const t=h.toString(36);return t.length>6?t.slice(-6):('000000'+t).slice(-6)}
+function parseAns(text){   /* SN-ANS1:<side>:<セット番号>=<回答>.<照合>,… の行を全部読む */
+  const items=[],broken=[];let lines=0;
+  String(text).replace(/\r/g,'').split('\n').forEach(raw=>{const l=NK(raw),k=l.search(/SN-ANS1/i);if(k<0)return;lines++;
+    const show='「'+raw.trim().slice(0,48)+'」',m=/^SN-ANS1\s*:\s*([^:]*?)\s*:\s*(.*)$/i.exec(l.slice(k).replace(/[`\s]+$/,''));
+    if(!m){broken.push(show+'：形が壊れています（SN-ANS1:陣営:セット=回答.照合 の形ではありません）');return}
+    const sd=m[1].toLowerCase();if(sd!=='h'&&sd!=='g'){broken.push(show+'：陣営の記号が h（主催側）・g（ゲスト側）ではありません');return}
+    const ps=m[2].split(',').map(x=>x.trim()).filter(Boolean);if(!ps.length){broken.push(show+'：回答が入っていません');return}
+    ps.forEach(p=>{const x=/^(\d+)\s*=\s*([^.\s]*)\s*\.\s*([0-9a-z]*)$/i.exec(p);
+      if(!x){broken.push('「'+p.slice(0,30)+'」：形が壊れています（セット=回答.照合 の形ではありません。途中で切れていないか確かめてください）');return}
+      items.push({side:sd==='h'?0:1,set:+x[1],digits:x[2],fp:x[3].toLowerCase()})})});
+  const last={},dup=[];items.forEach((it,i)=>{const k=it.side+'-'+it.set;if(last[k]!=null)dup.push(k);last[k]=i});
+  return{lines,broken,dup:dup.length,items:items.filter((it,i)=>last[it.side+'-'+it.set]===i)}}
+function checkAns(it){   /* この端末の問題と照らす。ng＝入れない／warn＝照合違い（選ばせる）／over＝すでに入っている回答と違う数 */
+  const S=SETS[it.set-1],r=Object.assign({ng:null,warn:null,over:0,rows:[]},it);
+  if(!S||it.set<1){r.ng='第'+it.set+'セットは、この端末に入っていません（先に問題を取り込んでください）';return r}
+  if(!/^[1-3]+$/.test(it.digits)){r.ng='回答に 1〜3 以外の文字があります（'+(it.digits||'空')+'）';return r}
+  if(it.digits.length!==S.length){r.ng='回答の数（'+it.digits.length+'）が、この端末の第'+it.set+'セットの問題数（'+S.length+'問）と合いません';return r}
+  if(it.fp!==snFingerprint(S))r.warn='照合が合いません。問題が変わっているかもしれません（回答を選んでもらったあとで、問題文や選択肢を直していませんか）';
+  r.rows=S.map((q,i)=>{const v=+it.digits[i],old=q.ans[it.side];if(old!=null&&old!==v)r.over++;return{q,v,old}});return r}
+function applyAns(list){let air=false;
+  list.forEach(r=>{r.rows.forEach((x,i)=>{SETS[r.set-1][i].ans[r.side]=x.v});
+    const c=GS.cur;if(c&&GS.si===r.set-1&&(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown')){const q=SETS[GS.si][c.idx];if(q&&q.text===c.text&&c.ans[r.side]!==q.ans[r.side]){c.ans[r.side]=q.ans[r.side];air=true}}});
+  saveQ();if(air){saveG();post({cmd:GS.phase==='q'?'answered':'sync'})}return air}
+const plainText=()=>SETS.map((S,i)=>'# セット'+(i+1)+'\n'+S.map(q=>[q.text].concat(q.opts.slice(0,3)).join('\n')).join('\n\n')).join('\n\n');   /* 回答は入れない */
+const ansCount=(S,s)=>S.filter(q=>q.ans[s]!=null).length;
+let ANS='',ANSSHOW=false,ANSOK={};
+function ansPreview(host,row){
+  host.innerHTML='';row.innerHTML='';if(!ANSSHOW||!ANS.trim())return;
+  const P=parseAns(ANS);
+  if(!P.lines){host.append(el('p','bad','✕ 「SN-ANS1:」で始まる行が見つかりません。回答の文の最後の1行まで、もう一度コピーして送ってもらってください。'));return}
+  P.broken.forEach(b=>host.append(el('p','bad','✕ '+b)));
+  if(P.dup)host.append(el('p','bad','△ 同じ陣営・同じセットの回答が2回以上あります。あとに書かれている方を使います。'));
+  const R=P.items.map(checkAns),names=[ST.nameH,ST.nameG];
+  if(R.length)host.append(el('p','note','入る回答の一覧です。赤い所は入りません。照合が合わない所と、すでに入っている回答が変わる所は、確かめてからチェックを入れてください。'));
+  const go=el('button','go grn','');go.id='ansGo';
+  const picked=()=>R.filter(r=>!r.ng&&(!(r.warn||r.over)||ANSOK[r.side+'-'+r.set]));
+  const lab=()=>{const n=picked().length,ngN=R.filter(r=>r.ng).length,wait=R.length-n-ngN;go.textContent='▶ '+n+'件（陣営×セット）の回答を取り込む'+(wait?'（確かめ待ち '+wait+'件は入りません）':'')+(ngN?'（赤い'+ngN+'件は入りません）':'');go.disabled=!n;go.className='go '+(n?'grn':'wait')};
+  R.forEach(r=>{const key=r.side+'-'+r.set;host.append(el('div','sethd',names[r.side]+'・第'+r.set+'セット'+(r.rows.length?'（'+r.rows.length+'問）':'')));
+    if(r.ng){host.append(el('p','bad','✕ '+r.ng+'。この回答は入りません。'));return}
+    if(r.warn)host.append(el('p','bad','△ '+r.warn));
+    if(r.over)host.append(el('p','bad','△ すでに入っている回答と違う所が '+r.over+' 問あります（下の「いま → 新しく」を確かめてください）'));
+    r.rows.forEach((x,i)=>{const w=el('div','qrow'+(x.old!=null&&x.old!==x.v?' td':''));w.append(el('span','no',String(i+1)));const tx=el('div','tx');tx.append(el('b','',x.q.text));
+      tx.append(el('span','',names[r.side]+'の回答：'+x.v+'（'+(x.q.opts[x.v-1]||'')+'）'));
+      if(x.old!=null&&x.old!==x.v)tx.append(el('span','bad','いま：'+x.old+'（'+(x.q.opts[x.old-1]||'')+'） → 新しく：'+x.v+'（'+(x.q.opts[x.v-1]||'')+'）'));
+      else if(x.old!=null)tx.append(el('span','an','（いま入っている回答と同じ）'));w.append(tx);host.append(w)});
+    if(r.warn||r.over){const c=el('label','ck');const x=el('input');x.type='checkbox';x.checked=!!ANSOK[key];x.dataset.ans=key;x.onchange=()=>{ANSOK[key]=x.checked;lab()};
+      c.append(x,(r.warn?'照合が合いませんが、':'')+(r.over?'いまの回答を書き換えて、':'')+'この内容で入れる');host.append(c)}});
+  if(!R.length)return;
+  lab();go.onclick=()=>{const L=picked();if(!L.length)return;const air=applyAns(L);ANS='';ANSSHOW=false;ANSOK={};renderQs();renderTop();
+    tmsg(L.length+'件の回答を取り込みました'+(air?'（いま配信に出している問題にも反映しました）':''))};row.append(go)}
 function renderQs(){
   const Q=$('qs');Q.innerHTML='';
-  const info=el('div','card');info.append(el('h3','','問題と回答'));
-  info.append(el('p','note','問題文・選択肢3つ・'+ST.nameH+'と'+ST.nameG+'の回答を、本番の前にここへ取り込みます。入れた内容は、このiPadのブラウザの中にだけ保存されます（公開されているページには入りません）。本番中は部屋（VDO.Ninja）を通って表示ページに届きます。1セット'+QPS+'問・最大'+MAXSET+'セットです。'));Q.append(info);
-  /* 取り込み */
-  const b=el('div','card');b.append(el('h3','','テキストを貼って取り込む'));
-  b.append(el('p','note','下の書式で書いたテキストを貼り、［確認の一覧を出す］→ 内容を確かめて取り込みます。セットの切れ目は「# セット1」の行、問題の切れ目は空行です。回答は 1〜3 の番号か、選択肢の文そのもので書けます（「運営=」「ゲスト：」や、1行に両方でも読めます）。'));
+  const info=el('div','card');info.append(el('h3','','問題と回答（本番の前の準備）'));
+  ['① 問題を取り込む（問題文と選択肢3つ。回答はまだ無くてかまいません）','② リンクを作って、'+ST.nameH+'と'+ST.nameG+'に渡す（それぞれ自分の端末で回答を選んでもらいます）','③ 返ってきた「回答の文」をここに貼って取り込む'].forEach(t=>{const p=el('p','',t);p.style.cssText='margin:4px 0;font-weight:700';info.append(p)});
+  info.append(el('p','note','入れた内容は、このiPadのブラウザの中にだけ保存されます（公開されているページには入りません）。本番中は部屋（VDO.Ninja）を通って表示ページに届きます。1セット'+QPS+'問・最大'+MAXSET+'セットです。'));Q.append(info);
+  /* ① 問題を取り込む */
+  const b=el('div','card');b.append(el('h3','','① 問題を取り込む'));
+  b.append(el('p','note','下の書式で書いたテキストを貼り、［確認の一覧を出す］→ 内容を確かめて取り込みます。セットの切れ目は「# セット1」の行、問題の切れ目は空行です。回答の行（運営陣=2 など）は無くてもかまいません。書くときは 1〜3 の番号か、選択肢の文そのもので書けます（「運営=」「ゲスト：」や、1行に両方でも読めます）。'));
   const dt=el('details','more');dt.append(el('summary','','書式の見本を見る'));dt.append(el('div','fmt',FMT));b.append(dt);
-  const ta=el('textarea');ta.rows=8;ta.placeholder='# セット1\n問題文\n選択肢1\n選択肢2\n選択肢3\n運営陣=2\n雨谷山=3';ta.value=IMP;ta.id='impText';b.append(ta);
+  const ta=el('textarea');ta.rows=8;ta.placeholder='# セット1\n問題文\n選択肢1\n選択肢2\n選択肢3\n\n次の問題文\n選択肢1\n選択肢2\n選択肢3';ta.value=IMP;ta.id='impText';b.append(ta);
   const r0=el('div','row');const pvb=el('button','big','確認の一覧を出す');pvb.id='impCheck';const smp=el('button','','見本を入力欄に入れる');r0.append(pvb,smp);b.append(r0);
   const pv=el('div');pv.id='impPreview';b.append(pv);const r=el('div','row');b.append(r);
   const showPv=()=>{r.innerHTML='';if(!IMPSHOW||!IMP.trim()){pv.innerHTML='';return}const P=parseImport(IMP);previewView(pv,P);if(!P.ok)return;
-    const real=SETS.length&&!SAMPLE,lab='問題のない'+P.ok+'問を取り込む'+(P.ng?'（赤い'+P.ng+'問は入りません）':'')+(real?'（いまの問題と入れ替え・長押し1.5秒）':'');
+    const real=SETS.length&&!SAMPLE,lab='問題のない'+P.ok+'問を取り込む'+(P.ng?'（赤い'+P.ng+'問は入りません）':'')+(real?'（いまの問題と回答を入れ替え・長押し1.5秒）':'');
     const go=el('button','go grn','▶ '+lab);go.id='impGo';const run=()=>{
       if(inProgress()){tmsg('本番の途中は入れ替えられません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}
       const P2=parseImport(IMP),S=importable(P2);if(!S.length)return;SETS=S;saveQ();GS=fresh();saveG();post({cmd:'sync'});IMP='';IMPSHOW=false;EDIT=null;renderQs();renderTop();tmsg(SETS.length+'セット・'+P2.ok+'問を取り込みました')};
@@ -575,14 +635,35 @@ function renderQs(){
   pvb.onclick=()=>{IMP=ta.value;if(!IMP.trim()){tmsg('上の欄にテキストを貼ってください');return}IMPSHOW=true;showPv()};
   smp.onclick=()=>{if(ta.value.trim()){tmsg('入力欄が空のときだけ入れられます');return}ta.value=IMP=FMTFILL();IMPSHOW=false;showPv()};
   showPv();Q.append(b);
-  /* いま入っている問題 */
-  if(!SETS.length){const c=el('div','card');c.append(el('h3','','いま入っている問題'));c.append(el('p','note','まだ問題がありません。上の欄から取り込んでください。'));Q.append(c)}
-  SETS.forEach((S,si)=>{const c=el('div','card');c.append(el('h3','','第'+(si+1)+'セット（'+S.length+'問）'+(SAMPLE?'　※見本':'')));
+  /* ② リンクを作る（事前回答ページ。問題はアドレスに付けない） */
+  const k=el('div','card');k.append(el('h3','','② '+ST.nameH+'・'+ST.nameG+'に選んでもらうリンクを作る'));
+  k.append(el('p','note','リンクを作るページ（事前回答ページ）を新しいタブで開きます。そのページの入力欄に問題のテキストを貼ると、'+ST.nameH+'用と'+ST.nameG+'用のリンクができます。この端末に入っている問題と同じ文で作るために、下の［問題のテキストをコピー］の文を貼ってください（回答は入りません）。'));
+  const kbox=el('div');const kr=el('div','row');const kc=el('button','','問題のテキストをコピー（リンクを作るページに貼る用・回答は入りません）');kc.id='plainCopy';kc.disabled=!SETS.length;
+  kc.onclick=()=>copyText(plainText(),'問題のテキストをコピーしました（回答は入っていません）',kbox,'リンクを作るページに貼る問題のテキスト（選んでコピーしてください。回答は入っていません）');
+  const ko=el('button','big',ST.nameH+'・'+ST.nameG+'に選んでもらうリンクを作る（新しいタブで開きます）');ko.id='ansLink';ko.onclick=()=>{const w=window.open('./answer.html','_blank');if(!w)tmsg('新しいタブを開けませんでした。ブラウザのポップアップの設定を確かめてください')};
+  kr.append(kc,ko);kbox.append(kr);k.append(kbox);
+  k.append(el('p','note','リンクには問題が入っています。DMなど決まった人だけに渡してください。リンクを作ったあとで問題文や選択肢を直すと、返ってきた回答の照合が合わなくなります。'));Q.append(k);
+  /* ③ 事前回答を取り込む */
+  const a=el('div','card');a.append(el('h3','','③ 事前回答を取り込む'));
+  a.append(el('p','note','返ってきた「回答の文」をそのまま貼り、［確かめる］→ 入る回答を確かめて取り込みます。最後の「SN-ANS1:」で始まる行を読みます。'+ST.nameH+'と'+ST.nameG+'の文を続けて貼って、一度に取り込めます。'));
+  const at=el('textarea');at.rows=5;at.id='ansText';at.placeholder='【少数派を狙い打て!! 事前回答】…\n第1セット：…\nSN-ANS1:…';at.value=ANS;a.append(at);
+  const ar=el('div','row');const ab=el('button','big','確かめる');ab.id='ansCheck';ar.append(ab);a.append(ar);
+  const apv=el('div');apv.id='ansPreview';a.append(apv);const arow=el('div','row');a.append(arow);
+  at.oninput=()=>{ANS=at.value;if(ANSSHOW){ANSSHOW=false;ansPreview(apv,arow)}};
+  ab.onclick=()=>{ANS=at.value;if(!ANS.trim()){tmsg('上の欄に回答の文を貼ってください');return}if(!SETS.length){tmsg('先に問題を取り込んでください');return}ANSSHOW=true;ANSOK={};ansPreview(apv,arow)};
+  ansPreview(apv,arow);Q.append(a);
+  /* いま入っている問題：一覧と手直し */
+  if(!SETS.length){const c=el('div','card');c.append(el('h3','','いま入っている問題'));c.append(el('p','note','まだ問題がありません。①の欄から取り込んでください。'));Q.append(c)}
+  SETS.forEach((S,si)=>{const c=el('div','card');c.dataset.set=si+1;c.append(el('h3','','第'+(si+1)+'セット（'+S.length+'問）'+(SAMPLE?'　※見本':'')));
+    const n0=ansCount(S,0),n1=ansCount(S,1),full=n0===S.length&&n1===S.length;const st=el('p','');st.style.cssText='margin:0 0 4px;font-weight:700';
+    st.append(el('span',full?'':'todo',ST.nameH+'：'+S.length+'問中'+n0+'問／'+ST.nameG+'：'+S.length+'問中'+n1+'問 回答済み'));if(!full)st.append('　③で取り込むか、［直す］で入れてください');c.append(st);
     if(S.length!==QPS)c.append(el('p','bad','△ '+QPS+'問ではありません（'+S.length+'問）'));
     S.forEach((q,qi)=>{if(EDIT&&EDIT.si===si&&EDIT.qi===qi){const r=el('div','qrow');r.append(el('span','no',String(qi+1)),editForm(si,qi));c.append(r);return}
-      const r=qRow(q,qi+1,missing(q)?['回答が入っていない側があります（［直す］で入れてください）']:null);const e=el('button','','直す');e.onclick=()=>{EDIT={si,qi};renderQs()};r.append(e);c.append(r)});
-    const box=el('div');const s2=el('div','sub2');const cp=el('button','','このセットの'+S.length+'問ぶんをまとめてコピー（スタッフに渡す用・回答は入りません）');
-    cp.onclick=()=>copyText(setText(si),'第'+(si+1)+'セットの'+S.length+'問ぶんをコピーしました（回答は入っていません）',box,'第'+(si+1)+'セットの問題文と選択肢（選んでコピーしてください。回答は入っていません）');s2.append(cp);box.append(s2);c.append(box);Q.append(c)});
+      const r=qRow(q,qi+1);if(missing(q))r.classList.add('td');const e=el('button','','直す');e.onclick=()=>{EDIT={si,qi};renderQs()};r.append(e);c.append(r)});Q.append(c)});
+  /* スタッフに渡す文 */
+  if(SETS.length){const c=el('div','card');c.append(el('h3','','スタッフに渡す文（YouTubeのアンケートを作る人へ）'));c.append(el('p','note','セットごとに、問題文と選択肢1〜3をまとめてコピーします。回答は入りません。'));
+    const box=el('div');const s2=el('div','sub2');SETS.forEach((S,si)=>{const cp=el('button','','第'+(si+1)+'セットの'+S.length+'問ぶんをまとめてコピー');
+      cp.onclick=()=>copyText(setText(si),'第'+(si+1)+'セットの'+S.length+'問ぶんをコピーしました（回答は入っていません）',box,'第'+(si+1)+'セットの問題文と選択肢（選んでコピーしてください。回答は入っていません）');s2.append(cp)});box.append(s2);c.append(box);Q.append(c)}
   if(SETS.length){const c=el('div','card');c.append(el('h3','','ぜんぶ消す'));c.append(el('p','note','この端末に入っている問題と回答を、すべて消します。'));
     const x=el('button','','ぜんぶ消す（長押し2秒）');x.id='wipeAll';hold(x,2000,()=>{if(inProgress()){tmsg('本番の途中は消せません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}SETS=[];saveQ();GS=fresh();saveG();post({cmd:'sync'});EDIT=null;renderQs();renderTop();tmsg('問題と回答をすべて消しました')});c.append(x);Q.append(c)}
 }
@@ -643,7 +724,7 @@ function renderPrep(){
   const more=el('details','more');more.append(el('summary','','そのほか'));const r3=el('div','row');
   const nb=el('button','','新しい部屋と合言葉を作る（長押し1.5秒）');hold(nb,1500,()=>{ri.value='duo-'+DuoVdo.randomWord(8);pi.value=DuoVdo.randomWord(16);pi.type='text';tmsg('新しい部屋と合言葉を作りました。［入る］を押してください')});r3.append(nb);more.append(r3);c.append(more);P.append(c);
   const m=el('div','card');m.append(el('h3','','リハーサルで確かめること'));
-  m.append(el('p','note','【問題と回答】本番の前に、問題のタブで問題・選択肢・'+ST.nameH+'と'+ST.nameG+'の回答を取り込みます。YouTubeでアンケートを作るスタッフには、問題のタブの［このセットの問題ぶんをまとめてコピー］の文（回答は入りません）を先に渡せます。'));
+  m.append(el('p','note','【問題と回答】本番の前に、問題のタブで問題・選択肢・'+ST.nameH+'と'+ST.nameG+'の回答を取り込みます。YouTubeでアンケートを作るスタッフには、問題のタブの「スタッフに渡す文」（回答は入りません）を先に渡せます。回答は、問題のタブで作ったリンクから選んでもらい、返ってきた回答の文を取り込みます。'));
   m.append(el('p','note','【アンケート方式の準備】視点主さんのわんコメで、設定 → サイト別 → YouTube の「アンケートを取得」と「アンケート書き出し」をオンにします（公式の設定名）。表示ページはその書き出しを受け取ります。'));
   m.append(el('p','note','① 配信の遅れ（コメント投票のとき）：配信を見ながら［受付開始］を押し、配信に「受付中」が映るまでの秒数を数えます。1分より短ければ、設定の「配信の遅れの見込み」を縮められます。'));
   m.append(el('p','note','② 票が数えられるか：受付中に、別のアカウントから「1」「2」「3」を送り、ランプの総投票数が増えるか確かめます。'));
