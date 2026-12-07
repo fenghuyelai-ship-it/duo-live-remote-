@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:,">
+<title>少数派を狙い打て!! 事前回答</title>
+<style>
+/* VOICE: 答える人には「1画面で決めることは1つ」。いまどこにいるか・あと何問かを常に見せる。最後にやることも1つ（文をコピーして送る）
+   LAYOUT: 回答するモード＝上に進み具合（固定）→ 問題文 → 下に選択肢3つ（親指の届く所）／作るモード＝貼る → 読み取りの一覧 → 陣営ごとのリンク
+   このページは問題をどこにも保存しない・どこにも送らない（リンクの # 以降にだけ入る） */
+:root{--bg:#f3f5f4;--pn:#fff;--ink:#141716;--sub:#5d6662;--line:#dfe4e1;--red:#e3142d;--grn:#088a4c;--yel:#f2b705;--gold:#c99a1a;
+  --sc:#141716;--scd:#000;--sct:#eef0ef;color-scheme:light}
+body.h{--sc:var(--red);--scd:#9c0d1f;--sct:#fff5f6}
+body.g{--sc:var(--grn);--scd:#05592f;--sct:#e3f4eb}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,a.btn{font:inherit;font-weight:700;min-height:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--pn);color:var(--ink);cursor:pointer;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.35}
+button:focus-visible,a.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+
+/* ===== 回答するモード ===== */
+#ans{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto;
+  padding:0 max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.who{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:15px;line-height:1;color:#fff;background:var(--sc);border-radius:16px;padding:8px 14px}
+.who i{width:10px;height:10px;border-radius:50%;background:#fff;flex:none}
+.prog{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 -20px;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;border-bottom:1px solid var(--line)}
+.prog .r1{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.prog .all{font-size:15px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog .r2{font-size:20px;font-weight:900;margin-top:8px;line-height:1.3;font-variant-numeric:tabular-nums}
+.prog .r2 span{margin-left:.6em}
+.prog .r2 small{font-size:16px;color:var(--sub);font-weight:700}
+.segs{display:flex;gap:10px;margin-top:10px}
+.segs .grp{display:flex;gap:3px}
+.segs i{flex:1;height:10px;border-radius:5px;background:#d3dad6}
+.segs i.dn{background:var(--sc)}
+.segs i.cu{background:var(--sc);box-shadow:0 0 0 3px var(--sct),0 0 0 4px var(--sc)}
+.mid{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:20px 0}
+.qlab{font-size:15px;font-weight:900;color:var(--sc);letter-spacing:.06em}
+.qtext{font-size:24px;font-weight:900;line-height:1.5;margin-top:6px;overflow-wrap:anywhere;white-space:pre-line}
+.qhint{font-size:15px;color:var(--sub);margin-top:10px;font-weight:700}
+.opts{display:flex;flex-direction:column;gap:12px}
+.op{width:100%;min-height:72px;justify-content:flex-start;text-align:left;gap:14px;padding:10px 16px 10px 12px;border-radius:16px;border-width:3px;font-size:19px;box-shadow:0 4px 0 var(--line);transition:transform .12s,background .12s,opacity .2s}
+.op .n{flex:none;width:44px;height:44px;border-radius:50%;background:var(--sct);color:var(--sc);font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;font-style:italic}
+.op .t{flex:1;overflow-wrap:anywhere}
+.op .ck{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid var(--line);position:relative}
+.op:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.op.on{border-color:var(--sc);background:var(--sct)}
+.op.on .ck{border-color:var(--sc);background:var(--sc)}
+.op.on .ck::after,.op.hit .ck::after{content:"";position:absolute;left:6px;top:2px;width:7px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.op.hit{background:var(--sc);border-color:var(--sc);color:#fff;box-shadow:0 4px 0 var(--scd);transform:scale(1.02)}
+.op.hit .n{background:#fff}
+.op.hit .ck{border-color:#fff;background:transparent}
+.opts.lock .op:not(.hit){opacity:.4}
+.opts.lock .op{pointer-events:none}
+.nav{display:flex;gap:12px;margin-top:16px}
+.nav button{flex:1;min-height:52px;font-size:16px;color:var(--sub)}
+.nav button.nx{color:var(--ink)}
+.go{width:100%;min-height:72px;font-size:21px;border-radius:16px;background:var(--sc);border-color:var(--sc);color:#fff;box-shadow:0 5px 0 var(--scd)}
+.go:active{transform:translateY(2px);box-shadow:0 3px 0 var(--scd)}
+.go:disabled{box-shadow:none}
+.go.alt{background:var(--pn);color:var(--ink);border-color:var(--line);box-shadow:0 5px 0 var(--line)}
+.plain{width:100%;min-height:52px;font-size:16px;color:var(--sub);margin-top:12px}
+.head{padding-top:calc(28px + env(safe-area-inset-top))}
+.show{font-size:15px;font-weight:900;color:var(--sub);letter-spacing:.08em}
+.ttl{font-size:27px;font-weight:900;line-height:1.35;margin-top:2px}
+.ttl small{display:block;font-size:15px;color:var(--sub);letter-spacing:.08em}
+.lead{font-size:20px;font-weight:900;line-height:1.55;margin-top:20px}
+.lead em{font-style:normal;background:linear-gradient(transparent 62%,#ffe58a 62%)}
+.pts{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pts li{display:flex;gap:12px;align-items:flex-start;background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;line-height:1.55}
+.pts li b{flex:none;min-width:3.4em;text-align:center;font-size:14px;line-height:28px;border-radius:14px;background:var(--sct);color:var(--sc);font-weight:900}
+.foot{margin-top:24px}
+.tgt{width:72px;height:72px;border-radius:50%;margin:0 auto 16px;background:radial-gradient(circle,var(--sc) 0 16%,#fff 17% 38%,var(--sc) 39% 60%,#fff 61% 82%,var(--sc) 83%)}
+.cen{text-align:center}
+.nw{white-space:nowrap}
+#errBox .big{font-size:22px}
+.big{font-size:26px;font-weight:900;line-height:1.4}
+.mid p.tx{font-size:18px;font-weight:700;margin-top:12px;line-height:1.7}
+.mid p.sm{font-size:16px;color:var(--sub);margin-top:8px}
+.rvset{font-size:17px;font-weight:900;margin:22px 0 8px;padding-top:12px;border-top:2px solid var(--ink)}
+.rvset:first-of-type{margin-top:16px}
+.rv{width:100%;display:flex;align-items:center;gap:12px;text-align:left;justify-content:flex-start;padding:12px 12px 12px 14px;margin-top:10px;border-radius:14px;min-height:76px}
+.rv .no{flex:none;font-size:14px;font-weight:900;color:var(--sub);white-space:nowrap;line-height:1.3}
+.rv .bd{flex:1;display:block}
+.rv .q{display:block;font-size:15px;font-weight:700;color:var(--sub);line-height:1.5;overflow-wrap:anywhere}
+.rv .a{display:flex;gap:8px;align-items:flex-start;font-size:18px;font-weight:900;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}
+.rv .a i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--sc);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;font-style:normal;margin-top:1px}
+.rv .ed{flex:none;font-size:14px;color:var(--sub);font-weight:700;white-space:nowrap}
+.rv.ng{border-color:var(--red);background:#fff5f6}
+.rv.ng .a{color:var(--red)}
+.rv.ng .a i{background:var(--red)}
+.stick{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 22%);margin:8px -20px 0;padding:24px 20px calc(4px + env(safe-area-inset-bottom))}
+.msg{font-size:16px;font-weight:700;border:2px solid var(--red);border-radius:12px;padding:10px 14px;background:#fff5f6;margin-bottom:12px;line-height:1.6}
+.okmsg{font-size:17px;font-weight:900;border:2px solid var(--grn);border-radius:12px;padding:12px 14px;background:#e3f4eb;color:#05592f;margin-top:14px;line-height:1.6}
+.step{display:flex;gap:12px;align-items:flex-start;margin-top:22px}
+.step>b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.step>div{flex:1}
+.step h3{font-size:19px;line-height:36px}
+.anstx{font:15px/1.7 ui-monospace,Menlo,Consolas,monospace;background:var(--pn);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+textarea.fb{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:150px;border:2px solid var(--red);border-radius:12px;padding:12px 14px;background:var(--pn);margin-top:12px;resize:none}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:12px;font-size:16px;font-weight:700;display:none;z-index:9;max-width:90vw;text-align:center}
+.fade{animation:fd .22s ease-out}
+@keyframes fd{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.op{transition:none}.op.hit{transform:none}}
+@media (min-width:700px){.qtext{font-size:28px}.mid{justify-content:flex-start;padding-top:40px}.qa{margin-top:8px}}
+@media (max-height:620px){.mid{justify-content:flex-start}.op{min-height:64px}}
+
+/* ===== 作るモード ===== */
+#make{max-width:1000px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#make h1{font-size:24px;line-height:1.4}
+#make h1 small{display:block;font-size:15px;color:var(--sub)}
+.card{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.card h2{font-size:20px;margin-bottom:6px}
+.card h2 .cnt{font-size:15px;color:var(--sub);margin-left:.6em}
+.card label{display:block;font-weight:700;margin:12px 0 4px}
+.card input[type=text],.card textarea{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
+.card textarea{resize:vertical;min-height:220px;line-height:1.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.note{font-size:15px;color:var(--sub);margin-top:6px;line-height:1.6}
+.care{font-size:16px;line-height:1.7;border:2px solid var(--yel);border-radius:12px;padding:10px 14px;background:#fff9e0;margin-top:10px}
+.care li{margin-left:1.2em}
+.care ul{margin:0;padding:0}
+.ck2{display:flex;align-items:center;gap:10px;font-weight:700;min-height:48px;margin-top:8px}
+.ck2 input{width:26px;height:26px;flex:none}
+.mk{width:100%;min-height:68px;font-size:20px;margin-top:14px;background:var(--ink);border-color:var(--ink);color:#fff;border-radius:14px}
+.sethd{font-weight:900;font-size:17px;margin:16px 0 4px;padding-top:10px;border-top:2px solid var(--ink)}
+.sethd:first-of-type{border-top:0;margin-top:6px;padding-top:0}
+.sethd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sethd .st span{font-size:15px;color:var(--sub);margin-left:.6em;font-weight:700}
+.sethd .st span.bad{color:var(--red)}
+.sethd .inc{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;background:var(--bg)}
+.sethd .inc input{width:26px;height:26px;flex:none}
+.qrow{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0;font-size:16px;line-height:1.55}
+.qrow .no{font-weight:900;min-width:2.4em;color:var(--sub)}
+.qrow .tx{flex:1;overflow-wrap:anywhere}
+.qrow .tx b{display:block}
+.qrow .tx span{display:block;color:var(--sub)}
+.qrow .tx span.bad{color:var(--red)}
+.qrow.ng{border-left:6px solid var(--red);padding-left:10px;background:#fff5f6}
+.bad{color:var(--red);font-weight:700}
+.badbox{font-size:16px;font-weight:700;border:2px solid var(--red);border-radius:12px;padding:10px 14px;background:#fff5f6;margin-top:12px;line-height:1.6;color:#8c0a1b}
+.sd{border-top:6px solid var(--sc)}
+.sd.h{--sc:var(--red);--sct:#fff5f6}.sd.g{--sc:var(--grn);--sct:#e3f4eb}
+.sd h2 .chip{display:inline-block;color:#fff;background:var(--sc);border-radius:14px;padding:0 12px;font-size:16px;line-height:28px;margin-right:8px;vertical-align:2px}
+.lk{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.lk.all{background:var(--sct);border-color:var(--sc)}
+.lk.over{border-color:var(--red)}
+.lk .hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-weight:900;font-size:17px}
+.lk .hd .len{font-size:15px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+.lk.over .hd .len{color:var(--red)}
+.lk input.url{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--pn);margin-top:8px;color:var(--sub);text-overflow:ellipsis}
+.lk .bt{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.lk .bt>*{flex:1 1 200px;min-height:52px;font-size:16px}
+.lk .bt .cp{background:var(--sc);border-color:var(--sc);color:#fff}
+.fmt{font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:10px;padding:10px 12px;white-space:pre-wrap;margin-top:8px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+</style></head>
+<body>
+<!-- ===== 回答するモード（リンクに #d= か #j= が付いているとき） ===== -->
+<div id="ans" hidden></div>
+
+<!-- ===== 作るモード（# なしで開いたとき。お嬢だけが使う） ===== -->
+<div id="make" hidden>
+  <h1><small>DUO MISSION「少数派を狙い打て!!」</small>事前回答のリンクを作る</h1>
+  <div class="care"><ul>
+    <li>このページは問題を<b>どこにも保存しません・どこにも送りません</b>。問題は、できあがるリンクの中にだけ入ります（読み込み直すと、貼ったテキストは消えます）。</li>
+    <li><b>リンクを知っている人には問題が見えます。</b>渡す相手を確かめてから送ってください（人の目に触れる場所には貼らない）。</li>
+    <li>回答の行（「運営陣=2」など）が混ざっていても、<b>リンクには入れません</b>（読み取るときに取り除きます）。</li>
+  </ul></div>
+
+  <div class="card">
+    <h2>1. 問題のテキストを貼る</h2>
+    <label for="mkText">問題のテキスト（操作ページの［問題］タブに貼るのと同じ形）</label>
+    <textarea id="mkText" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="# セット1&#10;見本の問題1&#10;選択肢1&#10;選択肢2&#10;選択肢3&#10;&#10;見本の問題2&#10;選択肢1&#10;選択肢2&#10;選択肢3"></textarea>
+    <p class="note">1行目＝問題文、続く3行＝選択肢。空行で次の問題。行頭 # か「セット1」「第1セット」の行でセットを切ります。</p>
+    <div class="two">
+      <div><label for="mkH">運営陣（主催側・赤）の表示名</label><input type="text" id="mkH" value="運営陣" maxlength="20" autocomplete="off"></div>
+      <div><label for="mkG">雨谷山（ゲスト側・緑）の表示名</label><input type="text" id="mkG" value="雨谷山" maxlength="20" autocomplete="off"></div>
+    </div>
+    <label class="ck2" id="mkPlainRow"><input type="checkbox" id="mkPlain"><span>圧縮しない予備の形（#j=）で作る<span class="note" style="display:block;margin:0;font-weight:400">相手の端末で「開けない」と出たとき用。ふだんはチェックなし（リンクが長くなります）</span></span></label>
+    <button type="button" class="mk" id="mkGo">リンクを作る</button>
+  </div>
+
+  <div id="mkOut"></div>
+
+  <div class="card">
+    <h2>回答の文が返ってきたら</h2>
+    <p>Discordで返ってきた「回答の文」を、そのまま <a href="./index.html">操作ページ</a> の［問題］タブに貼ると、その陣営の回答として取り込めます（運営陣・雨谷山の2通をまとめて貼っても大丈夫です）。</p>
+    <div class="fmt">【少数派を狙い打て!! 事前回答】雨谷山
+第1セット：2・3・1・1・2
+SN-ANS1:g:1=23112.xxxxxx</div>
+    <p class="note">最後の1行（SN-ANS1: で始まる行）が取り込みに使う部分です。行が欠けていたら、もう一度コピーして送ってもらってください。</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ================================================================
+   共通：照合（指紋）・リンクの中身の出し入れ
+   ================================================================ */
+
+/* ---- 照合（取り決め G-2）。取り込み側（操作ページ）も同じものを使う。独立した純関数 ----
+   qs = [[問題文,選択肢1,選択肢2,選択肢3], …]（1セットぶん）
+   各問題を「問題文\n選択肢1\n選択肢2\n選択肢3」にし、問題どうしを「\n\n」でつないだ文字列の FNV-1a 32bit
+   （UTF-16のコード単位ごと）を、36進・小文字・6桁（左を0で埋め、長ければ下6桁）で返す */
+function snFingerprint(qs){
+  var s=qs.map(function(q){return q[0]+'\n'+q[1]+'\n'+q[2]+'\n'+q[3]}).join('\n\n');
+  var h=0x811c9dc5;
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
+  var t=h.toString(36);
+  return t.length>6?t.slice(-6):('000000'+t).slice(-6);
+}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HAS_CS=typeof CompressionStream==='function', HAS_DS=typeof DecompressionStream==='function';
+
+function b64uEnc(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64uDec(str){let s=str.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function pipe(stream,bytes){const w=stream.writable.getWriter();w.write(bytes).catch(()=>{});w.close().catch(()=>{});
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer())}
+/* リンクの # 以降を作る（G-1）。plain=true か CompressionStream が無ければ #j= */
+async function encodeHash(obj,plain){
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));
+  if(!plain&&HAS_CS){try{return 'd='+b64uEnc(await pipe(new CompressionStream('deflate-raw'),bytes))}catch(e){}}
+  return 'j='+b64uEnc(bytes)}
+/* リンクの # 以降を読む。失敗は {err:'nods'|'broken'} */
+async function decodeHash(hash){
+  let h=String(hash||'').replace(/^#/,'');try{h=decodeURIComponent(h)}catch(e){}
+  const m=/^([dj])=(.*)$/s.exec(h);if(!m)return{err:'none'};
+  const body=m[2].replace(/\+/g,'-').replace(/\//g,'_').replace(/[^A-Za-z0-9_-]/g,'');   /* 末尾に付いた記号・改行などは落とす */
+  if(!body)return{err:'broken'};
+  if(m[1]==='d'&&!HAS_DS)return{err:'nods'};
+  try{
+    let bytes=b64uDec(body);
+    if(m[1]==='d')bytes=await pipe(new DecompressionStream('deflate-raw'),bytes);
+    const o=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    const d=checkData(o);return d?{data:d}:{err:'broken'};
+  }catch(e){return{err:'broken'}}}
+function checkData(o){
+  if(!o||o.v!==1||(o.side!=='h'&&o.side!=='g'))return null;
+  const names=[0,1].map(i=>(Array.isArray(o.names)&&typeof o.names[i]==='string'&&o.names[i])||['運営陣','雨谷山'][i]);
+  if(!Array.isArray(o.sets)||!o.sets.length||o.sets.length>3)return null;
+  const sets=[];
+  for(const s of o.sets){
+    if(!s||!Number.isInteger(s.no)||s.no<1||s.no>9||!Array.isArray(s.q)||!s.q.length||s.q.length>30)return null;
+    if(sets.some(x=>x.no===s.no))return null;
+    for(const q of s.q){if(!Array.isArray(q)||q.length!==4||q.some(x=>typeof x!=='string'||!x))return null}
+    sets.push({no:s.no,q:s.q.map(q=>q.slice()),fp:snFingerprint(s.q)});
+  }
+  return{v:1,side:o.side,names,sets}}
+
+let toastT=0;
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none'},2600)}
+async function copyText(text){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);return true}}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);const ok=document.execCommand('copy');ta.remove();return !!ok}catch(e){return false}}
+
+/* ================================================================
+   回答するモード
+   ================================================================ */
+const A={d:null,flat:[],picks:[],pos:0,view:'',fromReview:false,lock:false,key:'',done:false,copied:false,fb:false};
+const ansEl=$('ans');
+const setName=no=>'第'+no+'セット';
+const myName=()=>A.d.names[A.d.side==='h'?0:1];
+
+function loadSaved(){try{const s=JSON.parse(localStorage.getItem(A.key)||'null');
+  if(s&&Array.isArray(s.picks)&&s.picks.length===A.flat.length&&s.picks.every(x=>x===0||x===1||x===2||x===3))return s}catch(e){}return null}
+function save(){try{localStorage.setItem(A.key,JSON.stringify({picks:A.picks,pos:A.pos,done:A.done}))}catch(e){}}
+function clearSaved(){try{localStorage.removeItem(A.key)}catch(e){}}
+const answered=()=>A.picks.filter(Boolean).length;
+const firstEmpty=()=>A.picks.findIndex(x=>!x);
+
+function startAnswer(d){
+  A.d=d;A.flat=[];d.sets.forEach((s,si)=>s.q.forEach((q,qi)=>A.flat.push({si,qi,no:s.no,len:s.q.length,q})));
+  A.picks=A.flat.map(()=>0);A.pos=0;A.fromReview=false;A.lock=false;A.done=false;A.copied=false;A.fb=false;
+  A.key='sn_ans_'+d.side+'_'+d.sets.map(s=>s.fp).join('-');
+  document.body.className=d.side;
+  document.title='少数派を狙い打て!! 事前回答（'+myName()+'）';
+  const s=loadSaved();
+  if(s&&s.picks.some(Boolean)){A.saved=s;show('resume')}else show('intro')}
+
+function show(v){A.view=v;A.lock=false;
+  ansEl.innerHTML=({intro:vIntro,resume:vResume,q:vQ,brk:vBreak,review:vReview,send:vSend})[v]();
+  window.scrollTo(0,0)}
+
+const whoChip=()=>'<span class="who"><i></i>'+esc(myName())+'の回答</span>';
+const headHtml=()=>'<div class="head"><p class="show">DUO Live!!</p><h1 class="ttl"><small>DUO MISSION</small>少数派を狙い打て!!</h1><p style="margin-top:14px">'+whoChip()+'</p></div>';
+function countLine(){const n=A.flat.length,k=A.d.sets.length;
+  return '<span class="nw">全部で'+n+'問</span><span class="nw">'+(k>1?'（'+k+'セット）':'（'+setName(A.d.sets[0].no)+'）')+'</span>・<span class="nw">'+(n<=5?'1分ほど':'1〜2分')+'</span>'}
+
+function vIntro(){
+  return headHtml()+'<div class="mid fade" style="justify-content:flex-start">'
+   +'<p class="lead">視聴者アンケートで<em>“いちばん票が少なくなりそうな”</em>選択肢を選んでください。</p>'
+   +'<ul class="pts">'
+   +'<li><b>長さ</b><span>'+countLine()+'。3つの中から1つをタップするだけです。</span></li>'
+   +'<li><b>相談</b><span>あとから変えられないので、相談して決めてから選んでください。</span></li>'
+   +'<li><b>内緒</b><span>選んだ内容は本番まで内緒です。</span></li>'
+   +'</ul></div>'
+   +'<div class="foot"><button type="button" class="go" data-act="start">はじめる</button></div>'}
+
+function vResume(){const a=A.saved.picks.filter(Boolean).length,n=A.flat.length,all=a===n;
+  return headHtml()+'<div class="mid fade cen">'
+   +'<p class="big">'+(all?'前に選んだ回答が残っています':'前回の続きがあります')+'</p>'
+   +'<p class="tx">'+n+'問のうち '+a+'問 まで選んであります。</p>'
+   +'</div><div class="foot">'
+   +'<button type="button" class="go" data-act="resume">'+(all?'選んだ内容を確認する':'続きから（'+(a+1)+'問目）')+'</button>'
+   +'<button type="button" class="plain" data-act="restart">最初からやり直す</button></div>'}
+
+function progHtml(){const c=A.flat[A.pos],multi=A.d.sets.length>1;let segs='',i=0;
+  A.d.sets.forEach(s=>{segs+='<span class="grp" style="flex:'+s.q.length+'">';
+    s.q.forEach(()=>{segs+='<i class="'+(i===A.pos?'cu':A.picks[i]?'dn':'')+'"></i>';i++});segs+='</span>'});
+  return '<div class="prog" role="group" aria-label="進み具合"><div class="r1">'+whoChip()
+   +(multi?'<span class="all">全体 '+(A.pos+1)+'／'+A.flat.length+'</span>':'')+'</div>'
+   +'<div class="r2">'+setName(c.no)+'<span>'+(c.qi+1)+'問目<small>／'+c.len+'</small></span></div>'
+   +'<div class="segs" aria-hidden="true">'+segs+'</div></div>'}
+
+function vQ(){const c=A.flat[A.pos],p=A.picks[A.pos];
+  const ops=[1,2,3].map(n=>'<button type="button" class="op'+(p===n?' on':'')+'" data-pick="'+n+'" aria-pressed="'+(p===n)+'"><span class="n">'+n+'</span><span class="t">'+esc(c.q[n])+'</span><span class="ck"></span></button>').join('');
+  return progHtml()+'<div class="mid fade"><p class="qlab">Q'+(c.qi+1)+'</p><h2 class="qtext">'+esc(c.q[0])+'</h2>'
+   +'<p class="qhint">'+(A.fromReview?'選び直すと、確認の画面に戻ります。':'いちばん票が少なくなりそうなのは？')+'</p></div>'
+   +'<div class="qa fade"><div class="opts" id="opts">'+ops+'</div>'
+   +'<div class="nav">'
+   +(A.fromReview?'<button type="button" class="nx" data-act="toReview">変えずに確認へ戻る</button>'
+     :'<button type="button" data-act="prev"'+(A.pos===0?' disabled':'')+'>前の問題へ</button>'
+      +(p?'<button type="button" class="nx" data-act="next">このまま次へ</button>':''))
+   +'</div></div>'}
+
+function vBreak(){const c=A.flat[A.pos],prev=A.flat[A.pos-1],left=A.flat.length-A.pos;
+  return '<div class="head">'+whoChip()+'</div><div class="mid fade cen"><div class="tgt" aria-hidden="true"></div>'
+   +'<p class="big">'+setName(prev.no)+'　おつかれさま！</p>'
+   +'<p class="tx">次は '+setName(c.no)+'（'+c.len+'問）です。</p>'
+   +'<p class="sm">残り '+left+'問／全部で'+A.flat.length+'問</p></div>'
+   +'<div class="foot"><button type="button" class="go" data-act="brkGo">'+setName(c.no)+'へ進む</button>'
+   +'<button type="button" class="plain" data-act="brkBack">前の問題へ</button></div>'}
+
+function vReview(){const miss=A.flat.length-answered();let h='';
+  A.d.sets.forEach((s,si)=>{h+='<h2 class="rvset">'+setName(s.no)+'</h2>';
+    A.flat.forEach((c,i)=>{if(c.si!==si)return;const p=A.picks[i];
+      h+='<button type="button" class="rv'+(p?'':' ng')+'" data-edit="'+i+'"><span class="no">'+(c.qi+1)+'問目</span><span class="bd"><span class="q">'+esc(c.q[0])+'</span>'
+        +'<span class="a"><i>'+(p||'？')+'</i><span>'+(p?esc(c.q[p]):'まだ選んでいません')+'</span></span></span><span class="ed">'+(p?'直す':'選ぶ')+' ›</span></button>'})});
+  return '<div class="head">'+whoChip()+'<h1 class="ttl" style="margin-top:12px">この回答でいいですか？</h1>'
+   +'<p style="margin-top:6px;font-weight:700;color:var(--sub)">直したい問題は、行をタップすると選び直せます。</p></div>'
+   +'<div class="fade">'+h+'</div>'
+   +'<div class="stick">'+(miss?'<p class="msg">まだ選んでいない問題が '+miss+'問 あります。赤い行をタップして選んでください。</p>':'')
+   +'<button type="button" class="go" data-act="decide"'+(miss?' disabled':'')+'>この内容で決定</button></div>'}
+
+/* 回答の文（G-2） */
+function answerText(){const d=A.d;let i=0;const lines=['【少数派を狙い打て!! 事前回答】'+myName()],parts=[];
+  d.sets.forEach(s=>{const ps=A.picks.slice(i,i+s.q.length);i+=s.q.length;
+    lines.push(setName(s.no)+'：'+ps.join('・'));parts.push(s.no+'='+ps.join('')+'.'+s.fp)});
+  lines.push('SN-ANS1:'+d.side+':'+parts.join(','));return lines.join('\n')}
+
+function vSend(){const t=answerText();
+  return '<div class="head">'+whoChip()+'<h1 class="ttl" style="margin-top:12px">あと1つだけ！<br>この文をDiscordに返信してください</h1></div>'
+   +'<div class="fade">'
+   +'<div class="step"><b>1</b><div><h3>回答の文をコピーする</h3>'
+   +'<div class="anstx sel" id="ansText">'+esc(t)+'</div>'
+   +'<button type="button" class="go" data-act="copy" id="copyBtn">'+(A.copied?'もう一度コピーする':'回答の文をコピー')+'</button>'
+   +'<div id="copyOk"'+(A.copied?'':' hidden')+' class="okmsg">コピーしました。Discordに貼り付けて送ってください。</div>'
+   +'<div id="copyFb"'+(A.fb?'':' hidden')+'><p class="msg" style="margin:12px 0 0">自動でコピーできませんでした。下の文字を長押しして「コピー」を選んでください（全部が選ばれた状態になっています）。</p>'
+   +'<textarea class="fb" id="fbText" readonly rows="5">'+esc(t)+'</textarea></div>'
+   +'</div></div>'
+   +'<div class="step"><b>2</b><div><h3>リンクが届いたDiscordに返信する</h3>'
+   +'<p style="font-weight:700">この文を、リンクが届いたDiscordのやりとりに、そのまま貼って返信してください。文は書き足したり削ったりせず、そのまま貼り付けてください。</p></div></div>'
+   +'<div class="step"><b>3</b><div><h3>おしまい</h3>'
+   +'<p style="font-weight:700">送り終えたら完了です。おつかれさまでした！　このページは閉じて大丈夫です。回答は本番まで内緒でお願いします。</p></div></div>'
+   +'<button type="button" class="plain" data-act="redo" style="margin-top:28px">選び直す（確認の画面へ戻る）</button>'
+   +'<p style="font-size:15px;color:var(--sub);margin-top:8px">選び直したときは、新しい文をもう一度送ってください。</p>'
+   +'</div>'}
+
+function goNextFrom(i){   /* i 問目を選び終えたあとの行き先 */
+  if(A.fromReview){A.fromReview=false;show('review');return}
+  if(i+1>=A.flat.length){show('review');return}
+  A.pos=i+1;save();
+  show(A.flat[i+1].si!==A.flat[i].si?'brk':'q')}
+
+function pick(n,btn){if(A.lock)return;A.lock=true;
+  A.picks[A.pos]=n;A.done=false;save();
+  const box=$('opts');box.querySelectorAll('.op').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false')});
+  btn.classList.add('hit');btn.setAttribute('aria-pressed','true');box.classList.add('lock');
+  const i=A.pos,d=A.d;setTimeout(()=>{if(A.d===d&&A.view==='q'&&A.pos===i)goNextFrom(i)},380)}
+
+async function doCopy(){const t=answerText(),ok=await copyText(t);
+  if(A.view!=='send')return;
+  if(ok){A.copied=true;A.fb=false;$('copyOk').hidden=false;$('copyFb').hidden=true;$('copyBtn').textContent='もう一度コピーする';toast('コピーしました')}
+  else{A.fb=true;$('copyOk').hidden=true;$('copyFb').hidden=false;const ta=$('fbText');ta.focus();ta.select();try{ta.setSelectionRange(0,t.length)}catch(e){}ta.scrollIntoView({block:'center'})}}
+
+ansEl.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||!A.d)return;
+  if(b.dataset.pick){pick(+b.dataset.pick,b);return}
+  if(b.dataset.edit!=null){A.pos=+b.dataset.edit;A.fromReview=true;show('q');return}
+  if(A.lock)return;
+  switch(b.dataset.act){
+    case 'start':A.pos=0;show('q');break;
+    case 'resume':{const s=A.saved;A.picks=s.picks.slice();A.done=!!s.done;const fe=firstEmpty();
+      if(fe<0){A.pos=A.flat.length-1;show(A.done?'send':'review')}else{A.pos=fe;show('q')}break}
+    case 'restart':clearSaved();A.picks=A.flat.map(()=>0);A.pos=0;A.done=false;show('intro');break;
+    case 'prev':if(A.pos>0){A.pos--;save();show('q')}break;
+    case 'next':if(A.picks[A.pos])goNextFrom(A.pos);break;
+    case 'toReview':A.fromReview=false;show('review');break;
+    case 'brkGo':show('q');break;
+    case 'brkBack':A.pos--;save();show('q');break;
+    case 'decide':if(firstEmpty()<0){A.done=true;A.copied=false;A.fb=false;save();show('send')}break;
+    case 'redo':A.done=false;save();show('review');break;
+    case 'copy':doCopy();break;
+  }});
+ansEl.addEventListener('focusin',e=>{if(e.target.id==='fbText')e.target.select()});
+
+function showError(kind){A.d=null;document.body.className='';
+  const m=kind==='nods'
+   ?['このブラウザでは開けませんでした','お使いのブラウザが少し古いようです（あなたのせいではありません）。','SafariやChromeなど、ふだん使っているブラウザで開き直すか、別のスマホ・パソコンで開いてみてください。それでも開けないときは、リンクが届いたDiscordのやりとりに「開けなかった」と返信してください。別の形のリンクを送り直してもらえます。']
+   :['リンクをうまく読み取れませんでした','リンクが途中で切れているかもしれません（長いリンクは、コピーや貼り付けの途中で切れることがあります）。','リンクが届いたDiscordのやりとりに「開けなかった」と返信して、送り直してもらってください。届いたリンクは、文字をなぞってコピーするのではなく、そのままタップして開くと確実です。'];
+  ansEl.innerHTML='<div class="head"><p class="show">DUO Live!!</p><h1 class="ttl"><small>DUO MISSION</small>少数派を狙い打て!!</h1></div>'
+   +'<div class="mid cen" id="errBox" data-kind="'+kind+'"><p class="big">'+m[0]+'</p><p class="tx">'+m[1]+'</p><p class="tx">'+m[2]+'</p></div>'}
+
+/* ================================================================
+   作るモード
+   ================================================================ */
+/* ---- 貼り付けたテキストの読み取り（取り決めF。操作ページの読み取りと同じ切り方。回答の行は捨てる） ---- */
+const NK=s=>String(s).normalize('NFKC');
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const MAXSET=3,QPS=5;
+function ansLineRe(names){const k=['運営陣','運営','主催側','主催','雨谷山','ゲスト側','ゲスト'];
+  names.forEach(n=>{if(n&&k.indexOf(n)<0)k.push(n)});k.sort((a,b)=>b.length-a.length);
+  return new RegExp('^(?:'+k.map(reEsc).join('|')+')(?:の回答|の答え)?\\s*[=:：＝\\s]')}
+function parseMake(text,names){
+  const HEAD=/^(?:#.*|第?\s*[0-9]+\s*セット目?|セット\s*[0-9]+|SET\s*[0-9]+)$/i,re=ansLineRe(names),isAns=l=>re.test(l);
+  const sets=[];let cur=null,blk=[],dropped=0;
+  const flush=()=>{if(!blk.length)return;if(!cur){cur={label:'',blocks:[]};sets.push(cur)}
+    if(cur.blocks.length&&blk.every(isAns))dropped+=blk.length;else cur.blocks.push(blk);blk=[]};   /* 回答だけのかたまりは丸ごと捨てる */
+  String(text).replace(/\r/g,'').split('\n').map(x=>x.trim()).forEach(l=>{
+    if(HEAD.test(NK(l).trim())){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
+  const out=sets.filter(s=>s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(b=>{
+    const plain=[],errs=[];b.forEach((l,j)=>{if(j>0&&isAns(l))dropped++;else plain.push(l)});
+    const text=plain[0]||'',opts=plain.slice(1);
+    if(isAns(text))errs.push('1行目が回答の行に見えます（問題文が抜けていませんか）');
+    if(opts.length!==3)errs.push('選択肢が'+opts.length+'つです（3つにしてください）');
+    if(i>=MAXSET)errs.unshift('セットは'+MAXSET+'つまでです（このセットはリンクに入りません）');
+    return{text,opts,errs}})}));
+  /* リンクに入れる分：直す所のない問題だけ。空になったセットは詰める（操作ページの取り込みと同じ数え方） */
+  const good=out.slice(0,MAXSET).map(s=>s.qs.filter(q=>!q.errs.length).map(q=>[q.text,q.opts[0],q.opts[1],q.opts[2]])).filter(s=>s.length);
+  let ng=0;out.forEach(s=>s.qs.forEach(q=>{if(q.errs.length)ng++}));
+  return{sets:out,good,ng,dropped}}
+
+let mkSeq=0;
+const M={names:null,plain:false,all:[],inc:[]};   /* いま出している読み取り結果（ページの中だけ。保存しない） */
+function makeList(){
+  const out=$('mkOut');
+  const names=[($('mkH').value||'').trim()||'運営陣',($('mkG').value||'').trim()||'雨谷山'];
+  const P=parseMake($('mkText').value,names);
+  M.names=names;M.plain=$('mkPlain').checked;M.all=P.good.map((q,i)=>({no:i+1,q}));M.inc=M.all.map(()=>true);
+  if(!P.sets.length){mkSeq++;out.innerHTML='<div class="card"><p class="bad">問題が見つかりませんでした。上の欄に問題のテキストを貼ってください。</p></div>';return}
+  /* 読み取りの一覧 */
+  let h='<div class="card" id="mkList"><h2>2. 読み取った内容<span class="cnt">'+P.good.length+'セット・'+P.good.reduce((a,s)=>a+s.length,0)+'問</span></h2>';
+  if(P.dropped)h+='<p class="note" id="mkDropped">回答の行を '+P.dropped+'行 見つけました。リンクには入れていません。</p>';
+  if(P.ng)h+='<p class="badbox" id="mkNg">直すべき所が '+P.ng+'問 あります（下の赤い行）。その問題はリンクに入っていません。テキストを直してから、もう一度［リンクを作る］を押してください。</p>';
+  if(P.good.length>1)h+='<p class="note">チェックを外したセットは「まとめて1本」のリンクに入りません（予備のセットは外しておき、必要になったらそのセットだけのリンクをあとから渡せます）。</p>';
+  let gi=0;
+  P.sets.forEach(s=>{const okN=s.qs.filter(q=>!q.errs.length).length,inLink=!s.over&&okN>0,no=inLink?++gi:0;
+    h+='<div class="sethd"><div class="st">'+(inLink?'第'+no+'セット':'（リンクに入らないセット）')+(s.label?'<span>見出し：'+esc(s.label)+'</span>':'')+'<span>'+s.qs.length+'問</span>'
+      +(inLink&&okN!==QPS?'<span class="bad">※ リンクに入るのは'+okN+'問です（1セットは'+QPS+'問の想定）</span>':'')+'</div>'
+      +(inLink&&P.good.length>1?'<label class="inc"><input type="checkbox" data-inc="'+(no-1)+'" checked><span>まとめリンクに入れる</span></label>':'')+'</div>';
+    s.qs.forEach((q,qi)=>{h+='<div class="qrow'+(q.errs.length?' ng':'')+'"><span class="no">'+(qi+1)+'</span><span class="tx"><b>'+esc(q.text)+'</b>'
+      +'<span>'+q.opts.map((o,i)=>(i+1)+'. '+esc(o)).join('　／　')+'</span>'+q.errs.map(e=>'<span class="bad">× '+esc(e)+'</span>').join('')+'</span></div>'})});
+  h+='</div><div id="mkLinks"></div>';
+  out.innerHTML=h;
+  return makeLinks().then(()=>{$('mkList').scrollIntoView({block:'start',behavior:'smooth'})})}
+
+async function makeLinks(){   /* リンクの部分だけ作り直す（チェックを変えたときもここ） */
+  const my=++mkSeq,box=$('mkLinks');if(!box)return;
+  if(!M.all.length){box.innerHTML='';return}
+  const names=M.names,plain=M.plain,base=location.href.split('#')[0];
+  const mk=async(side,sets)=>base+'#'+await encodeHash({v:1,side,names,sets:sets.map(x=>({no:x.no,q:x.q}))},plain);
+  const sel=M.all.filter((s,i)=>M.inc[i]);
+  const selName=sel.map((s,i)=>(i?'':'第')+s.no).join('・第')+'セット';
+  const links={h:[],g:[]};
+  for(const side of['h','g']){
+    if(sel.length>1)links[side].push({label:selName+'をまとめて（'+sel.reduce((a,s)=>a+s.q.length,0)+'問）',sub:sel.length+'セットで1本',all:true,nos:sel.map(s=>s.no).join(','),url:await mk(side,sel)});
+    for(const s of M.all)links[side].push({label:'第'+s.no+'セットだけ（'+s.q.length+'問）',sub:'',all:false,nos:''+s.no,url:await mk(side,[s])});
+  }
+  if(my!==mkSeq)return;
+  const usedJ=links.h[0].url.indexOf('#j=')>=0;
+  let h='<div class="card"><h2>3. リンクを渡す</h2><p>陣営ごとに別のリンクです。<b>運営陣には赤、雨谷山には緑</b>の方を渡してください。まとめて1本が長すぎるときは、セットごとのリンクを1通ずつ送ります。</p>'
+    +(M.all.length>1&&sel.length<2?'<p class="badbox" id="mkNoAll">まとめリンクに入れるセットが'+(sel.length?'1つだけ':'ありません')+'。「まとめて1本」は出していません。下のセットごとのリンクを使うか、上の一覧でチェックを付けてください。</p>':'')
+    +(usedJ&&!plain?'<p class="badbox">このブラウザは圧縮に対応していないため、予備の形（#j=）で作りました。リンクが長めになります。</p>':'')
+    +'<p class="note">文字数は、このページの場所（'+esc(base)+'）を含めた数です。Discordの1通は2000字までです。</p></div>';
+  [['h',names[0]+'に渡すリンク','運営陣（主催側）'],['g',names[1]+'に渡すリンク','雨谷山（ゲスト側）']].forEach(([side,title,chip])=>{
+    h+='<div class="card sd '+side+'" id="mk_'+side+'"><h2><span class="chip">'+chip+'</span>'+esc(title)+'</h2>';
+    links[side].forEach(L=>{const over=L.url.length>1800;
+      h+='<div class="lk'+(L.all?' all':'')+(over?' over':'')+'" data-side="'+side+'" data-all="'+(L.all?1:0)+'" data-nos="'+L.nos+'"><div class="hd"><span>'+L.label+'</span><span class="len">'+(L.sub?L.sub+'・':'')+L.url.length+'字</span></div>'
+        +(over?'<p class="bad" style="margin-top:6px">Discordの1通（2000字）に入らないので、セットごとのリンクを使ってください。'+(L.all?'':'（このセットだけでも長すぎます。問題文か選択肢を短くしてください）')+'</p>':'')
+        +'<input class="url" type="text" readonly value="'+esc(L.url)+'" aria-label="'+esc(title+' '+L.label)+'">'
+        +'<div class="bt"><button type="button" class="cp" data-copy>コピー</button><a class="btn" href="'+esc(L.url)+'">自分で開いて確かめる</a></div></div>'});
+    h+='<p class="note">「自分で開いて確かめる」は、このタブが回答の画面に切り替わります。ブラウザの「戻る」でここへ戻れます（確かめで選んだ内容は、この端末の中にだけ残ります）。</p></div>'});
+  box.innerHTML=h}
+
+$('mkOut').addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.inc!=null){M.inc[+c.dataset.inc]=c.checked;makeLinks().catch(()=>{})}});
+$('mkGo').addEventListener('click',()=>{Promise.resolve().then(makeList).catch(()=>{$('mkOut').innerHTML='<div class="card"><p class="bad">リンクを作れませんでした。ページを読み込み直して、もう一度試してください。</p></div>'})});
+$('mkOut').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+  const inp=b.closest('.lk').querySelector('input.url'),ok=await copyText(inp.value);
+  if(ok){toast('リンクをコピーしました');b.textContent='コピーしました';setTimeout(()=>{b.textContent='コピー'},1800)}
+  else{inp.focus();inp.select();toast('自動でコピーできませんでした。選ばれている文字をコピーしてください')}});
+$('mkOut').addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('url'))e.target.select()});
+if(!HAS_CS){$('mkPlain').checked=true;$('mkPlain').disabled=true}
+
+/* ================================================================
+   どちらのモードで開くか（# が変わったら開き直す）
+   ================================================================ */
+let routeSeq=0;
+async function route(){const my=++routeSeq,h=location.hash||'';
+  if(!/^#?(?:d|j)(?:=|%3D)/i.test(h)&&h.replace(/^#/,'')===''){   /* # なし＝作るモード */
+    A.d=null;document.body.className='';document.title='少数派を狙い打て!! 事前回答';
+    ansEl.hidden=true;ansEl.innerHTML='';$('make').hidden=false;return}
+  $('make').hidden=true;ansEl.hidden=false;
+  const r=await decodeHash(h);if(my!==routeSeq)return;
+  if(r.data)startAnswer(r.data);else showError(r.err==='nods'?'nods':'broken');
+  window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+route();
+</script>
+</body></html>
