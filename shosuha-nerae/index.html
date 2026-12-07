@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>少数派を狙え！ 操作（タイマー版）</title>
+<title>少数派を狙い打て!! 操作（5問1セット版）</title>
 <style>
 /* VOICE: 本番の進行台。いま押すボタンは1つだけ大きく。票の内訳は［結果を表示］まで出さない
-   LAYOUT: 上に固定の帯（つながり・音量／問いの番号・ライフ）→ タブ（本番／問題／設定／準備）→ 本番は場面ごとに画面が替わる */
+   LAYOUT: 上に固定の帯（つながり・音量／第○セット・○問目・両者の的中数）→ タブ（本番／問題／設定／準備）→ 本番は場面ごとに画面が替わる */
 :root{--bg:#f3f5f4;--pn:#fff;--ink:#141716;--sub:#5d6662;--line:#dfe4e1;--red:#e3142d;--grn:#088a4c;--yel:#f2b705;--gold:#c99a1a;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
@@ -20,7 +20,7 @@ button:disabled{opacity:.45}
 .lamp.ok{border-color:var(--grn)}.lamp.ok i{background:var(--grn)}
 .lamp.warn{border-color:var(--yel)}.lamp.warn i{background:var(--yel)}
 .lamp.ng i{background:var(--red)}
-.vol{display:flex;align-items:center;gap:6px;font-weight:700}
+.vol{display:flex;align-items:center;gap:16px;font-weight:700}
 .vol button{min-height:44px;width:48px;padding:0;font-size:22px}
 .vol b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
 .score{display:flex;align-items:center;gap:18px;padding:0 16px 8px;flex-wrap:wrap;font-weight:700}
@@ -28,12 +28,9 @@ button:disabled{opacity:.45}
 .side{display:flex;align-items:center;gap:8px;font-size:16px}
 .side .nm{padding:0 10px;border-radius:12px;color:#fff;font-size:14px;line-height:24px}
 .side.h .nm{background:var(--red)}.side.g .nm{background:var(--grn)}
-.life{display:flex;gap:4px}
-.life span{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:#fff}
-.life span.on{background:var(--ink);border-color:var(--ink)}
-.side.h .life span.on{background:var(--red);border-color:var(--red)}.side.g .life span.on{background:var(--grn);border-color:var(--grn)}
-.side b{font-size:20px;font-variant-numeric:tabular-nums}
-.tabs{display:flex;gap:6px;padding:0 16px 10px;flex-wrap:wrap}
+.side b{font-size:22px;font-variant-numeric:tabular-nums}
+.side .of{font-size:15px;color:var(--sub)}
+.tabs{display:flex;gap:16px;padding:0 16px 10px;flex-wrap:wrap}
 .tabs button{min-height:44px;padding:4px 18px;font-size:15px;border-radius:22px}
 .tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 main{max-width:1100px;margin:0 auto;padding:16px}
@@ -43,7 +40,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .card label{display:block;font-weight:700;margin:10px 0 4px}
 .card input[type=text],.card input[type=password],.card input[type=number],.card textarea,.card select{font:inherit;font-size:18px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:400;min-height:48px}
 .card textarea{resize:vertical;min-height:120px}
-.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
 .row>button{flex:1 1 220px}
 button.big{background:var(--grn);color:#fff;border-color:var(--grn)}
 .warn{font-size:15px;line-height:1.6;border:2px solid var(--red);border-radius:12px;padding:8px 12px;margin-top:12px;background:#fff5f6}
@@ -71,25 +68,24 @@ button.big{background:var(--grn);color:#fff;border-color:var(--grn)}
 .go.wait{background:#e9edeb;color:var(--sub)}
 .what{margin-top:10px;font-size:16px;font-weight:700;padding:10px 14px;border-radius:12px;background:var(--bg)}
 .what.ok{background:#e3f4eb;color:#05592f}.what.ng{background:#fde8eb;color:#8c0a1b}
-.sub2{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.sub2{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px}
 .sub2 button{flex:1 1 260px;min-height:52px;font-size:15px}
 details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .hold{position:relative;overflow:hidden}
 .hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(227,20,45,.18);pointer-events:none}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;display:none;z-index:9;max-width:90vw}
-/* 回答の入力 */
+/* 事前の回答（操作者にだけ見せる）・回答の手直し */
 .pk{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .pk .box{border:3px solid var(--line);border-radius:16px;padding:10px 12px}
 .pk .box.h{border-color:var(--red)}.pk .box.g{border-color:var(--grn)}
 .pk .box h4{margin:0 0 6px;font-size:16px}
-.pk .nums{display:flex;gap:8px}
+.pk .nums{display:flex;gap:16px}
 .pk .nums button{flex:1;min-height:60px;font-size:24px;padding:4px}
 .pk .box.h .nums button.on{background:var(--red);border-color:var(--red);color:#fff}
 .pk .box.g .nums button.on{background:var(--grn);border-color:var(--grn);color:#fff}
-.pk .clr{min-height:40px;margin-top:8px;width:100%;font-size:14px}
 .ck{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
 .ck input{width:28px;height:28px}
-.stp{display:flex;align-items:center;gap:10px;margin-top:6px}
+.stp{display:flex;align-items:center;gap:16px;margin-top:6px}
 .stp b{font-size:26px;min-width:3em;text-align:center;font-variant-numeric:tabular-nums}
 .stp button{width:64px;min-height:52px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -102,13 +98,28 @@ details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700
 .hist{font-size:14px;line-height:1.5}
 .hist .it{border-top:1px solid var(--line);padding:8px 0}
 .hist .it:first-child{border-top:0}
-.sfxrow{display:grid;grid-template-columns:1.3fr 1.5fr auto;gap:10px;align-items:center;margin-top:8px}
+.sfxrow{display:grid;grid-template-columns:1.3fr 1.5fr auto;gap:16px;align-items:center;margin-top:8px}
 .sfxrow span{font-weight:700;font-size:15px}
 .sfxrow select{min-height:44px;font-size:15px;padding:4px 8px}
 .sfxrow button{min-height:44px;font-size:14px;padding:4px 12px}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:flex;gap:16px;flex-wrap:wrap}
 .seg button{flex:1 1 200px;min-height:52px}
 .seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pk .ansv{font-size:22px;font-weight:900;line-height:1.35}
+.pk .ansv.none{color:var(--red)}
+.bad{color:var(--red);font-weight:700}
+.qrow.ng{border-left:6px solid var(--red);padding-left:10px;background:#fff5f6}
+.qrow .tx b{display:block;font-size:16px}
+.qrow .tx span{display:block}
+.qrow .tx .an{color:var(--sub)}
+.sethd{font-weight:900;font-size:17px;margin:16px 0 4px;padding-top:10px;border-top:2px solid var(--ink)}
+.fmt{font:14px/1.6 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin:8px 0 0}
+.copybox{margin-top:16px;border:2px solid var(--line);border-radius:12px;padding:4px 12px 12px;background:#fff}
+.copybox button{margin-top:12px;min-height:44px}
+.edit{flex:1;border:2px solid var(--line);border-radius:12px;padding:4px 12px 12px;background:#fff}
+.fin{border:2px solid var(--gold);background:#fff8e1;border-radius:14px;padding:12px 16px;margin-top:14px}
+.fin .t{font-size:24px;font-weight:900;line-height:1.35}.fin .s{font-size:17px;font-weight:700}
+.tier{font-weight:900;margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 @media (max-width:640px){.opts{grid-template-columns:1fr}.pk{grid-template-columns:1fr}.two,.three{grid-template-columns:1fr}.sfxrow{grid-template-columns:1fr}}
 </style></head><body>
 <div class="top">
@@ -117,8 +128,8 @@ details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700
     <div class="vol"><span>音量</span><button id="vdown" aria-label="音量を下げる">－</button><b id="vnum">80%</b><button id="vup" aria-label="音量を上げる">＋</button></div>
   </div>
   <div class="score"><span class="qn" id="sQ">始まる前</span>
-    <span class="side h"><span class="nm" id="nmH">主催側</span><span class="life" id="lifeH"></span><b id="ptH">0</b>pt</span>
-    <span class="side g"><span class="nm" id="nmG">ゲスト側</span><span class="life" id="lifeG"></span><b id="ptG">0</b>pt</span></div>
+    <span class="side h"><span class="nm" id="nmH">運営陣</span><b id="scH">0</b><span class="of" id="ofH">／5</span></span>
+    <span class="side g"><span class="nm" id="nmG">雨谷山</span><b id="scG">0</b><span class="of" id="ofG">／5</span></span></div>
   <nav class="tabs"><button data-tab="live">本番</button><button data-tab="qs">問題</button><button data-tab="set">設定</button><button data-tab="prep">準備</button></nav>
 </div>
 <main>
@@ -140,35 +151,109 @@ function hold(btn,ms,fn){let t=0,raf=0,st=0,done=false;const bar=document.create
   btn.addEventListener('pointerdown',e=>{e.preventDefault();done=false;st=performance.now();step();t=setTimeout(()=>{done=true;end();fn()},ms)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{if(t&&!done)tmsg('長押し（'+(ms/1000)+'秒）で動きます');end()}));}
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const clone=o=>JSON.parse(JSON.stringify(o));
+/* コピー：自動でコピーできないときは、画面の中に選択できる欄を出す */
+function showCopy(host,label,text){const o=host.querySelector(':scope>.copybox');if(o)o.remove();const b=el('div','copybox');b.append(el('label','',label));
+  const ta=el('textarea');ta.readOnly=true;ta.value=text;ta.rows=Math.max(3,Math.min(14,text.split('\n').length+1));b.append(ta);
+  const x=el('button','','閉じる');x.onclick=()=>b.remove();b.append(x);host.append(b);try{ta.focus();ta.select()}catch(e){}}
+async function copyText(text,okMsg,host,label){try{await navigator.clipboard.writeText(text);tmsg(okMsg)}catch(e){showCopy(host,label,text);tmsg('自動でコピーできませんでした。出てきた欄の文を選んでコピーしてください')}}
 
 /* ---- 設定（このiPadに保存） ---- */
-const SK='sn_set_v1';
-const SET0={secs:60,grace:60,sgrace:5,mode:'survey',cntOwner:false,cntMod:false,tie:'any',showTotal:true,lives:2,nameH:'主催側',nameG:'ゲスト側',tpl:'shosuha_nerae'};
-let ST=Object.assign({},SET0);try{Object.assign(ST,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){}
+const SK='sn_set_v2';
+const SET0={secs:60,grace:60,sgrace:5,mode:'survey',cntOwner:false,cntMod:false,tie:'any',showTotal:true,nameH:'運営陣',nameG:'雨谷山',tpl:'shosuha_nerae'};
+let ST=Object.assign({},SET0);
+try{const s=localStorage.getItem(SK);
+  if(s)Object.assign(ST,JSON.parse(s));
+  else{const o=JSON.parse(localStorage.getItem('sn_set_v1')||'{}');['secs','grace','sgrace','mode','cntOwner','cntMod','tie','showTotal','tpl'].forEach(k=>{if(o[k]!=null)ST[k]=o[k]})}   /* 前の版の受付まわりの設定だけ引き継ぐ（名前とライフは引き継がない） */
+}catch(e){}
+delete ST.lives;
 const saveS=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}};
 
-/* ---- 問題（このiPadの中だけに保存。公開のページには入れない。見本は中身のないダミー） ---- */
-const QK='sn_qs_v1';
-let QL=[{text:'見本の問題（問題のタブで入れ替えてください）',opts:['選択肢1','選択肢2','選択肢3']}];
-try{const s=JSON.parse(localStorage.getItem(QK)||'null');if(Array.isArray(s)&&s.length)QL=s}catch(e){}
-const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(QL))}catch(e){}};
-/* 一括登録の読み取り：空行で区切り、各かたまりの1行目が問題文・続く2〜3行が選択肢（3択） */
-function parseBulk(t){const out=[],bad=[];String(t).replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(x=>x.trim()).filter(Boolean)).filter(b=>b.length).forEach((b,i)=>{
-  if(b.length<3||b.length>4){bad.push('かたまり'+(i+1)+'：問題文＋選択肢3つ（4行）にしてください');return}
-  if(b.length===3){bad.push('かたまり'+(i+1)+'：選択肢が2つしかありません（3択にしてください）');return}
-  out.push({text:b[0].slice(0,80),opts:b.slice(1).map(x=>x.slice(0,24))})});return{out,bad}}
+/* ---- まとめ演出の文（9通り。{H}=主催側の名前、{G}=ゲスト側の名前） ---- */
+const TIERS=[['high','4〜5問'],['mid','2〜3問'],['low','0〜1問']],OUTS=['win','draw','lose'];
+const FIN0={high:{win:['{G}の完全勝利!!','少数派ハンターの称号を獲得'],draw:['ハイレベルな引き分け!!','両者ゆずらず'],lose:['{G}大健闘…だが{H}が一枚上!!','あと一歩']},
+  mid:{win:['{G}の勝ち!!','{H}を上回った'],draw:['引き分け!!','決着つかず'],lose:['{H}の勝ち!!','{G}およばず']},
+  low:{win:['泥仕合を制したのは{G}!!','低空飛行の勝利'],draw:['両者ほぼ全滅…','少数派は遠かった'],lose:['{G}完敗…','少数派は読めなかった']}};
+const TK='sn_fin_v1';let FT=clone(FIN0);
+try{const s=JSON.parse(localStorage.getItem(TK)||'{}');TIERS.forEach(([t])=>OUTS.forEach(o=>{const v=s[t]&&s[t][o];if(Array.isArray(v)&&v.length===2)FT[t][o]=[String(v[0]),String(v[1])]}))}catch(e){}
+const saveT=()=>{try{localStorage.setItem(TK,JSON.stringify(FT))}catch(e){}};
+const fill=s=>String(s).replace(/\{H\}/g,ST.nameH).replace(/\{G\}/g,ST.nameG);
+/* 勝ち負けはゲスト側（[1]）から見たもの。段はゲスト側の的中数 0〜1／2〜3／4以上 */
+function makeFin(score){const h=score[0],g=score[1];const outcome=g>h?'win':g===h?'draw':'lose',tier=g<=1?'low':g<=3?'mid':'high';const t=FT[tier][outcome];
+  return{score:[h,g],outcome,tier,title:fill(t[0].trim()?t[0]:FIN0[tier][outcome][0]),sub:fill(t[1])}}
+const outName=o=>o==='win'?ST.nameG+'の勝ち':o==='draw'?'引き分け':ST.nameG+'の負け';
+
+/* ---- 問題と回答（このiPadの中だけに保存。公開のページには入れない。見本は中身のないダミー） ----
+   SETS = セット（最大3）の並び。セット = 問題の並び。問題 = {text, opts:[3], ans:[主催側の回答1..3|null, ゲスト側の回答1..3|null]} */
+const QK='sn_sets_v2',MAXSET=3,QPS=5;
+const sampleSets=()=>[[1,2,3,4,5].map(i=>({text:'見本の問題'+i,opts:['選択肢1','選択肢2','選択肢3'],ans:[1+i%3,1+(i+1)%3]}))];
+const okAns=v=>v===1||v===2||v===3?v:null;
+const normQ=q=>({text:String(q&&q.text||''),opts:[0,1,2].map(i=>String(q&&q.opts&&q.opts[i]||'')),ans:[okAns(q&&q.ans&&q.ans[0]),okAns(q&&q.ans&&q.ans[1])]});
+let SETS=sampleSets(),SAMPLE=true;
+try{const s=JSON.parse(localStorage.getItem(QK)||'null');if(Array.isArray(s)){SETS=s.filter(Array.isArray).slice(0,MAXSET).map(x=>x.map(normQ));SAMPLE=false}}catch(e){}
+const saveQ=()=>{SAMPLE=false;try{localStorage.setItem(QK,JSON.stringify(SETS))}catch(e){}};
+
+/* ---- 貼り付けたテキストの読み取り ----
+   行頭 # か「セット1」「第1セット」「SET 1」の行でセットを切る。空行で問題を切る。
+   1行目＝問題文、続く行＝選択肢、「運営陣=2」「雨谷山=3」の形の行＝回答（1行に両方でも可。値は1〜3か選択肢の文） */
+const NK=s=>String(s).normalize('NFKC');
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function ansKeys(){const k=[['運営陣',0],['運営',0],['主催側',0],['主催',0],['雨谷山',1],['ゲスト側',1],['ゲスト',1]];
+  if(ST.nameH&&!k.some(x=>x[0]===ST.nameH))k.push([ST.nameH,0]);if(ST.nameG&&!k.some(x=>x[0]===ST.nameG))k.push([ST.nameG,1]);return k.sort((a,b)=>b[0].length-a[0].length)}
+function splitAns(line){   /* 回答の行でなければ null。回答の行なら [{side,val}] */
+  const K=ansKeys(),re=new RegExp('('+K.map(a=>reEsc(a[0])).join('|')+')(?:の回答|の答え)?\\s*[=:：＝\\s]\\s*','g');
+  const ms=[];let m;while((m=re.exec(line))){ms.push({i:m.index,e:re.lastIndex,side:K.find(a=>a[0]===m[1])[1]});if(re.lastIndex===m.index)re.lastIndex++}
+  if(!ms.length||ms[0].i!==0)return null;
+  return ms.map((x,j)=>({side:x.side,val:line.slice(x.e,j+1<ms.length?ms[j+1].i:line.length).replace(/[\s、,／\/]+$/,'').trim()}))}
+function resolveAns(val,opts){
+  const v=NK(val).replace(/\s+/g,'');if(!v)return{err:'回答が書かれていません'};
+  const d=v.replace(/番$/,'');
+  if(/^-?\d+$/.test(d)){const n=+d;return n>=1&&n<=3?{n}:{err:'回答が1〜3ではありません（'+val+'）'}}
+  const hits=opts.map((o,i)=>NK(o).replace(/\s+/g,'')===v?i+1:0).filter(Boolean);
+  if(hits.length===1)return{n:hits[0]};
+  return{err:hits.length>1?'回答「'+val+'」と同じ文の選択肢が2つ以上あります':'回答「'+val+'」が1〜3でも選択肢の文でもありません'}}
+function parseBlock(b){
+  const plain=[],raw=[],errs=[],warns=[],ans=[null,null];
+  b.forEach((l,i)=>{const a=i>0?splitAns(l):null;if(a)a.forEach(x=>raw.push(x));else plain.push(l)});
+  const text=plain[0]||'',opts=plain.slice(1);
+  if(opts.length!==3)errs.push('選択肢が'+opts.length+'つです（3つにしてください）');
+  [[0,'運営陣（主催側）'],[1,'雨谷山（ゲスト側）']].forEach(([s,nm])=>{const xs=raw.filter(x=>x.side===s);
+    if(!xs.length){errs.push(nm+'の回答がありません');return}
+    if(xs.length>1){errs.push(nm+'の回答が2回書かれています');return}
+    const r=resolveAns(xs[0].val,opts);if(r.err)errs.push(nm+'：'+r.err);else ans[s]=r.n});
+  if(text.length>80)warns.push('問題文が長めです（'+text.length+'字。配信画面で小さくなるかもしれません）');
+  opts.forEach((o,i)=>{if(o.length>24)warns.push('選択肢'+(i+1)+'が長めです（'+o.length+'字）')});
+  return{text,opts,ans,errs,warns}}
+function parseImport(text){
+  const HEAD=/^(?:#.*|第?\s*[0-9]+\s*セット目?|セット\s*[0-9]+|SET\s*[0-9]+)$/i;
+  const sets=[];let cur=null,blk=[];
+  const flush=()=>{if(!blk.length)return;if(!cur){cur={label:'',blocks:[]};sets.push(cur)}
+    if(cur.blocks.length&&blk.every(l=>splitAns(l)))cur.blocks[cur.blocks.length-1].push(...blk);else cur.blocks.push(blk);blk=[]};   /* 回答だけのかたまりは、直前の問題の回答として読む */
+  String(text).replace(/\r/g,'').split('\n').map(x=>x.trim()).forEach(l=>{
+    if(HEAD.test(NK(l).trim())){flush();cur={label:l.replace(/^[#＃]\s*/,''),blocks:[]};sets.push(cur)}else if(!l)flush();else blk.push(l)});flush();
+  const out=sets.filter(s=>s.blocks.length).map((s,i)=>({label:s.label,over:i>=MAXSET,qs:s.blocks.map(parseBlock)}));
+  out.forEach(s=>{if(s.over)s.qs.forEach(q=>q.errs.unshift('セットは'+MAXSET+'つまでです（このセットは取り込めません）'))});
+  let ok=0,ng=0;out.forEach(s=>s.qs.forEach(q=>q.errs.length?ng++:ok++));
+  return{sets:out,ok,ng}}
+const importable=P=>P.sets.slice(0,MAXSET).map(s=>s.qs.filter(q=>!q.errs.length).map(q=>normQ(q))).filter(s=>s.length);
 
 /* ---- ゲームの進み具合（このiPadに保存。読み込み直しても続きから） ----
-   phase: before 始まる前／q 問題を出した／open 回答オープン済み／shown 結果表示／judged 判定済み／done 終了 */
-const GK='sn_game_v1';
-const fresh=()=>({phase:'before',n:0,li:0,cur:null,lives:[ST.lives,ST.lives],pts:[0,0],picks:[null,null],hist:[],res:null,jd:null,end:null});
+   phase: before 始まる前／q 問題を出した／open 回答オープン済み／shown 結果表示／judged 判定済み／setend まとめ演出／done おしまい
+   si=いまのセット（0始まり）、order=このセットで出す問題の並び、qi=次に出す位置、n=いま何問目、score・marks=このセットの的中 */
+const GK='sn_game_v2';
+const fresh=()=>({phase:'before',si:0,n:0,qi:0,order:[],cur:null,score:[0,0],marks:[[],[]],res:null,jd:null,fin:null,from:null,hist:[],played:[]});
 let GS=fresh();try{const s=JSON.parse(localStorage.getItem(GK)||'null');if(s&&s.phase)GS=Object.assign(fresh(),s)}catch(e){}
+if(GS.phase==='before')GS.si=Math.max(0,Math.min(GS.si,SETS.length-1));
 const saveG=()=>{try{localStorage.setItem(GK,JSON.stringify(GS))}catch(e){}};
+const curSet=()=>SETS[GS.si]||[];
+const qTotal=()=>GS.phase==='before'?(curSet().length||QPS):GS.order.length;
+const inProgress=()=>GS.phase!=='before'||GS.played.length>0;
+const missing=q=>!q||q.ans[0]==null||q.ans[1]==null;
 
 /* ---- 効果音（共通仕様7章の合成音の名前。音そのものは表示ページ側＝OBSで鳴る） ---- */
 const SFXLIST=['なし','チャイム（ピンポン）','出題音（ジャジャン）','ポップ（ポポン）','コイン（チャリーン）','上がる音（ヒュイーン）','ホイッスル（ピーッ）','ゴング（ゴーン）','ブザー（ブーッ）','終了音（テーテン）','電子音（ピッ）','木の音（コッ）','時計（チッ）','めくり（ピロッ）','風切り（シュッ）','ドラムロール（電子）','ドラムロール（スネア＋シンバル）','ファンファーレ（短い）','ファンファーレ（パッパッパッパーン）','歓声（ワーッ）','残念（ポワワワーン）','ビヨーン'];
-const SCENES=[['ask','問題を出したとき','出題音（ジャジャン）'],['open','受付開始','チャイム（ピンポン）'],['tick','残り10秒からの1秒ごと','電子音（ピッ）'],['close','締切','終了音（テーテン）'],['reveal','回答オープン','めくり（ピロッ）'],['drum','結果のめくり','ドラムロール（電子）'],['minority','少数派が出たとき','ファンファーレ（短い）'],['hit','当たり','ファンファーレ（パッパッパッパーン）'],['miss','外れ（ライフが減る）','残念（ポワワワーン）'],['over','ゲーム終了','終了音（テーテン）']];
-const FK='sn_sfx_v1';let SFX={};SCENES.forEach(s=>SFX[s[0]]=s[2]);try{Object.assign(SFX,JSON.parse(localStorage.getItem(FK)||'{}'))}catch(e){}
+const SCENES=[['ask','問題を出したとき','出題音（ジャジャン）'],['open','受付開始','チャイム（ピンポン）'],['tick','残り10秒からの1秒ごと','電子音（ピッ）'],['close','締切','終了音（テーテン）'],['reveal','回答オープン','めくり（ピロッ）'],['drum','結果のめくり','ドラムロール（電子）'],['minority','少数派が出たとき','ファンファーレ（短い）'],['hit','当たり','ファンファーレ（パッパッパッパーン）'],['miss','外れ','残念（ポワワワーン）'],['setwin','まとめ演出：ゲスト側の勝ち','ファンファーレ（パッパッパッパーン）'],['setdraw','まとめ演出：引き分け','ゴング（ゴーン）'],['setlose','まとめ演出：ゲスト側の負け','残念（ポワワワーン）'],['over','おしまい','終了音（テーテン）']];
+const FK='sn_sfx_v1';let SFX={};SCENES.forEach(s=>SFX[s[0]]=s[2]);try{const o=JSON.parse(localStorage.getItem(FK)||'{}');SCENES.forEach(s=>{if(SFXLIST.indexOf(o[s[0]])>=0)SFX[s[0]]=o[s[0]]})}catch(e){}
 const saveF=()=>{try{localStorage.setItem(FK,JSON.stringify(SFX))}catch(e){}};
 let VOL=.8;try{const v=parseFloat(localStorage.getItem('sn_live_vol'));if(v>=0&&v<=1)VOL=v}catch(e){}
 
@@ -185,11 +270,19 @@ function join(r,p){
   conn=DuoVdo.connect(room,pw,'sn-control',onMsg);conn.iframe.onload=()=>{joined=true;lamp()};return true;
 }
 const live=()=>Date.now()-lastHello<6000;
-/* 表示ページへ送る「いまの状態」：回答の番号は［回答オープン］まで入れない（回答済みかどうかだけ） */
-function viewState(){const c=GS.cur;return{phase:GS.phase,n:GS.n,q:c?{text:c.text,opts:c.opts}:null,lives:GS.lives,pts:GS.pts,names:[ST.nameH,ST.nameG],
-  answered:[GS.picks[0]!=null,GS.picks[1]!=null],opened:GS.phase==='open'||GS.phase==='shown'||GS.phase==='judged'||GS.phase==='done'&&!!GS.res,
-  picks:(GS.phase==='open'||GS.phase==='shown'||GS.phase==='judged'||(GS.phase==='done'&&GS.res))?GS.picks:null,
-  res:(GS.phase==='shown'||GS.phase==='judged'||(GS.phase==='done'&&GS.res))?GS.res:null,jd:GS.phase==='judged'||(GS.phase==='done'&&GS.jd)?GS.jd:null,end:GS.end}}
+/* 表示ページへ送る「いまの状態」（取り決め v2 の B章の形）。回答の番号 picks は［回答オープン］まで入れない */
+function viewState(){
+  const c=GS.cur,p=GS.phase,T=qTotal(),under=(p==='setend'||p==='done')&&!!c;
+  const opened=p==='open'||p==='shown'||p==='judged'||(under&&!!GS.res);
+  const hasRes=p==='shown'||p==='judged'||(under&&!!GS.res),hasJd=p==='judged'||(under&&!!GS.jd);
+  const pad=a=>{const o=a.slice(0,T);while(o.length<T)o.push(null);return o};
+  return{phase:p,setNo:GS.si+1,setTotal:Math.max(1,Math.min(MAXSET,SETS.length)),n:p==='before'?0:GS.n,qTotal:T,
+    q:c?{text:c.text,opts:c.opts.slice(0,3)}:null,names:[ST.nameH,ST.nameG],
+    score:GS.score.slice(0,2),marks:[pad(GS.marks[0]),pad(GS.marks[1])],
+    answered:c?[c.ans[0]!=null,c.ans[1]!=null]:[true,true],opened,picks:opened&&c?[c.ans[0],c.ans[1]]:null,
+    res:hasRes?{counts:GS.res.counts.slice(0,3),total:GS.res.total}:null,
+    jd:hasJd?{hit:GS.jd.hit.slice(0,2),minority:GS.jd.minority.slice(),tie:!!GS.jd.tie}:null,
+    fin:p==='setend'&&GS.fin?GS.fin:null}}
 function post(m){
   const full=Object.assign({sfx:SFX,volume:VOL,sid:SID,seq:++SEQN,st:viewState(),set:{secs:ST.secs,grace:ST.grace,sgrace:ST.sgrace,mode:ST.mode,cntOwner:ST.cntOwner,cntMod:ST.cntMod,showTotal:ST.showTotal}},m);
   if(conn)conn.send({kind:'sn',m:full});
@@ -225,18 +318,16 @@ function resync(){if(Date.now()-lastResync<4000)return;lastResync=Date.now();pos
 const typing=()=>{const a=document.activeElement;return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&$('live').contains(a)};
 /* ---- 票の状態（表示ページから返ってくる。内訳は含まれない） ---- */
 const vote=()=>Date.now()-lastVoteAt<8000&&live()?DV:{};
-const recPhase=()=>vote().phase||'idle';   // idle／open／grace／closed
+const recPhase=()=>vote().phase||'idle';   // idle／wait／open／grace／closed
 const closed=()=>recPhase()==='closed';
+const accepting=()=>{const p=recPhase();return p==='wait'||p==='open'||p==='grace'};
 
-/* ---- 判定 ---- */
+/* ---- 判定：少数派＝票がいちばん少ない選択肢。的中は当たりごとに＋1（両方当たり・両方外れもそのまま数える） ---- */
 function minSet(counts){const m=Math.min.apply(null,counts);return counts.map((c,i)=>c===m?i:-1).filter(i=>i>=0)}
-function judge(counts){
-  const ms=minSet(counts),tie=ms.length>1;
-  const hit=GS.picks.map(p=>p!=null&&(tie&&ST.tie==='miss'?false:ms.indexOf(p)>=0));
-  const sole=hit[0]!==hit[1];const loser=sole?(hit[0]?1:0):-1;   // 片方だけ外れたとき、外れた側
-  let defeat=false,lost=false;
-  if(loser>=0){if(GS.lives[loser]<=0)defeat=true;else lost=true}
-  return{ms,tie,hit,loser,lost,defeat}
+function judge(counts,ans){
+  const minority=minSet(counts),tie=minority.length>1;
+  const hit=[0,1].map(s=>ans[s]!=null&&(tie&&ST.tie==='miss'?false:minority.indexOf(ans[s]-1)>=0));
+  return{hit,minority,tie}
 }
 function onResult(d){
   if(GS.phase!=='open'&&GS.phase!=='shown')return;
@@ -246,54 +337,76 @@ function onResult(d){
 
 /* ---- 押したときの動き ---- */
 let lock=0;const busy=()=>{const n=Date.now();if(n-lock<600)return true;lock=n;return false};
-const pickAvail=()=>{if(QL.length&&GS.li<QL.length)return true;return false};
-function askNext(free){
+function putQ(){   /* このセットの次の問題を「いまの問題」にする（事前の回答も一緒に持つ。配信には［回答オープン］まで送らない） */
+  const idx=GS.order[GS.qi],q=curSet()[idx];if(!q)return false;
+  GS.cur={text:q.text,opts:q.opts.slice(0,3),ans:[okAns(q.ans[0]),okAns(q.ans[1])],idx};GS.qi++;GS.n=GS.qi;GS.res=null;GS.jd=null;GS.fin=null;GS.phase='q';saveG();return true}
+function askNext(){
   if(busy())return;
-  let q=free;if(!q){if(!pickAvail()){tmsg('出す問題がありません（問題のタブで追加してください）');return}q=QL[GS.li];GS.li++}
-  GS.cur={text:q.text,opts:q.opts.slice(0,3)};GS.n++;GS.picks=[null,null];GS.res=null;GS.jd=null;GS.phase='q';saveG();
+  if(GS.phase==='before'){const S=curSet();if(!S.length){tmsg('このセットに問題がありません（問題のタブで取り込んでください）');return}
+    GS.order=S.map((_,i)=>i);GS.qi=0;GS.n=0;GS.score=[0,0];GS.marks=[[],[]]}
+  else if(GS.phase!=='judged')return;
+  if(GS.qi>=GS.order.length){tmsg('このセットの問題はすべて出しました');return}
+  if(!putQ()){tmsg('問題が見つかりません（問題のタブを確かめてください）');return}
   post({cmd:'ask'});render();
 }
+function chooseSet(i){if(GS.phase!=='before'||!SETS[i])return;GS.si=i;saveG();post({cmd:'sync'});render()}
 function startRec(){if(busy())return;post({cmd:'open',mode:ST.mode,secs:ST.secs,grace:ST.grace,sgrace:ST.sgrace});tmsg(live()?(ST.mode==='survey'?'アンケートの待ち受けを始めました':'受付を始めました（'+ST.secs+'秒）'):'まだ届いていません（表示ページとつながると始まります）');renderLive()}
-async function copyPoll(){const c=GS.cur;if(!c)return;const t=c.text+'\n'+c.opts.map((o,i)=>(i+1)+'：'+o).join('\n');try{await navigator.clipboard.writeText(t);tmsg('アンケート用の文をコピーしました')}catch(e){prompt('アンケートに入れる文をコピーしてください',t)}}
+const pollText=q=>q.text+'\n'+q.opts.map((o,i)=>(i+1)+'：'+o).join('\n');
+function copyPoll(host){const c=GS.cur;if(!c)return;copyText(pollText(c),'アンケート用の文をコピーしました',host,'アンケート用の文（選んでコピーしてください）')}
+const setText=i=>'【第'+(i+1)+'セット】（'+SETS[i].length+'問）\n\n'+SETS[i].map((q,j)=>'■'+(j+1)+'問目\n'+pollText(q)).join('\n\n');   /* 回答は入れない */
 function extend(){post({cmd:'extend',secs:10});tmsg('10秒延ばしました')}
 function closeNow(){post({cmd:'closeNow'});tmsg('いま締め切ります（このあと遅れのぶんだけ受付を続けます）')}
-function discard(){post({cmd:'discard'});tmsg('この問題の票を捨てました。［受付開始］からやり直せます')}
-function setPick(side,n){GS.picks[side]=GS.picks[side]===n?null:n;saveG();post({cmd:'answered'});renderLive()}
-function reveal(){if(busy())return;if(GS.picks[0]==null||GS.picks[1]==null){tmsg('両方の回答がそろっていません');return}GS.phase='open';saveG();post({cmd:'reveal'});render()}
+function discard(){post({cmd:'discard'});tmsg('この問題の票を捨てました。［受付を始める］からやり直せます')}
+function fixAns(side,v){   /* 万一のとき用：いまの問題の回答を直す（この端末の問題リストにも反映） */
+  const c=GS.cur;if(!c||!okAns(v)||!(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown'))return;
+  c.ans[side]=v;const q=curSet()[c.idx];if(q&&q.text===c.text){q.ans[side]=v;saveQ()}
+  saveG();post({cmd:GS.phase==='q'?'answered':'sync'});renderLive();tmsg((side?ST.nameG:ST.nameH)+'の回答を '+v+' に直しました')}
+function reveal(){if(busy())return;if(GS.phase!=='q')return;if(missing(GS.cur)){tmsg('回答が入っていない側があります');return}if(accepting()){tmsg('まだ受付中です（締め切ってから回答オープン）');return}GS.phase='open';saveG();post({cmd:'reveal'});render()}
 function showResult(){if(busy())return;
   if(!closed()&&recPhase()!=='idle'){tmsg(recPhase()==='open'||recPhase()==='wait'?'まだ受付中です':'まだ集計中です');return}
   post({cmd:'show'});tmsg(live()?'結果を取りに行きます…':'まだ届いていません（表示ページとつながると結果が返ります）')}
 function showManual(c){if(busy())return;GS.res={counts:c,total:c[0]+c[1]+c[2],manual:true};GS.phase='shown';saveG();post({cmd:'manual',counts:c});render()}
-function doJudge(){if(busy()||!GS.res)return;
-  const J=judge(GS.res.counts);GS.jd=J;
-  if(J.lost)GS.lives[J.loser]--;
-  if(J.defeat){GS.end={kind:'defeat',side:J.loser}}
-  GS.hist.unshift({n:GS.n,text:GS.cur.text,opts:GS.cur.opts,counts:GS.res.counts,total:GS.res.total,manual:GS.res.manual,picks:GS.picks.slice(),hit:J.hit,tie:J.tie,min:J.ms,loser:J.loser,lost:J.lost,defeat:J.defeat});
-  GS.phase=J.defeat?'done':'judged';saveG();post({cmd:'judge',jd:J});render()}
-function finishGame(){GS.phase='done';GS.end=GS.end||{kind:'end'};saveG();post({cmd:'end'});render()}
-function undoJudge(){const h=GS.hist.shift();if(!h||!GS.jd||GS.phase==='shown'){return}
-  if(h.lost)GS.lives[h.loser]++;GS.jd=null;GS.end=null;GS.phase='shown';saveG();post({cmd:'unjudge'});render();tmsg('判定を取り消しました（ライフを戻しました）')}
+function doJudge(){if(busy()||!GS.res||GS.phase!=='shown')return;
+  const c=GS.cur,J=judge(GS.res.counts,c.ans);GS.jd=J;
+  [0,1].forEach(s=>{if(J.hit[s])GS.score[s]++;GS.marks[s].push(!!J.hit[s])});
+  GS.hist.unshift({set:GS.si+1,n:GS.n,idx:c.idx,text:c.text,opts:c.opts,counts:GS.res.counts,total:GS.res.total,manual:!!GS.res.manual,picks:c.ans.slice(),hit:J.hit,tie:J.tie,min:J.minority});
+  GS.phase='judged';saveG();post({cmd:'judge'});render()}
+function undoJudge(){if(GS.phase!=='judged'||!GS.jd)return;
+  GS.hist.shift();[0,1].forEach(s=>{if(GS.marks[s].pop())GS.score[s]=Math.max(0,GS.score[s]-1)});
+  GS.jd=null;GS.phase='shown';saveG();post({cmd:'unjudge'});render();tmsg('判定を取り消しました（的中数を戻しました）')}
+function doSetEnd(){if(busy()||GS.phase!=='judged')return;GS.fin=makeFin(GS.score);GS.phase='setend';saveG();post({cmd:'setend'});render()}
+function undoSetEnd(){if(GS.phase!=='setend')return;GS.fin=null;GS.phase='judged';saveG();post({cmd:'sync'});render();tmsg('まとめ演出を取り消しました（最後の問題の判定の画面に戻りました）')}
+const playedNow=()=>({set:GS.si+1,score:GS.score.slice(0,2),qTotal:GS.order.length,outcome:GS.fin.outcome,title:GS.fin.title});
+function nextSet(){if(GS.phase!=='setend'||GS.si+1>=SETS.length)return;
+  const played=GS.played.concat([playedNow()]);GS=Object.assign(fresh(),{si:GS.si+1,hist:GS.hist,played});saveG();post({cmd:'hide'});render();tmsg('第'+(GS.si+1)+'セットの準備ができました（的中数は0に戻りました）')}
+function finishGame(){if(GS.phase!=='setend'&&GS.phase!=='judged')return;GS.from=GS.phase;if(GS.phase==='setend')GS.played.push(playedNow());GS.phase='done';saveG();post({cmd:'end'});render()}
+function undoDone(){if(GS.phase!=='done'||!GS.from)return;if(GS.from==='setend'){GS.played.pop();GS.phase='setend'}else GS.phase='judged';GS.from=null;saveG();post({cmd:'sync'});render();tmsg('1つ戻しました')}
+function skipQ(){   /* 予備：いま出している問題を使わずに飛ばす（このセットの問題数が1つ減る） */
+  if(GS.phase!=='q')return;GS.order.splice(GS.qi-1,1);GS.qi--;
+  if(GS.qi<GS.order.length&&putQ()){post({cmd:'ask'});tmsg('この問題を飛ばして、次の問題を出しました')}
+  else if(GS.qi>0&&GS.hist.length){const h=GS.hist[0];GS.cur={text:h.text,opts:h.opts,ans:h.picks.slice(),idx:h.idx};GS.res={counts:h.counts,total:h.total,manual:h.manual};GS.jd={hit:h.hit,minority:h.min,tie:h.tie};GS.n=GS.qi;GS.phase='judged';saveG();post({cmd:'discard'});post({cmd:'sync'});tmsg('この問題を飛ばしました（前の問題の判定の画面に戻りました）')}
+  else{GS.cur=null;GS.n=0;GS.qi=0;GS.order=[];GS.phase='before';saveG();post({cmd:'hide'});tmsg('この問題を飛ばしました（出せる問題がなくなりました）')}
+  render()}
 function backTo(ph,msg){GS.phase=ph;if(ph==='q'){GS.res=null;GS.jd=null}saveG();post({cmd:'sync'});render();tmsg(msg)}
 function resetGame(){GS=fresh();saveG();post({cmd:'hide'});render();tmsg('最初に戻しました（配信には問題が出ていない状態です）')}
 
-/* ---- 上の帯 ---- */
-function lifeDots(id,n){const e=$(id);e.innerHTML='';for(let i=0;i<Math.max(ST.lives,n);i++){e.append(el('span',i<n?'on':''))}}
+/* ---- 上の帯：第○セット・○問目／5 と、両者の的中数 ○／5 ---- */
 function renderTop(){
-  $('sQ').textContent=GS.phase==='before'?'始まる前':GS.phase==='done'?'終わりました':'第'+GS.n+'問';
-  $('nmH').textContent=ST.nameH;$('nmG').textContent=ST.nameG;lifeDots('lifeH',GS.lives[0]);lifeDots('lifeG',GS.lives[1]);$('ptH').textContent=GS.pts[0];$('ptG').textContent=GS.pts[1];
+  const T=qTotal(),s='第'+(GS.si+1)+'セット';
+  $('sQ').textContent=GS.phase==='before'?s+'・始まる前':GS.phase==='done'?'おしまい':GS.phase==='setend'?s+'・まとめ':s+'・'+GS.n+'問目／'+T;
+  $('nmH').textContent=ST.nameH;$('nmG').textContent=ST.nameG;$('scH').textContent=GS.score[0];$('scG').textContent=GS.score[1];$('ofH').textContent='／'+T;$('ofG').textContent='／'+T;
 }
 
 /* ---- 本番のタブ ---- */
 function optsView(c,res){
-  const g=el('div','opts');const ms=res?judge(res.counts).ms:[];
+  const g=el('div','opts');const ms=res?minSet(res.counts):[];
   GS.cur.opts.forEach((t,i)=>{const o=el('div','op'+(res&&ms.indexOf(i)>=0?' min':''));o.append(el('span','L',String(i+1)),el('span','',t));
     if(res){o.append(el('span','n',res.counts[i]+'票（'+(res.total?Math.round(res.counts[i]/res.total*100):0)+'%）'));const b=el('i','bar2');b.style.width=(res.total?res.counts[i]/res.total*100:0)+'%';o.append(b)}g.append(o)});c.append(g)}
-function pickBox(c){
-  const w=el('div','pk');
-  [[0,'h',ST.nameH],[1,'g',ST.nameG]].forEach(([s,k,nm])=>{const b=el('div','box '+k);b.append(el('h4','',nm+'の回答'+(GS.picks[s]!=null?'（入力済み）':'')));
-    const n=el('div','nums');[1,2,3].forEach(v=>{const x=el('button',GS.picks[s]===v-1?'on':'',String(v));x.onclick=()=>setPick(s,v-1);n.append(x)});b.append(n);
-    const cl=el('button','clr','取り消す');cl.disabled=GS.picks[s]==null;cl.onclick=()=>{GS.picks[s]=null;saveG();post({cmd:'answered'});renderLive()};b.append(cl);w.append(b)});
-  c.append(w);c.append(el('p','note','入れた番号は、［回答オープン］を押すまで配信には出ません（「回答済み」とだけ出ます）。'))}
+const ansLabel=(q,s)=>q.ans[s]==null?'回答なし':q.ans[s]+'（'+(q.opts[q.ans[s]-1]||'')+'）';
+function ansBox(c){   /* 事前の回答。操作者にだけ見せる */
+  const w=el('div','pk'),q=GS.cur;
+  [[0,'h',ST.nameH],[1,'g',ST.nameG]].forEach(([s,k,nm])=>{const b=el('div','box '+k);b.append(el('h4','',nm+'の回答（事前）'));b.append(el('div','ansv'+(q.ans[s]==null?' none':''),ansLabel(q,s)));w.append(b)});
+  c.append(w);c.append(el('p','note',GS.phase==='q'?'この回答は、いまはこの画面にだけ出ています。配信には［回答オープン］を押したときに、両方同時に出ます。':'この回答は配信に出ています。'))}
 let statEl=null;
 function renderStat(){if(!statEl||!statEl.isConnected)return;const v=vote(),p=recPhase(),sv=ST.mode==='survey';statEl.innerHTML='';
   statEl.className='stat '+(p==='open'?'open':p==='grace'||p==='wait'?'grace':p==='closed'?'done':'');
@@ -307,109 +420,171 @@ function renderStat(){if(!statEl||!statEl.isConnected)return;const v=vote(),p=re
   statEl.append(el('div','nn','総投票数 '+(v.n||0)+'票（内訳は結果を出すまで見えません）'));
   if(v.mismatch){const m=el('div','warn','YouTubeのアンケートの選択肢が、この問題と合っていません。'+(v.pollTitle?'（アンケート：'+v.pollTitle+'）':'')+'選択肢の順番と文言をそろえてアンケートを作り直してください。');m.style.flex='1 1 100%';statEl.append(m)}
 }
+const scoreLine=(sc,T)=>ST.nameH+' '+sc[0]+'／'+T+'　'+ST.nameG+' '+sc[1]+'／'+T;
+function finView(c,F){const b=el('div','fin');b.append(el('div','t',F.title));if(F.sub)b.append(el('div','s',F.sub));c.append(b)}
 function renderLive(){
   renderTop();const L=$('live');L.innerHTML='';const c=el('div','card');L.append(c);statEl=null;
   if(!live()||onecomme===false)c.append(el('div','warn',!live()?'表示ページ（OBS）とつながっていません。準備のタブで部屋に入り、上のランプが緑になってから始めてください。':'わんコメがつながっていません。視点主さんのわんコメと配信枠の登録を確かめてください（手入力にすれば票なしでも進められます）。'));
+  const T=qTotal(),setName='第'+(GS.si+1)+'セット';
   if(GS.phase==='before'){
-    c.append(el('h3','','始まる前'));
-    c.append(el('p','note','問題は '+QL.length+' 問入っています。下のボタンで、配信に第1問が出ます。'));
-    const b=el('button','go grn','▶ 第1問を出す（配信に問題が出ます）');b.disabled=!QL.length;b.onclick=()=>askNext();c.append(b);return}
+    c.append(el('h3','','始まる前：セットを選んで始めます'));
+    if(!SETS.length){c.append(el('div','warn','問題が入っていません。問題のタブで、問題と回答を取り込んでください。'));const g=el('button','go grn','問題のタブを開く');g.onclick=()=>showTab('qs');c.append(g);trouble(L);histView(L);return}
+    if(SAMPLE)c.append(el('div','warn','いま入っているのは見本の問題です。本番の前に、問題のタブで問題と回答を取り込んでください。'));
+    const sg=el('div','seg');SETS.forEach((S,i)=>{const pl=GS.played.some(p=>p.set===i+1);const b=el('button',GS.si===i?'on':'','第'+(i+1)+'セット（'+S.length+'問'+(pl?'・済':'')+'）');b.onclick=()=>chooseSet(i);sg.append(b)});c.append(sg);
+    const S=curSet(),miss=S.map((q,i)=>missing(q)?(i+1)+'問目':'').filter(Boolean);
+    c.append(el('p','note',setName+'は '+S.length+' 問です。下のボタンで、配信に1問目が出ます。2問目からは順番に出ます。'));
+    if(S.length!==QPS)c.append(el('div','warn',setName+'は'+QPS+'問ではありません（'+S.length+'問）。このまま始めると '+S.length+' 問勝負になります。'));
+    if(miss.length)c.append(el('div','warn',setName+'の '+miss.join('・')+' に、回答が入っていない側があります。問題のタブで入れてください（入れないと、その問題で［回答オープン］が押せません）。'));
+    const b=el('button','go grn','▶ '+setName+'の1問目を出す（配信に問題が出ます）');b.onclick=askNext;c.append(b);trouble(L);histView(L);return}
+  if(GS.phase==='setend'){
+    const F=GS.fin,more=GS.si+1<SETS.length;
+    c.append(el('p','stage-h',setName+'・まとめ演出を配信に出しています'));finView(c,F);
+    c.append(el('div','what',scoreLine(F.score,T)+'　→ '+outName(F.outcome)));
+    if(more){const b=el('button','go grn','▶ 次のセットへ（第'+(GS.si+2)+'セット。長押し1秒・配信は「始まる前」に戻ります）');hold(b,1000,nextSet);c.append(b)}
+    else{const b=el('button','go grn','▶ おしまい（長押し1秒・配信におしまいの表示が出ます）');hold(b,1000,finishGame);c.append(b)}
+    const s2=el('div','sub2');const u=el('button','','1つ戻す（まとめ演出を取り消す）');u.onclick=undoSetEnd;s2.append(u);
+    if(more){const f=el('button','','ここでおしまいにする（長押し1秒）');hold(f,1000,finishGame);s2.append(f)}c.append(s2);
+    trouble(L);histView(L);return}
   if(GS.phase==='done'){
-    const e=GS.end||{};c.append(el('h3','',e.kind==='defeat'?(e.side===0?ST.nameH:ST.nameG)+'の敗北':'おしまい'));
-    c.append(el('p','qtext',ST.nameH+' ライフ'+GS.lives[0]+'／'+ST.nameG+' ライフ'+GS.lives[1]));
-    if(GS.cur&&GS.jd){const u=el('button','','1つ戻す（判定を取り消す）');u.onclick=undoJudge;c.append(u)}
-    const s2=el('div','sub2');const r=el('button','','最初からやり直す（長押し1.5秒）');hold(r,1500,resetGame);s2.append(r);c.append(s2);history(c);return}
-  c.append(el('p','stage-h','第'+GS.n+'問'));c.append(el('p','qtext',GS.cur.text));
+    c.append(el('h3','','おしまい'));
+    if(GS.played.length)GS.played.forEach(p=>c.append(el('p','qtext','第'+p.set+'セット　'+scoreLine(p.score,p.qTotal)+'　→ '+outName(p.outcome))));
+    else c.append(el('p','qtext',setName+'　'+scoreLine(GS.score,T)+'（途中でおしまい）'));
+    const s2=el('div','sub2');if(GS.from){const u=el('button','',GS.from==='setend'?'1つ戻す（まとめ演出の画面に戻る）':'1つ戻す（判定の画面に戻る）');u.onclick=undoDone;s2.append(u)}
+    const r=el('button','','最初からやり直す（長押し1.5秒）');hold(r,1500,resetGame);s2.append(r);c.append(s2);histView(L);return}
+  c.append(el('p','stage-h',setName+'・'+GS.n+'問目／'+T));c.append(el('p','qtext',GS.cur.text));
   optsView(c,GS.phase==='shown'||GS.phase==='judged'?GS.res:null);
   if(GS.phase==='q'||GS.phase==='open'){
     statEl=el('div','stat');c.append(statEl);renderStat();
     const p=recPhase();
     if(GS.phase==='q'&&p==='idle'){
+      if(ST.mode==='survey'){const box=el('div');const cb=el('button','','アンケート用の文をコピー（問題文と選択肢1〜3）');cb.style.cssText='width:100%;margin-top:16px';cb.onclick=()=>copyPoll(box);box.append(cb);c.append(box);
+        c.append(el('p','note','YouTubeでアンケートを作るスタッフに、この文を渡します（回答は入っていません）。選択肢は1・2・3の順に、この画面と同じ文言で作ってもらいます。アンケートは［受付を始める］のあとに開始してもらいます。'))}
       const b=el('button','go red',ST.mode==='survey'?'▶ 受付を始める（YouTubeのアンケートの結果を取り込みます）':'▶ 受付開始（'+ST.secs+'秒・コメントで 1・2・3 を投票）');b.onclick=startRec;c.append(b);
-      if(ST.mode==='survey'){const cb=el('button','','アンケートに入れる問題文と選択肢をコピー');cb.style.cssText='width:100%;margin-top:12px';cb.onclick=copyPoll;c.append(cb);
-        c.append(el('p','note','YouTubeのライブ管制室でアンケートを作る人（チャンネルの持ち主やモデレーターなど）に、この文を渡します。選択肢は1・2・3の順に、この画面と同じ文言で作ってください。アンケートは受付を始めたあとに開始してもらいます。'))}
       if(ST.mode==='cue')c.append(el('p','note','いまの区切り方は「合図コメント」です。配信者本人かモデレーターが「ここから集計」などと書くと始まります（このボタンからも始められます）。'));
     }else if(p==='wait'||p==='open'||p==='grace'){
       const s2=el('div','sub2');
       if(ST.mode==='survey'){if(p!=='grace'){const e2=el('button','',p==='wait'?'待ち受けをやめる':'いまの票で締め切る');e2.onclick=p==='wait'?discard:closeNow;s2.append(e2)}}
       else if(p==='open'){const e1=el('button','','＋10秒');e1.onclick=extend;const e2=el('button','','いま締め切る');e2.onclick=closeNow;s2.append(e1,e2)}
       c.append(s2)}
-    pickBox(c);
+    ansBox(c);
     if(GS.phase==='q'){
-      const b=el('button','go '+(GS.picks[0]!=null&&GS.picks[1]!=null?'red':'wait'),'▶ 回答オープン（両チームの回答を配信に出す）');b.disabled=GS.picks[0]==null||GS.picks[1]==null;b.onclick=reveal;c.append(b)}
+      const miss=missing(GS.cur),acc=accepting();
+      if(miss)c.append(el('div','warn',[0,1].filter(s=>GS.cur.ans[s]==null).map(s=>s?ST.nameG:ST.nameH).join('と')+'の回答が入っていないので、［回答オープン］は押せません。下の「困ったとき」の［回答を直す］で入れてください。'));
+      const b=el('button','go '+(miss||acc||p==='idle'?'wait':'red'),miss?'▶ 回答オープン（回答が入っていません）':acc?'▶ 回答オープン（受付が終わるまでお待ちください）':p==='idle'?'▶ 回答オープン（受付をしないで進むときだけ。ふつうは締切のあと）':'▶ 回答オープン（両者の回答を同時に配信に出す）');b.disabled=miss||acc;b.onclick=reveal;c.append(b)}
     else{const wait=!closed();
       const b=el('button','go '+(wait?'wait':'red'),wait?(recPhase()==='idle'?'▶ 結果を表示（受付を始めていません。手入力は下の「困ったとき」）':(recPhase()==='open'||recPhase()==='wait'?'▶ 結果を表示（受付中です。受付が終わるまでお待ちください）':'▶ 結果を表示（集計中'+(vote().graceRemain!=null?'・あと'+fmt(vote().graceRemain):'')+'）')):'▶ 結果を表示（'+(vote().n||0)+'票）');
       b.disabled=wait;b.onclick=showResult;c.append(b)}
   }
   if(GS.phase==='shown'||GS.phase==='judged'){
-    const R=GS.res;
+    const R=GS.res,q=GS.cur;
     if(R.total===0)c.append(el('div','warn','票が0票です。受付の時刻がずれていないか、わんコメが配信枠を拾っているかを確かめてください（手入力で直せます）。'));
-    const J=GS.phase==='judged'?GS.jd:judge(R.counts);
-    const names=[ST.nameH,ST.nameG];const sel=GS.picks.map((p,i)=>names[i]+'：'+(p+1)+' → '+(J.hit[i]?'当たり':'外れ')).join('　／　');
-    const msg=J.tie?(ST.tie==='miss'?'少数派が同票で並びました（設定：外れ扱い）':'少数派が同票で並びました（設定：どれでも当たり）'):'少数派：'+(J.ms[0]+1)+' 番';
+    const J=GS.phase==='judged'?GS.jd:judge(R.counts,q.ans);
+    const names=[ST.nameH,ST.nameG];const sel=names.map((nm,i)=>nm+'：'+(q.ans[i]==null?'回答なし':q.ans[i])+' → '+(J.hit[i]?'当たり':'外れ')).join('　／　');
+    const msg=J.tie?(ST.tie==='miss'?'少数派が同票で並びました（設定：外れ扱い）':'少数派が同票で並びました（設定：どれでも当たり）'):'少数派：'+(J.minority[0]+1)+' 番';
     c.append(el('div','what',msg));
-    const w=el('div','what '+(J.defeat?'ng':J.lost||J.loser<0?'':'ok'),sel+'　'+(J.defeat?'→ '+names[J.loser]+'は敗北（ライフ0で片方だけ外れ）':J.loser>=0?'→ '+names[J.loser]+'のライフが1つ減ります':J.hit[0]&&J.hit[1]?'→ 両方当たり（ライフは減りません）':'→ 両方外れ（ライフは減りません）'));c.append(w);
-    if(GS.phase==='shown'){const b=el('button','go red','▶ 判定を出す（ライフに反映します）');b.onclick=doJudge;c.append(b)}
-    else{const last=GS.li>=QL.length;
-      const b=el('button','go '+(last?'wait':'grn'),last?'出す問題がもうありません（その場で出す／終わる）':'▶ 次の問題（第'+(GS.n+1)+'問）を出す');b.disabled=last;b.onclick=()=>askNext();c.append(b);
-      const s2=el('div','sub2');const u=el('button','','1つ戻す（判定を取り消す）');u.onclick=undoJudge;const f=el('button','','ここで終わる');hold(f,1000,finishGame);s2.append(u,f);c.append(s2)}
+    const both=J.hit[0]&&J.hit[1],none=!J.hit[0]&&!J.hit[1];
+    c.append(el('div','what '+(none?'ng':'ok'),sel+'　'+(both?'→ 両方当たり（両方の的中数が1つ増えます）':none?'→ 両方外れ（的中数は増えません）':'→ '+names[J.hit[0]?0:1]+'だけ当たり（的中数が1つ増えます）')));
+    if(GS.phase==='shown'){const b=el('button','go red','▶ 判定を出す（当たり・外れを配信に出し、的中数に反映します）');b.onclick=doJudge;c.append(b)}
+    else{const last=GS.qi>=GS.order.length;
+      if(last){const F=makeFin(GS.score);c.append(el('p','note',setName+'の'+T+'問が終わりました。まとめ演出では、次の文が配信に出ます（'+outName(F.outcome)+'）。'));finView(c,F);
+        const b=el('button','go red','▶ まとめ演出を出す（'+scoreLine(GS.score,T)+'）');b.onclick=doSetEnd;c.append(b)}
+      else{const b=el('button','go grn','▶ 次の問題（'+(GS.n+1)+'問目）を出す');b.onclick=askNext;c.append(b)}
+      const s2=el('div','sub2');const u=el('button','','1つ戻す（判定を取り消す）');u.onclick=undoJudge;const f=el('button','','ここで終わる（長押し1秒）');hold(f,1000,finishGame);s2.append(u,f);c.append(s2)}
   }
-  trouble(L);history(L);
+  trouble(L);histView(L);
 }
 let troubleOpen=false;const MAN=['0','0','0'];
 function trouble(L){
-  const d=el('details','more card');d.open=troubleOpen;d.ontoggle=()=>{troubleOpen=d.open};d.append(el('summary','','困ったとき（手入力・票を捨てる・戻す）'));
+  const d=el('details','more card');d.open=troubleOpen;d.ontoggle=()=>{troubleOpen=d.open};d.append(el('summary','','困ったとき（手入力・票を捨てる・回答を直す・戻す）'));
   const s2=el('div','sub2');
   if(GS.phase==='q'||GS.phase==='open'){
     const a=el('button','','この問題の票を捨てて受付をやり直す（長押し1.5秒）');hold(a,1500,discard);s2.append(a)}
-  if(GS.phase==='open'){const b=el('button','','回答オープンを取り消す（回答の入力に戻る）');b.onclick=()=>backTo('q','回答オープンを取り消しました');s2.append(b)}
+  if(GS.phase==='q'){const k=el('button','','この問題を飛ばす（長押し1.5秒・使わずに次へ）');hold(k,1500,skipQ);s2.append(k)}
+  if(GS.phase==='open'){const b=el('button','','回答オープンを取り消す（回答を伏せた状態に戻る）');b.onclick=()=>backTo('q','回答オープンを取り消しました');s2.append(b)}
   if(GS.phase==='shown'){const b=el('button','','結果を出す前に戻す');b.onclick=()=>{GS.res=null;backTo('open','結果の表示を取り消しました')};s2.append(b)}
   const r=el('button','','ゲームを最初に戻す（長押し2秒）');hold(r,2000,resetGame);s2.append(r);d.append(s2);
   if(GS.phase==='open'||GS.phase==='shown'){
     d.append(el('p','note','わんコメで票が取れなかったときの予備：票数を3つ打って［手入力で結果を出す］。'));
     const t=el('div','three');const ins=[1,2,3].map(i=>{const w=el('div');w.append(el('label','',i+' 番の票数'));const x=el('input');x.type='number';x.min=0;x.max=99999;x.inputMode='numeric';x.value=MAN[i-1];x.oninput=()=>{MAN[i-1]=x.value};w.append(x);t.append(w);return x});d.append(t);
     const mb=el('button','big','手入力で結果を出す');mb.style.cssText='width:100%;margin-top:12px';mb.onclick=()=>{const c=ins.map(x=>Math.max(0,Math.min(99999,parseInt(x.value,10)||0)));showManual(c)};d.append(mb)}
-  d.append(el('p','note','ライフ・ポイントを直す'));
-  [[0,ST.nameH],[1,ST.nameG]].forEach(([s,nm])=>{const w=el('div','stp');w.append(el('span','',nm+' ライフ'));const m=el('button','','－'),v=el('b','',GS.lives[s]),p=el('button','','＋');
-    m.onclick=()=>{GS.lives[s]=Math.max(0,GS.lives[s]-1);saveG();post({cmd:'sync'});v.textContent=GS.lives[s];renderTop()};p.onclick=()=>{GS.lives[s]=Math.min(9,GS.lives[s]+1);saveG();post({cmd:'sync'});v.textContent=GS.lives[s];renderTop()};w.append(m,v,p);d.append(w);
-    const w2=el('div','stp');w2.append(el('span','',nm+' ポイント'));const m2=el('button','','－'),v2=el('b','',GS.pts[s]),p2=el('button','','＋');
-    m2.onclick=()=>{GS.pts[s]=Math.max(0,GS.pts[s]-1);saveG();post({cmd:'sync'});v2.textContent=GS.pts[s];renderTop()};p2.onclick=()=>{GS.pts[s]+=1;saveG();post({cmd:'sync'});v2.textContent=GS.pts[s];renderTop()};w2.append(m2,v2,p2);d.append(w2)});
+  if(GS.cur&&(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown')){
+    d.append(el('p','note','回答を直す（事前の回答が違っていたときだけ。'+(GS.phase==='q'?'配信にはまだ出ません':'押すとすぐ配信の回答も変わります')+'）'));
+    const w=el('div','pk');[[0,'h',ST.nameH],[1,'g',ST.nameG]].forEach(([s,k,nm])=>{const b=el('div','box '+k);b.append(el('h4','',nm+'の回答を直す'));
+      const n=el('div','nums');[1,2,3].forEach(v=>{const x=el('button',GS.cur.ans[s]===v?'on':'',String(v));x.onclick=()=>fixAns(s,v);n.append(x)});b.append(n);w.append(b)});d.append(w)}
   if(ST.mode==='cue'||CUES.length){d.append(el('p','note','合図コメントの記録（新しい順）'));
     const h=el('div','hist');(CUES.length?CUES.slice(0,6):[]).forEach(q=>h.append(el('div','it',q)));if(!CUES.length)h.append(el('div','it','まだ届いていません'));d.append(h)}
   L.append(d);
 }
-function history(L){
-  if(!GS.hist.length)return;const d=el('details','more card');d.append(el('summary','','これまでの結果（'+GS.hist.length+'問）'));const h=el('div','hist');
-  GS.hist.forEach(x=>{const it=el('div','it');it.append(el('b','','第'+x.n+'問　'+x.text));
+function histView(L){
+  if(!GS.hist.length&&!GS.played.length)return;const d=el('details','more card');d.append(el('summary','','これまでの結果（'+GS.hist.length+'問）'));const h=el('div','hist');
+  GS.played.forEach(p=>h.append(el('div','it','第'+p.set+'セットの結果　'+scoreLine(p.score,p.qTotal)+'　→ '+outName(p.outcome))));
+  GS.hist.forEach(x=>{const it=el('div','it');it.append(el('b','','第'+x.set+'セット・'+x.n+'問目　'+x.text));
     it.append(el('div','',x.opts.map((o,i)=>(i+1)+'.'+o+'：'+x.counts[i]+'票').join('　')+'（計'+x.total+'票'+(x.manual?'・手入力':'')+'）'));
-    it.append(el('div','',ST.nameH+' '+(x.picks[0]+1)+(x.hit[0]?'◯':'✕')+'　'+ST.nameG+' '+(x.picks[1]+1)+(x.hit[1]?'◯':'✕')+(x.defeat?'　敗北':x.lost?'　'+(x.loser===0?ST.nameH:ST.nameG)+'ライフ−1':'')));h.append(it)});d.append(h);L.append(d)}
+    it.append(el('div','',ST.nameH+' '+x.picks[0]+(x.hit[0]?'◯':'✕')+'　'+ST.nameG+' '+x.picks[1]+(x.hit[1]?'◯':'✕')+(x.tie?'　（少数派が同票）':'')));h.append(it)});d.append(h);L.append(d)}
 
-/* ---- 問題のタブ ---- */
+/* ---- 問題のタブ：テキストを貼って取り込む → セットごとの一覧 → 1問ずつ手直し ---- */
+const FMT='# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n運営陣=2\n雨谷山=3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n運営陣=1 雨谷山=1\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…';
+const FMTFILL=()=>[1,2,3].map(s=>'# セット'+s+'\n'+[1,2,3,4,5].map(i=>'見本の問題'+((s-1)*5+i)+'\n選択肢1\n選択肢2\n選択肢3\n運営陣='+(1+i%3)+'\n雨谷山='+(1+(i+s)%3)).join('\n\n')).join('\n\n');
+let IMP='',IMPSHOW=false,EDIT=null;
+function qRow(q,no,errs,warns){const r=el('div','qrow'+(errs&&errs.length?' ng':''));r.append(el('span','no',String(no)));const tx=el('div','tx');
+  tx.append(el('b','',q.text||'（問題文なし）'));tx.append(el('span','',q.opts.length?q.opts.map((o,i)=>(i+1)+'：'+o).join('　'):'（選択肢なし）'));
+  const an=el('span','an');[[0,ST.nameH],[1,ST.nameG]].forEach(([s,nm],j)=>{if(j)an.append('　／　');const x=el('span',q.ans[s]==null?'bad':'',nm+'：'+ansLabel(q,s));x.style.display='inline';an.append(x)});tx.append(an);
+  (errs||[]).forEach(e=>tx.append(el('span','bad','✕ '+e)));(warns||[]).forEach(e=>tx.append(el('span','an','△ '+e)));r.append(tx);return r}
+function editForm(si,qi){
+  const q=SETS[si][qi],D=clone(q),f=el('div','edit');
+  f.append(el('label','','問題文'));const ft=el('input');ft.type='text';ft.value=D.text;f.append(ft);
+  const t=el('div','three');const fo=[0,1,2].map(i=>{const w=el('div');w.append(el('label','','選択肢'+(i+1)));const x=el('input');x.type='text';x.value=D.opts[i];w.append(x);t.append(w);return x});f.append(t);
+  const w=el('div','pk');[[0,'h',ST.nameH],[1,'g',ST.nameG]].forEach(([s,k,nm])=>{const b=el('div','box '+k);b.append(el('h4','',nm+'の回答'));const n=el('div','nums');
+    const bs=[1,2,3].map(v=>{const x=el('button',D.ans[s]===v?'on':'',String(v));x.onclick=()=>{D.ans[s]=D.ans[s]===v?null:v;bs.forEach((y,j)=>y.classList.toggle('on',D.ans[s]===j+1))};n.append(x);return x});b.append(n);w.append(b)});f.append(w);
+  const r=el('div','row');const sv=el('button','big','この内容で保存する');sv.onclick=()=>{
+    const text=ft.value.trim(),o=fo.map(x=>x.value.trim());if(!text||o.some(x=>!x)){tmsg('問題文と選択肢3つを入れてください');return}
+    const onAir=GS.cur&&GS.si===si&&GS.cur.idx===qi&&(GS.phase==='q'||GS.phase==='open'||GS.phase==='shown');
+    SETS[si][qi]={text,opts:o,ans:[D.ans[0],D.ans[1]]};saveQ();
+    if(onAir){GS.cur.text=text;GS.cur.opts=o.slice();[0,1].forEach(s=>{if(D.ans[s]!=null)GS.cur.ans[s]=D.ans[s]});saveG();post({cmd:'sync'});renderTop()}
+    EDIT=null;renderQs();tmsg(onAir?'保存しました（いま配信に出している問題なので、配信にも反映しました）':'保存しました')};
+  const cn=el('button','','やめる');cn.onclick=()=>{EDIT=null;renderQs()};r.append(sv,cn);
+  const del=el('button','','この問題を消す（長押し1.5秒）');hold(del,1500,()=>{if(inProgress()){tmsg('本番の途中は消せません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}
+    SETS[si].splice(qi,1);if(!SETS[si].length)SETS.splice(si,1);GS.si=Math.max(0,Math.min(GS.si,SETS.length-1));saveQ();saveG();EDIT=null;renderQs();renderTop();tmsg('消しました')});r.append(del);f.append(r);return f}
+function previewView(host,P){
+  host.innerHTML='';if(!P.sets.length){host.append(el('p','bad','問題が読み取れませんでした。書式の見本と見くらべてください。'));return}
+  host.append(el('p','note','確認の一覧です。赤い所は直すべき所で、その問題は取り込まれません（上の欄で直して、もう一度［確認の一覧を出す］）。'));
+  P.sets.forEach((s,i)=>{const n=s.qs.length;const hd=el('div','sethd','第'+(i+1)+'セット（'+n+'問）'+(s.label?'　見出し：'+s.label:''));host.append(hd);
+    if(s.over)host.append(el('p','bad','✕ セットは'+MAXSET+'つまでです。この第'+(i+1)+'セットは取り込めません。'));
+    else if(n!==QPS)host.append(el('p','bad','△ '+QPS+'問ではありません（'+n+'問）。このままでも取り込めますが、'+n+'問勝負になります。'));
+    s.qs.forEach((q,j)=>host.append(qRow(q,j+1,q.errs,q.warns)))});
+  host.append(el('div','what '+(P.ng?'ng':'ok'),'取り込める問題：'+P.ok+'問'+(P.ng?'　／　直すべき問題：'+P.ng+'問（赤い所）':'　／　直すべき所はありません')));
+}
 function renderQs(){
   const Q=$('qs');Q.innerHTML='';
-  const info=el('div','card');info.append(el('h3','','問題の入力'));
-  info.append(el('p','note','入れた問題は、このiPadのブラウザの中にだけ保存されます（公開されているページには入りません）。本番中は部屋（VDO.Ninja）を通って表示ページに届きます。3択です。'));Q.append(info);
-  const c=el('div','card');c.append(el('h3','','いまの問題（'+QL.length+'問）　次に出すのは '+(GS.li<QL.length?(GS.li+1)+'番目':'なし')));
-  if(!QL.length)c.append(el('p','note','まだ問題がありません。'));
-  QL.forEach((q,i)=>{const r=el('div','qrow');r.append(el('span','no',String(i+1)),el('div','tx',q.text+'　［'+q.opts.join('／')+'］'));
-    const d=el('button','','消す');hold(d,800,()=>{QL.splice(i,1);if(GS.li>i)GS.li--;saveQ();saveG();renderQs()});r.append(d);c.append(r)});
-  const s2=el('div','sub2');const rb=el('button','','次に出す問題を最初に戻す');rb.onclick=()=>{GS.li=0;saveG();renderQs();tmsg('次に出す問題を1番目に戻しました')};s2.append(rb);c.append(s2);Q.append(c);
-  const b=el('div','card');b.append(el('h3','','まとめて登録'));
-  b.append(el('p','note','1つの問題を4行で書き、問題と問題のあいだは空行にします（1行目が問題文、2〜4行目が選択肢1〜3）。'));
-  const ta=el('textarea');ta.placeholder='問題文\n選択肢1\n選択肢2\n選択肢3\n\n次の問題文\n選択肢1\n選択肢2\n選択肢3';b.append(ta);
-  const pv=el('p','note','');b.append(pv);
-  const r=el('div','row');const add=el('button','big','この内容を問題に足す');const rep=el('button','','すべて入れ替える（長押し1.5秒）');
-  const go=(replace)=>{const P=parseBulk(ta.value);if(P.bad.length){pv.textContent='読み取れないところがあります：'+P.bad.join('／');return}if(!P.out.length){pv.textContent='問題が入っていません';return}
-    if(replace){QL=P.out;GS.li=0}else QL=QL.concat(P.out);saveQ();saveG();ta.value='';renderQs();tmsg(P.out.length+'問を'+(replace?'入れ替えました':'足しました'))};
-  add.onclick=()=>go(false);hold(rep,1500,()=>go(true));r.append(add,rep);b.append(r);
-  ta.oninput=()=>{const P=parseBulk(ta.value);pv.textContent=ta.value.trim()?(P.bad.length?'読み取れないところ：'+P.bad.join('／'):P.out.length+'問ぶん読み取れました'):''};Q.append(b);
-  const f=el('div','card');f.append(el('h3','','その場で作って出す（問題リストには入りません）'));
-  f.append(el('label','','問題文'));const ft=el('input');ft.type='text';ft.maxLength=80;f.append(ft);
-  const t=el('div','three');const fo=[1,2,3].map(i=>{const w=el('div');w.append(el('label','','選択肢'+i));const x=el('input');x.type='text';x.maxLength=24;w.append(x);t.append(w);return x});f.append(t);
-  const fb=el('button','go red','▶ この問題を出す');fb.onclick=()=>{
-    if(!(GS.phase==='before'||GS.phase==='judged'||GS.phase==='done'&&false)){tmsg('いまの問題が終わってから出せます（判定のあと）');return}
-    const text=ft.value.trim(),o=fo.map(x=>x.value.trim());if(!text||o.some(x=>!x)){tmsg('問題文と選択肢3つを入れてください');return}
-    askNext({text,opts:o});showTab('live')};f.append(fb);Q.append(f);
+  const info=el('div','card');info.append(el('h3','','問題と回答'));
+  info.append(el('p','note','問題文・選択肢3つ・'+ST.nameH+'と'+ST.nameG+'の回答を、本番の前にここへ取り込みます。入れた内容は、このiPadのブラウザの中にだけ保存されます（公開されているページには入りません）。本番中は部屋（VDO.Ninja）を通って表示ページに届きます。1セット'+QPS+'問・最大'+MAXSET+'セットです。'));Q.append(info);
+  /* 取り込み */
+  const b=el('div','card');b.append(el('h3','','テキストを貼って取り込む'));
+  b.append(el('p','note','下の書式で書いたテキストを貼り、［確認の一覧を出す］→ 内容を確かめて取り込みます。セットの切れ目は「# セット1」の行、問題の切れ目は空行です。回答は 1〜3 の番号か、選択肢の文そのもので書けます（「運営=」「ゲスト：」や、1行に両方でも読めます）。'));
+  const dt=el('details','more');dt.append(el('summary','','書式の見本を見る'));dt.append(el('div','fmt',FMT));b.append(dt);
+  const ta=el('textarea');ta.rows=8;ta.placeholder='# セット1\n問題文\n選択肢1\n選択肢2\n選択肢3\n運営陣=2\n雨谷山=3';ta.value=IMP;ta.id='impText';b.append(ta);
+  const r0=el('div','row');const pvb=el('button','big','確認の一覧を出す');pvb.id='impCheck';const smp=el('button','','見本を入力欄に入れる');r0.append(pvb,smp);b.append(r0);
+  const pv=el('div');pv.id='impPreview';b.append(pv);const r=el('div','row');b.append(r);
+  const showPv=()=>{r.innerHTML='';if(!IMPSHOW||!IMP.trim()){pv.innerHTML='';return}const P=parseImport(IMP);previewView(pv,P);if(!P.ok)return;
+    const real=SETS.length&&!SAMPLE,lab='問題のない'+P.ok+'問を取り込む'+(P.ng?'（赤い'+P.ng+'問は入りません）':'')+(real?'（いまの問題と入れ替え・長押し1.5秒）':'');
+    const go=el('button','go grn','▶ '+lab);go.id='impGo';const run=()=>{
+      if(inProgress()){tmsg('本番の途中は入れ替えられません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}
+      const P2=parseImport(IMP),S=importable(P2);if(!S.length)return;SETS=S;saveQ();GS=fresh();saveG();post({cmd:'sync'});IMP='';IMPSHOW=false;EDIT=null;renderQs();renderTop();tmsg(SETS.length+'セット・'+P2.ok+'問を取り込みました')};
+    if(real)hold(go,1500,run);else go.onclick=run;r.append(go)};
+  ta.oninput=()=>{IMP=ta.value;if(IMPSHOW){IMPSHOW=false;showPv()}};
+  pvb.onclick=()=>{IMP=ta.value;if(!IMP.trim()){tmsg('上の欄にテキストを貼ってください');return}IMPSHOW=true;showPv()};
+  smp.onclick=()=>{if(ta.value.trim()){tmsg('入力欄が空のときだけ入れられます');return}ta.value=IMP=FMTFILL();IMPSHOW=false;showPv()};
+  showPv();Q.append(b);
+  /* いま入っている問題 */
+  if(!SETS.length){const c=el('div','card');c.append(el('h3','','いま入っている問題'));c.append(el('p','note','まだ問題がありません。上の欄から取り込んでください。'));Q.append(c)}
+  SETS.forEach((S,si)=>{const c=el('div','card');c.append(el('h3','','第'+(si+1)+'セット（'+S.length+'問）'+(SAMPLE?'　※見本':'')));
+    if(S.length!==QPS)c.append(el('p','bad','△ '+QPS+'問ではありません（'+S.length+'問）'));
+    S.forEach((q,qi)=>{if(EDIT&&EDIT.si===si&&EDIT.qi===qi){const r=el('div','qrow');r.append(el('span','no',String(qi+1)),editForm(si,qi));c.append(r);return}
+      const r=qRow(q,qi+1,missing(q)?['回答が入っていない側があります（［直す］で入れてください）']:null);const e=el('button','','直す');e.onclick=()=>{EDIT={si,qi};renderQs()};r.append(e);c.append(r)});
+    const box=el('div');const s2=el('div','sub2');const cp=el('button','','このセットの'+S.length+'問ぶんをまとめてコピー（スタッフに渡す用・回答は入りません）');
+    cp.onclick=()=>copyText(setText(si),'第'+(si+1)+'セットの'+S.length+'問ぶんをコピーしました（回答は入っていません）',box,'第'+(si+1)+'セットの問題文と選択肢（選んでコピーしてください。回答は入っていません）');s2.append(cp);box.append(s2);c.append(box);Q.append(c)});
+  if(SETS.length){const c=el('div','card');c.append(el('h3','','ぜんぶ消す'));c.append(el('p','note','この端末に入っている問題と回答を、すべて消します。'));
+    const x=el('button','','ぜんぶ消す（長押し2秒）');x.id='wipeAll';hold(x,2000,()=>{if(inProgress()){tmsg('本番の途中は消せません（本番のタブの「困ったとき」でゲームを最初に戻してから）');return}SETS=[];saveQ();GS=fresh();saveG();post({cmd:'sync'});EDIT=null;renderQs();renderTop();tmsg('問題と回答をすべて消しました')});c.append(x);Q.append(c)}
 }
 
 /* ---- 設定のタブ ---- */
@@ -421,7 +596,7 @@ function renderSet(){
   const a=el('div','card');a.append(el('h3','','受付（票を数える）'));
   a.append(el('label','','区切り方'));const sg=el('div','seg');
   [['survey','YouTubeのアンケートを取り込む（本線）'],['timer','コメント投票：ボタン＋自動締め'],['cue','コメント投票：合図コメント']].forEach(([k,l])=>{const b=el('button',ST.mode===k?'on':'',l);b.onclick=()=>{ST.mode=k;saveS();renderSet()};sg.append(b)});a.append(sg);
-  a.append(el('p','note',ST.mode==='survey'?'YouTubeの標準アンケートの結果を、わんコメ経由で取り込みます。アンケートの開始と終了は、YouTubeでアンケートを操作する人が行います（この画面からは押せません）。':ST.mode==='timer'?'操作者が［受付開始］を押すと、決めた秒数のカウントダウンのあと自動で締めます（締めたあと、配信の遅れのぶんだけさらに受け付けます）。':'配信者本人かモデレーターが、チャット欄に「ここから集計」「集計終了」などと書いて区切ります（d区間カウンターと共通の言葉）。'));
+  a.append(el('p','note',ST.mode==='survey'?'YouTubeの標準アンケートの結果を、わんコメ経由で取り込みます。アンケートの開始と終了は、YouTubeでアンケートを操作するスタッフが行います（この画面からは押せません）。':ST.mode==='timer'?'操作者が［受付開始］を押すと、決めた秒数のカウントダウンのあと自動で締めます（締めたあと、配信の遅れのぶんだけさらに受け付けます）。':'配信者本人かモデレーターが、チャット欄に「ここから集計」「集計終了」などと書いて区切ります（d区間カウンターと共通の言葉）。'));
   if(ST.mode==='survey')numStep(a,'アンケート終了後の取り込み待ち','sgrace',0,60,5,'秒','アンケートが終わってから、最後の票の取り込みを待つ時間。');
   else{numStep(a,'受付の秒数','secs',20,180,10,'秒','［受付開始］から数えるカウントダウン。');
   numStep(a,'配信の遅れの見込み','grace',0,180,10,'秒','カウントダウンが0になったあと、さらに受け付ける時間。リハーサルで実際の遅れが分かったら短くできます（測り方は準備のタブ）。');}
@@ -430,13 +605,20 @@ function renderSet(){
   const c3=el('label','ck');const x3=el('input');x3.type='checkbox';x3.checked=ST.showTotal;x3.onchange=()=>{ST.showTotal=x3.checked;saveS()};c3.append(x3,'受付中、配信に総投票数を出す（内訳は出しません）');a.append(c3);
   S.append(a);
   const b=el('div','card');b.append(el('h3','','ルール'));
+  b.append(el('p','note','1セット'+QPS+'問勝負・最大'+MAXSET+'セット。当たるたびに的中数が1つ増え、セットが終わったとき、'+ST.nameG+'の的中数が'+ST.nameH+'より多ければ'+ST.nameG+'の勝ち、同じなら引き分け、少なければ負けです（延長なし）。'));
   b.append(el('label','','少数派が同票で並んだとき'));const sg2=el('div','seg');
   [['any','どれでも当たり'],['miss','外れ扱い']].forEach(([k,l])=>{const x=el('button',ST.tie===k?'on':'',l);x.onclick=()=>{ST.tie=k;saveS();renderSet()};sg2.append(x)});b.append(sg2);
   b.append(el('p','note','「いちばん票が少ない選択肢」が少数派です。全部同じ票数（0票ふくむ）のときも、ここで決まります。'));
-  numStep(b,'ライフ（はじめの数）','lives',1,5,1,'つ','変えたあとは、ゲームを最初に戻すと反映されます。');
-  b.append(el('label','','主催側の名前'));const n1=el('input');n1.type='text';n1.value=ST.nameH;n1.maxLength=12;n1.oninput=()=>{ST.nameH=n1.value||'主催側';saveS();renderTop()};b.append(n1);
-  b.append(el('label','','ゲスト側の名前'));const n2=el('input');n2.type='text';n2.value=ST.nameG;n2.maxLength=12;n2.oninput=()=>{ST.nameG=n2.value||'ゲスト側';saveS();renderTop()};b.append(n2);
+  b.append(el('label','','主催側の名前（左・赤）'));const n1=el('input');n1.type='text';n1.value=ST.nameH;n1.maxLength=12;n1.oninput=()=>{ST.nameH=n1.value.trim()||SET0.nameH;saveS();renderTop()};b.append(n1);
+  b.append(el('label','','ゲスト側の名前（右・緑）'));const n2=el('input');n2.type='text';n2.value=ST.nameG;n2.maxLength=12;n2.oninput=()=>{ST.nameG=n2.value.trim()||SET0.nameG;saveS();renderTop()};b.append(n2);
   S.append(b);
+  const f=el('div','card');f.append(el('h3','','まとめ演出の文'));
+  f.append(el('p','note','セットの'+QPS+'問が終わって［まとめ演出を出す］を押したとき、配信に出る文です。'+ST.nameG+'（ゲスト側）の的中数の段と、勝ち・引き分け・負けの組み合わせで9通り。文の中の {H} は主催側の名前（いまは「'+ST.nameH+'」）、{G} はゲスト側の名前（いまは「'+ST.nameG+'」）に置き換わります。この端末に保存されます。'));
+  TIERS.forEach(([t,tl])=>{f.append(el('p','tier',ST.nameG+'が'+tl+'的中のとき'));
+    OUTS.forEach(o=>{f.append(el('label','',outName(o)));const w=el('div','two');
+      [['大きく出る文',0],['その下に出る文',1]].forEach(([ph,i])=>{const x=el('input');x.type='text';x.value=FT[t][o][i];x.placeholder=ph;x.maxLength=40;x.setAttribute('aria-label',tl+'・'+outName(o)+'・'+ph);x.dataset.fin=t+'.'+o+'.'+i;
+        x.oninput=()=>{FT[t][o][i]=x.value;saveT()};w.append(x)});f.append(w)})});
+  const fr=el('button','','まとめ演出の文を既定に戻す（長押し1秒）');fr.style.marginTop='16px';fr.id='finReset';hold(fr,1000,()=>{FT=clone(FIN0);saveT();renderSet();tmsg('まとめ演出の文を既定に戻しました')});f.append(fr);S.append(f);
   const s=el('div','card');s.append(el('h3','','効果音'));
   s.append(el('p','note','場面ごとに合成音を選びます。音は表示ページ（OBS）で鳴ります。［鳴らす］で配信側に試しに鳴らします（操作画面では鳴りません）。'));
   SCENES.forEach(([k,l])=>{const r=el('div','sfxrow');r.append(el('span','',l));const sel=el('select');SFXLIST.forEach(n=>{const o=el('option','',n);o.value=n;sel.append(o)});sel.value=SFX[k];sel.onchange=()=>{SFX[k]=sel.value;saveF();post({cmd:'sfxtest',scene:k})};
@@ -453,14 +635,15 @@ function renderPrep(){
   const r1=el('div','row');const jb=el('button','big','入る');jb.onclick=()=>{if(join(ri.value,pi.value)){tmsg('部屋に入りました');setTimeout(()=>showTab('live'),900)}};
   const sb=el('button','','合言葉を見る');sb.onclick=()=>{pi.type=pi.type==='password'?'text':'password';sb.textContent=pi.type==='password'?'合言葉を見る':'合言葉をかくす'};r1.append(jb,sb);c.append(r1);
   c.append(el('label','','表示ページのフォルダ名（わんコメのテンプレートに入れたフォルダの名前）'));const ti=el('input');ti.type='text';ti.value=ST.tpl;ti.autocomplete='off';ti.spellcheck=false;ti.setAttribute('autocapitalize','off');ti.oninput=()=>{ST.tpl=DuoVdo.clean(ti.value)||'shosuha_nerae';saveS()};c.append(ti);
-  const r2=el('div','row');const base=location.origin+location.pathname.replace(/[^/]*$/,'');
-  const cp=async(url,msg)=>{const r=DuoVdo.clean(ri.value),p=DuoVdo.cleanPw(pi.value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}const full=url+DuoVdo.makeHash(r,p);try{await navigator.clipboard.writeText(full);tmsg(msg)}catch(e){prompt('このリンクをコピーしてください',full)}};
-  const ob=el('button','','視点主さんに渡す表示ページのURLをコピー');ob.onclick=()=>cp('http://localhost:11180/templates/'+(ST.tpl||'shosuha_nerae')+'/','表示ページのURLをコピーしました（OBSのブラウザソース・幅1920×高さ1080。視点主さんのパソコンのわんコメの中で開きます）');
-  const pb=el('button','','操作する人に渡すリンクをコピー');pb.onclick=()=>cp(base,'操作する人に渡すリンクをコピーしました');r2.append(ob,pb);c.append(r2);
+  const cbox=el('div');const r2=el('div','row');const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+  const cp=(url,msg,label)=>{const r=DuoVdo.clean(ri.value),p=DuoVdo.cleanPw(pi.value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}copyText(url+DuoVdo.makeHash(r,p),msg,cbox,label)};
+  const ob=el('button','','視点主さんに渡す表示ページのURLをコピー');ob.onclick=()=>cp('http://localhost:11180/templates/'+(ST.tpl||'shosuha_nerae')+'/','表示ページのURLをコピーしました（OBSのブラウザソース・幅1920×高さ1080。視点主さんのパソコンのわんコメの中で開きます）','視点主さんに渡す表示ページのURL（選んでコピーしてください）');
+  const pb=el('button','','操作する人に渡すリンクをコピー');pb.onclick=()=>cp(base,'操作する人に渡すリンクをコピーしました','操作する人に渡すリンク（選んでコピーしてください）');r2.append(ob,pb);cbox.append(r2);c.append(cbox);
   c.append(el('div','warn','どちらのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。配信画面やチャットには貼らないでください。'));
   const more=el('details','more');more.append(el('summary','','そのほか'));const r3=el('div','row');
   const nb=el('button','','新しい部屋と合言葉を作る（長押し1.5秒）');hold(nb,1500,()=>{ri.value='duo-'+DuoVdo.randomWord(8);pi.value=DuoVdo.randomWord(16);pi.type='text';tmsg('新しい部屋と合言葉を作りました。［入る］を押してください')});r3.append(nb);more.append(r3);c.append(more);P.append(c);
   const m=el('div','card');m.append(el('h3','','リハーサルで確かめること'));
+  m.append(el('p','note','【問題と回答】本番の前に、問題のタブで問題・選択肢・'+ST.nameH+'と'+ST.nameG+'の回答を取り込みます。YouTubeでアンケートを作るスタッフには、問題のタブの［このセットの問題ぶんをまとめてコピー］の文（回答は入りません）を先に渡せます。'));
   m.append(el('p','note','【アンケート方式の準備】視点主さんのわんコメで、設定 → サイト別 → YouTube の「アンケートを取得」と「アンケート書き出し」をオンにします（公式の設定名）。表示ページはその書き出しを受け取ります。'));
   m.append(el('p','note','① 配信の遅れ（コメント投票のとき）：配信を見ながら［受付開始］を押し、配信に「受付中」が映るまでの秒数を数えます。1分より短ければ、設定の「配信の遅れの見込み」を縮められます。'));
   m.append(el('p','note','② 票が数えられるか：受付中に、別のアカウントから「1」「2」「3」を送り、ランプの総投票数が増えるか確かめます。'));
@@ -469,13 +652,14 @@ function renderPrep(){
   P.append(m);
 }
 
-function render(){renderTop();if(curTab==='live')renderLive();if(curTab==='qs')renderQs()}
+function render(){renderTop();if(curTab==='live')renderLive()}
 let curTab='live';
 function showTab(name){curTab=name;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+name));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
   if(name==='qs')renderQs();if(name==='prep')renderPrep();if(name==='set')renderSet();if(name==='live')renderLive();scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 const vset=v=>{VOL=Math.max(0,Math.min(1,Math.round(v*20)/20));$('vnum').textContent=Math.round(VOL*100)+'%';try{localStorage.setItem('sn_live_vol',VOL)}catch(e){}post({cmd:'sync'})};
 $('vdown').onclick=()=>vset(VOL-.05);$('vup').onclick=()=>vset(VOL+.05);$('vnum').textContent=Math.round(VOL*100)+'%';
+renderTop();
 if(room&&pw){join(room,pw);showTab('live')}else showTab('prep');
 lamp();
 }
