@@ -170,7 +170,7 @@ textarea.fb{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;min-h
   <div class="care"><ul>
     <li>このページは問題を<b>どこにも保存しません・どこにも送りません</b>。問題は、できあがるリンクの中にだけ入ります（読み込み直すと、貼ったテキストは消えます）。</li>
     <li><b>リンクを知っている人には問題が見えます。</b>渡す相手を確かめてから送ってください（人の目に触れる場所には貼らない）。</li>
-    <li>回答の行（「運営陣=2」など）が混ざっていても、<b>リンクには入れません</b>（読み取るときに取り除きます）。</li>
+    <li>回答の行（「主催=2」など）が混ざっていても、<b>リンクには入れません</b>（読み取るときに取り除きます）。</li>
   </ul></div>
 
   <div class="card">
@@ -179,7 +179,7 @@ textarea.fb{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;min-h
     <textarea id="mkText" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="# セット1&#10;見本の問題1&#10;選択肢1&#10;選択肢2&#10;選択肢3&#10;&#10;見本の問題2&#10;選択肢1&#10;選択肢2&#10;選択肢3"></textarea>
     <p class="note">1行目＝問題文、続く3行＝選択肢。空行で次の問題。行頭 # か「セット1」「第1セット」の行でセットを切ります。</p>
     <div class="two">
-      <div><label for="mkH">運営陣（主催側・赤）の表示名</label><input type="text" id="mkH" value="運営陣" maxlength="20" autocomplete="off"></div>
+      <div><label for="mkH">主催（赤）の表示名</label><input type="text" id="mkH" value="主催" maxlength="20" autocomplete="off"></div>
       <div><label for="mkG">雨谷山（ゲスト側・緑）の表示名</label><input type="text" id="mkG" value="雨谷山" maxlength="20" autocomplete="off"></div>
     </div>
     <label class="ck2" id="mkPlainRow"><input type="checkbox" id="mkPlain"><span>圧縮しない予備の形（#j=）で作る<span class="note" style="display:block;margin:0;font-weight:400">相手の端末で「開けない」と出たとき用。ふだんはチェックなし（リンクが長くなります）</span></span></label>
@@ -190,7 +190,7 @@ textarea.fb{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;min-h
 
   <div class="card">
     <h2>回答の文が返ってきたら</h2>
-    <p>Discordで返ってきた「回答の文」を、そのまま <a href="./index.html">操作ページ</a> の［問題］タブに貼ると、その陣営の回答として取り込めます（運営陣・雨谷山の2通をまとめて貼っても大丈夫です）。</p>
+    <p>Discordで返ってきた「回答の文」を、そのまま <a href="./index.html">操作ページ</a> の［問題］タブに貼ると、その陣営の回答として取り込めます（主催・雨谷山の2通をまとめて貼っても大丈夫です）。</p>
     <div class="fmt">【少数派を狙い打て!! 事前回答】雨谷山
 第1セット：2・3・1・1・2
 SN-ANS1:g:1=23112.xxxxxx</div>
@@ -247,7 +247,7 @@ async function decodeHash(hash){
   }catch(e){return{err:'broken'}}}
 function checkData(o){
   if(!o||o.v!==1||(o.side!=='h'&&o.side!=='g'))return null;
-  const names=[0,1].map(i=>(Array.isArray(o.names)&&typeof o.names[i]==='string'&&o.names[i])||['運営陣','雨谷山'][i]);
+  const names=[0,1].map(i=>(Array.isArray(o.names)&&typeof o.names[i]==='string'&&o.names[i])||['主催','雨谷山'][i]);
   if(!Array.isArray(o.sets)||!o.sets.length||o.sets.length>3)return null;
   const sets=[];
   for(const s of o.sets){
@@ -456,7 +456,7 @@ let mkSeq=0;
 const M={names:null,plain:false,all:[],inc:[]};   /* いま出している読み取り結果（ページの中だけ。保存しない） */
 function makeList(){
   const out=$('mkOut');
-  const names=[($('mkH').value||'').trim()||'運営陣',($('mkG').value||'').trim()||'雨谷山'];
+  const names=[($('mkH').value||'').trim()||'主催',($('mkG').value||'').trim()||'雨谷山'];
   const P=parseMake($('mkText').value,names);
   M.names=names;M.plain=$('mkPlain').checked;M.all=P.good.map((q,i)=>({no:i+1,q}));M.inc=M.all.map(()=>true);
   if(!P.sets.length){mkSeq++;out.innerHTML='<div class="card"><p class="bad">問題が見つかりませんでした。上の欄に問題のテキストを貼ってください。</p></div>';return}
@@ -490,11 +490,11 @@ async function makeLinks(){   /* リンクの部分だけ作り直す（チェ�
   }
   if(my!==mkSeq)return;
   const usedJ=links.h[0].url.indexOf('#j=')>=0;
-  let h='<div class="card"><h2>3. リンクを渡す</h2><p>陣営ごとに別のリンクです。<b>運営陣には赤、雨谷山には緑</b>の方を渡してください。まとめて1本が長すぎるときは、セットごとのリンクを1通ずつ送ります。</p>'
+  let h='<div class="card"><h2>3. リンクを渡す</h2><p>陣営ごとに別のリンクです。<b>主催には赤、雨谷山には緑</b>の方を渡してください。まとめて1本が長すぎるときは、セットごとのリンクを1通ずつ送ります。</p>'
     +(M.all.length>1&&sel.length<2?'<p class="badbox" id="mkNoAll">まとめリンクに入れるセットが'+(sel.length?'1つだけ':'ありません')+'。「まとめて1本」は出していません。下のセットごとのリンクを使うか、上の一覧でチェックを付けてください。</p>':'')
     +(usedJ&&!plain?'<p class="badbox">このブラウザは圧縮に対応していないため、予備の形（#j=）で作りました。リンクが長めになります。</p>':'')
     +'<p class="note">文字数は、このページの場所（'+esc(base)+'）を含めた数です。Discordの1通は2000字までです。</p></div>';
-  [['h',names[0]+'に渡すリンク','運営陣（主催側）'],['g',names[1]+'に渡すリンク','雨谷山（ゲスト側）']].forEach(([side,title,chip])=>{
+  [['h',names[0]+'に渡すリンク','主催'],['g',names[1]+'に渡すリンク','雨谷山（ゲスト側）']].forEach(([side,title,chip])=>{
     h+='<div class="card sd '+side+'" id="mk_'+side+'"><h2><span class="chip">'+chip+'</span>'+esc(title)+'</h2>';
     links[side].forEach(L=>{const over=L.url.length>1800;
       h+='<div class="lk'+(L.all?' all':'')+(over?' over':'')+'" data-side="'+side+'" data-all="'+(L.all?1:0)+'" data-nos="'+L.nos+'"><div class="hd"><span>'+L.label+'</span><span class="len">'+(L.sub?L.sub+'・':'')+L.url.length+'字</span></div>'

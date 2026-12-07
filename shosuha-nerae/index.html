@@ -130,7 +130,7 @@ details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700
     <div class="vol"><span>音量</span><button id="vdown" aria-label="音量を下げる">－</button><b id="vnum">80%</b><button id="vup" aria-label="音量を上げる">＋</button></div>
   </div>
   <div class="score"><span class="qn" id="sQ">始まる前</span>
-    <span class="side h"><span class="nm" id="nmH">運営陣</span><b id="scH">0</b><span class="of" id="ofH">／5</span></span>
+    <span class="side h"><span class="nm" id="nmH">主催</span><b id="scH">0</b><span class="of" id="ofH">／5</span></span>
     <span class="side g"><span class="nm" id="nmG">雨谷山</span><b id="scG">0</b><span class="of" id="ofG">／5</span></span></div>
   <nav class="tabs"><button data-tab="live">本番</button><button data-tab="qs">問題</button><button data-tab="set">設定</button><button data-tab="prep">準備</button></nav>
 </div>
@@ -162,7 +162,7 @@ async function copyText(text,okMsg,host,label){try{await navigator.clipboard.wri
 
 /* ---- 設定（このiPadに保存） ---- */
 const SK='sn_set_v2';
-const SET0={secs:60,grace:60,sgrace:5,mode:'survey',cntOwner:false,cntMod:false,tie:'any',showTotal:true,nameH:'運営陣',nameG:'雨谷山',tpl:'shosuha_nerae'};
+const SET0={secs:60,grace:60,sgrace:5,mode:'survey',cntOwner:false,cntMod:false,tie:'any',showTotal:true,nameH:'主催',nameG:'雨谷山',tpl:'shosuha_nerae'};
 let ST=Object.assign({},SET0);
 try{const s=localStorage.getItem(SK);
   if(s)Object.assign(ST,JSON.parse(s));
@@ -197,7 +197,7 @@ const saveQ=()=>{SAMPLE=false;try{localStorage.setItem(QK,JSON.stringify(SETS))}
 
 /* ---- 貼り付けたテキストの読み取り ----
    行頭 # か「セット1」「第1セット」「SET 1」の行でセットを切る。空行で問題を切る。
-   1行目＝問題文、続く行＝選択肢、「運営陣=2」「雨谷山=3」の形の行＝回答（1行に両方でも可。値は1〜3か選択肢の文） */
+   1行目＝問題文、続く行＝選択肢、「主催=2」「雨谷山=3」の形の行＝回答（1行に両方でも可。値は1〜3か選択肢の文） */
 const NK=s=>String(s).normalize('NFKC');
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function ansKeys(){const k=[['運営陣',0],['運営',0],['主催側',0],['主催',0],['雨谷山',1],['ゲスト側',1],['ゲスト',1]];
@@ -219,7 +219,7 @@ function parseBlock(b){
   b.forEach((l,i)=>{const a=i>0?splitAns(l):null;if(a)a.forEach(x=>raw.push(x));else plain.push(l)});
   const text=plain[0]||'',opts=plain.slice(1);
   if(opts.length!==3)errs.push('選択肢が'+opts.length+'つです（3つにしてください）');
-  [[0,'運営陣（主催側）'],[1,'雨谷山（ゲスト側）']].forEach(([s,nm])=>{const xs=raw.filter(x=>x.side===s);
+  [[0,'主催'],[1,'雨谷山（ゲスト側）']].forEach(([s,nm])=>{const xs=raw.filter(x=>x.side===s);
     if(!xs.length){warns.push(nm+'の回答はまだありません（あとで事前回答を取り込めます）');return}
     if(xs.length>1){errs.push(nm+'の回答が2回書かれています');return}
     const r=resolveAns(xs[0].val,opts);if(r.err)errs.push(nm+'：'+r.err);else ans[s]=r.n});
@@ -525,8 +525,8 @@ function histView(L){
     it.append(el('div','',ST.nameH+' '+x.picks[0]+(x.hit[0]?'◯':'✕')+'　'+ST.nameG+' '+x.picks[1]+(x.hit[1]?'◯':'✕')+(x.tie?'　（少数派が同票）':'')));h.append(it)});d.append(h);L.append(d)}
 
 /* ---- 問題のタブ：テキストを貼って取り込む → セットごとの一覧 → 1問ずつ手直し ---- */
-const FMT='# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…\n\n回答も一緒に書くとき（無くてもかまいません）：\n見本の問題3\n選択肢1\n選択肢2\n選択肢3\n運営陣=2\n雨谷山=3';
-const FMTFILL=()=>[1,2,3].map(s=>'# セット'+s+'\n'+[1,2,3,4,5].map(i=>'見本の問題'+((s-1)*5+i)+'\n選択肢1\n選択肢2\n選択肢3\n運営陣='+(1+i%3)+'\n雨谷山='+(1+(i+s)%3)).join('\n\n')).join('\n\n');
+const FMT='# セット1\n見本の問題1\n選択肢1\n選択肢2\n選択肢3\n\n見本の問題2\n選択肢1\n選択肢2\n選択肢3\n\n（空行で次の問題。1セットは5問）\n\n# セット2\n…\n\n回答も一緒に書くとき（無くてもかまいません）：\n見本の問題3\n選択肢1\n選択肢2\n選択肢3\n主催=2\n雨谷山=3';
+const FMTFILL=()=>[1,2,3].map(s=>'# セット'+s+'\n'+[1,2,3,4,5].map(i=>'見本の問題'+((s-1)*5+i)+'\n選択肢1\n選択肢2\n選択肢3\n主催='+(1+i%3)+'\n雨谷山='+(1+(i+s)%3)).join('\n\n')).join('\n\n');
 let IMP='',IMPSHOW=false,EDIT=null;
 function qRow(q,no,errs,warns){const r=el('div','qrow'+(errs&&errs.length?' ng':''));r.append(el('span','no',String(no)));const tx=el('div','tx');
   tx.append(el('b','',q.text||'（問題文なし）'));tx.append(el('span','',q.opts.length?q.opts.map((o,i)=>(i+1)+'：'+o).join('　'):'（選択肢なし）'));
@@ -620,7 +620,7 @@ function renderQs(){
   info.append(el('p','note','入れた内容は、このiPadのブラウザの中にだけ保存されます（公開されているページには入りません）。本番中は部屋（VDO.Ninja）を通って表示ページに届きます。1セット'+QPS+'問・最大'+MAXSET+'セットです。'));Q.append(info);
   /* ① 問題を取り込む */
   const b=el('div','card');b.append(el('h3','','① 問題を取り込む'));
-  b.append(el('p','note','下の書式で書いたテキストを貼り、［確認の一覧を出す］→ 内容を確かめて取り込みます。セットの切れ目は「# セット1」の行、問題の切れ目は空行です。回答の行（運営陣=2 など）は無くてもかまいません。書くときは 1〜3 の番号か、選択肢の文そのもので書けます（「運営=」「ゲスト：」や、1行に両方でも読めます）。'));
+  b.append(el('p','note','下の書式で書いたテキストを貼り、［確認の一覧を出す］→ 内容を確かめて取り込みます。セットの切れ目は「# セット1」の行、問題の切れ目は空行です。回答の行（主催=2 など）は無くてもかまいません。書くときは 1〜3 の番号か、選択肢の文そのもので書けます（「運営=」「ゲスト：」や、1行に両方でも読めます）。'));
   const dt=el('details','more');dt.append(el('summary','','書式の見本を見る'));dt.append(el('div','fmt',FMT));b.append(dt);
   const ta=el('textarea');ta.rows=8;ta.placeholder='# セット1\n問題文\n選択肢1\n選択肢2\n選択肢3\n\n次の問題文\n選択肢1\n選択肢2\n選択肢3';ta.value=IMP;ta.id='impText';b.append(ta);
   const r0=el('div','row');const pvb=el('button','big','確認の一覧を出す');pvb.id='impCheck';const smp=el('button','','見本を入力欄に入れる');r0.append(pvb,smp);b.append(r0);
