@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>少数派を狙い打て!! OBSへの入れ方（視点主さん用）</title>
+<style>
+:root{--red:#e3142d;--green:#088a4c;--ink:#1c1f24;--line:#cfd3d9;--bg:#f4f5f7;--gold:#b98a00;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:18px;line-height:1.7}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;line-height:1.35;margin:0 0 8px}
+h2{font-size:22px;margin:0 0 8px;line-height:1.4}
+p{margin:8px 0}
+.tag{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:0 12px;font-size:15px;margin-right:8px}
+.tag.k{background:var(--ink)}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:20px 24px;margin:16px 0}
+.warn{background:#fff7dc;border-color:#e0a800}
+.bad{background:#ffecec;border-color:var(--red)}
+.no{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;align-items:center;justify-content:center;font-weight:700;margin-right:10px;vertical-align:middle}
+.drag{display:flex;align-items:center;gap:16px;min-height:96px;border-radius:16px;padding:16px 24px;margin:12px 0;color:#fff;text-decoration:none;font-size:26px;font-weight:700;cursor:grab;user-select:none;-webkit-user-drag:element;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.drag:active{cursor:grabbing}
+.drag small{display:block;font-size:15px;font-weight:400;opacity:.92;line-height:1.5}
+.drag .grip{font-size:34px;letter-spacing:-6px;opacity:.75;flex:0 0 auto}
+.back{background:#7a1a10}.front{background:#3c4046}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{font:inherit;min-height:48px;padding:8px 20px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:active{background:#eceef2}
+.url{display:block;width:100%;font-family:Consolas,"Courier New",monospace;font-size:14px;padding:10px;border:2px solid var(--line);border-radius:8px;background:#fafafa;margin-top:8px}
+.sm{font-size:15px;color:#555}
+.stack div{border-radius:10px;padding:8px 16px;color:#fff;margin:6px 0;font-size:17px}
+details{margin-top:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 20px;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+b{color:#c00d22}
+</style>
+</head>
+<body>
+<main>
+<p><span class="tag">DUO Live!!</span><span class="tag k">DUO MISSION</span></p>
+<h1>少数派を狙い打て!!　OBSへの入れ方</h1>
+<p>視点主さん用のページです。下の<b>ボタンを2つ、OBSへドラッグして落とすだけ</b>で、画面が入ります。</p>
+
+<div class="card bad" id="noHash" hidden>
+  <h2>このリンクには、部屋の名前と合言葉が入っていません</h2>
+  <p>リンクが途中で切れているかもしれません。送ってくれた人に、もう一度リンクを送ってもらってください。</p>
+</div>
+
+<div id="body" hidden>
+<div class="card warn">
+  <p style="margin:0"><b>このページは配信に映さないでください。</b>下のボタンとURLには、本番の合言葉が入っています。<br>
+  <span class="sm">先に、わんコメに「shosuha_nerae」フォルダを入れておいてください（設定ガイドのステップ1・2）。</span></p>
+</div>
+
+<div class="card">
+  <h2><span class="no">1</span>「背面」を OBS へ落とす</h2>
+  <p>下の赤茶色のボタンを<b>つかんで</b>、OBS の画面（プレビュー）の上で<b>はなします</b>。</p>
+  <a class="drag back" id="dBack" draggable="true"><span class="grip">⋮⋮</span><span>背面<small>つかんで OBS へ。名前「少数派 背面」・1920×1080 で入ります</small></span></a>
+</div>
+
+<div class="card">
+  <h2><span class="no">2</span>「前面」を OBS へ落とす</h2>
+  <p>つづけて、下の灰色のボタンも同じように落とします。<b>「背面」のあと</b>に落とすと、正しい重なりになります。</p>
+  <a class="drag front" id="dFront" draggable="true"><span class="grip">⋮⋮</span><span>前面<small>つかんで OBS へ。名前「少数派 前面」・1920×1080 で入ります</small></span></a>
+</div>
+
+<div class="card">
+  <h2><span class="no">3</span>確かめる</h2>
+  <p>OBS のソース一覧が、上からこの順になっていればOKです（上にあるものほど手前に映ります）。</p>
+  <div class="stack">
+    <div style="background:var(--green)">ワイプ（届いてから。位置 1584 , 24　大きさ 288 × 160）</div>
+    <div style="background:#3c4046">少数派 前面</div>
+    <div style="background:#2b7fd1">立ち絵 2人（届いてから。主催：位置 48 , 200 ／ 雨谷山：位置 1472 , 200　どちらも 400 × 768）</div>
+    <div style="background:#7a1a10">少数派 背面</div>
+  </div>
+  <ul>
+    <li>2つとも、位置が左上（0 , 0）で、画面いっぱいに映っている</li>
+    <li>2つとも、プロパティの「<b>表示されていないときにソースをシャットダウン</b>」のチェックが<b>外れている</b></li>
+    <li>音を出すとき：「少数派 前面」を右クリック →「対話（操作）」→ 画面を1回クリック（配信のたびに1回）</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>うまく落とせないとき（コピーして貼る方法）</h2>
+  <p class="sm">OBS を「管理者として実行」していると、ドラッグして落とせないことがあります。そのときは、OBS のソースの［＋］→「ブラウザ」を2つ作り、下のURLをコピーして貼ってください（幅 1920・高さ 1080）。<br>
+  落とせたのに iPad とつながらないときも、「少数派 前面」のプロパティを開いて、URLを下の「前面のURL」に貼り直してください。</p>
+  <div class="row"><button id="cBack">背面のURLをコピー</button><button id="cFront">前面のURLをコピー</button></div>
+  <details><summary>URLを見る（配信に映さない）</summary>
+    <label class="sm">背面のURL<input class="url" id="uBack" readonly></label>
+    <label class="sm">前面のURL<input class="url" id="uFront" readonly></label>
+  </details>
+</div>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+(function(){
+  const clean=s=>String(s||'').replace(/[^A-Za-z0-9_-]/g,'');
+  const cleanPw=s=>String(s||'').replace(/[^A-Za-z0-9]/g,'').slice(0,49);
+  const $=id=>document.getElementById(id);
+  let tt=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+  function build(){
+    const p=new URLSearchParams((location.hash||'').replace(/^#/,''));
+    const room=clean(p.get('r')),pw=cleanPw(p.get('p')),tpl=clean(p.get('t'))||'shosuha_nerae';
+    if(!room||!pw){$('noHash').hidden=false;$('body').hidden=true;return}
+    $('noHash').hidden=true;$('body').hidden=false;
+    const base='http://localhost:11180/templates/'+tpl+'/';
+    const hash='#r='+encodeURIComponent(room)+'&p='+encodeURIComponent(pw);
+    // 貼る用（そのままの形）
+    const backUrl=base+'?layer=back',frontUrl=base+'?layer=front'+hash;
+    // 落とす用（OBS公式のドラッグ＆ドロップの指定：layer-name / layer-width / layer-height）
+    const dd=(layer,name)=>base+'?layer='+layer+'&layer-name='+encodeURIComponent(name)+'&layer-width=1920&layer-height=1080';
+    const backDrop=dd('back','少数派 背面'),frontDrop=dd('front','少数派 前面')+hash;
+    $('uBack').value=backUrl;$('uFront').value=frontUrl;
+    function wire(a,url){
+      a.href=url;
+      a.onclick=e=>{e.preventDefault();toast('クリックではなく、つかんで OBS の上ではなしてください')};
+      a.ondragstart=e=>{try{e.dataTransfer.setData('text/uri-list',url);e.dataTransfer.setData('text/plain',url);e.dataTransfer.effectAllowed='copyLink'}catch(_){}};
+    }
+    wire($('dBack'),backDrop);wire($('dFront'),frontDrop);
+    async function cp(text,msg,inp){try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){inp.closest('details').open=true;inp.focus();inp.select();toast('自動でコピーできませんでした。出てきた欄の文を選んでコピーしてください')}}
+    $('cBack').onclick=()=>cp(backUrl,'背面のURLをコピーしました',$('uBack'));
+    $('cFront').onclick=()=>cp(frontUrl,'前面のURLをコピーしました',$('uFront'));
+    [$('uBack'),$('uFront')].forEach(i=>i.onfocus=()=>i.select());
+  }
+  addEventListener('hashchange',build);build();
+})();
+</script>
+</body>
+</html>
