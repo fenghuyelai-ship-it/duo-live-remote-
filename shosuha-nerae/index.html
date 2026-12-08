@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>少数派を狙い打て!! 操作（5問1セット版）</title>
+<title>少数派を狙え!! 操作（5問1セット版）</title>
 <style>
 /* VOICE: 本番の進行台。いま押すボタンは1つだけ大きく。票の内訳は［結果を表示］まで出さない
    LAYOUT: 上に固定の帯（つながり・音量／第○セット・○問目・両者の的中数）→ タブ（本番／問題／設定／準備）→ 本番は場面ごとに画面が替わる */
@@ -722,7 +722,7 @@ function renderQs(){
   /* ③ 事前回答を取り込む */
   const a=el('div','card');a.append(el('h3','','③ 事前回答を取り込む'));
   a.append(el('p','note','返ってきた「回答の文」をそのまま貼り、［確かめる］→ 入る回答を確かめて取り込みます。最後の「SN-ANS1:」で始まる行を読みます。'+ST.nameH+'と'+ST.nameG+'の文を続けて貼って、一度に取り込めます。'));
-  const at=el('textarea');at.rows=5;at.id='ansText';at.placeholder='【少数派を狙い打て!! 事前回答】…\n第1セット：…\nSN-ANS1:…';at.value=ANS;a.append(at);
+  const at=el('textarea');at.rows=5;at.id='ansText';at.placeholder='【少数派を狙え!! 事前回答】…\n第1セット：…\nSN-ANS1:…';at.value=ANS;a.append(at);
   const ar=el('div','row');const ab=el('button','big','確かめる');ab.id='ansCheck';ar.append(ab);a.append(ar);
   const apv=el('div');apv.id='ansPreview';a.append(apv);const arow=el('div','row');a.append(arow);
   at.oninput=()=>{ANS=at.value;if(ANSSHOW){ANSSHOW=false;ansPreview(apv,arow)}};

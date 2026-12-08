@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:,">
-<title>少数派を狙い打て!! 事前回答</title>
+<title>少数派を狙え!! 事前回答</title>
 <style>
 /* VOICE: 答える人には「1画面で決めることは1つ」。いまどこにいるか・あと何問かを常に見せる。最後にやることも1つ（文をコピーして送る）
    LAYOUT: 回答するモード＝上に進み具合（固定）→ 問題文 → 下に選択肢3つ（親指の届く所）／作るモード＝貼る → 読み取りの一覧 → 陣営ごとのリンク
@@ -166,7 +166,7 @@ textarea.fb{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;min-h
 
 <!-- ===== 作るモード（# なしで開いたとき。お嬢だけが使う） ===== -->
 <div id="make" hidden>
-  <h1><small>DUO MISSION「少数派を狙い打て!!」</small>事前回答のリンクを作る</h1>
+  <h1><small>DUO MISSION「少数派を狙え!!」</small>事前回答のリンクを作る</h1>
   <div class="care"><ul>
     <li>このページは問題を<b>どこにも保存しません・どこにも送りません</b>。問題は、できあがるリンクの中にだけ入ります（読み込み直すと、貼ったテキストは消えます）。</li>
     <li><b>リンクを知っている人には問題が見えます。</b>渡す相手を確かめてから送ってください（人の目に触れる場所には貼らない）。</li>
@@ -191,7 +191,7 @@ textarea.fb{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;min-h
   <div class="card">
     <h2>回答の文が返ってきたら</h2>
     <p>Discordで返ってきた「回答の文」を、そのまま <a href="./index.html">操作ページ</a> の［問題］タブに貼ると、その陣営の回答として取り込めます（主催・雨谷山の2通をまとめて貼っても大丈夫です）。</p>
-    <div class="fmt">【少数派を狙い打て!! 事前回答】雨谷山
+    <div class="fmt">【少数派を狙え!! 事前回答】雨谷山
 第1セット：2・3・1・1・2
 SN-ANS1:g:1=23112.xxxxxx</div>
     <p class="note">最後の1行（SN-ANS1: で始まる行）が取り込みに使う部分です。行が欠けていたら、もう一度コピーして送ってもらってください。</p>
@@ -285,7 +285,7 @@ function startAnswer(d){
   A.picks=A.flat.map(()=>0);A.pos=0;A.fromReview=false;A.lock=false;A.done=false;A.copied=false;A.fb=false;
   A.key='sn_ans_'+d.side+'_'+d.sets.map(s=>s.fp).join('-');
   document.body.className=d.side;
-  document.title='少数派を狙い打て!! 事前回答（'+myName()+'）';
+  document.title='少数派を狙え!! 事前回答（'+myName()+'）';
   const s=loadSaved();
   if(s&&s.picks.some(Boolean)){A.saved=s;show('resume')}else show('intro')}
 
@@ -294,7 +294,7 @@ function show(v){A.view=v;A.lock=false;
   window.scrollTo(0,0)}
 
 const whoChip=()=>'<span class="who"><i></i>'+esc(myName())+'の回答</span>';
-const headHtml=()=>'<div class="head"><p class="show">DUO Live!!</p><h1 class="ttl"><small>DUO MISSION</small>少数派を狙い打て!!</h1><p style="margin-top:14px">'+whoChip()+'</p></div>';
+const headHtml=()=>'<div class="head"><p class="show">DUO Live!!</p><h1 class="ttl"><small>DUO MISSION</small>少数派を狙え!!</h1><p style="margin-top:14px">'+whoChip()+'</p></div>';
 function countLine(){const n=A.flat.length,k=A.d.sets.length;
   return '<span class="nw">全部で'+n+'問</span><span class="nw">'+(k>1?'（'+k+'セット）':'（'+setName(A.d.sets[0].no)+'）')+'</span>・<span class="nw">'+(n<=5?'1分ほど':'1〜2分')+'</span>'}
 
@@ -355,7 +355,7 @@ function vReview(){const miss=A.flat.length-answered();let h='';
    +'<button type="button" class="go" data-act="decide"'+(miss?' disabled':'')+'>この内容で決定</button></div>'}
 
 /* 回答の文（G-2） */
-function answerText(){const d=A.d;let i=0;const lines=['【少数派を狙い打て!! 事前回答】'+myName()],parts=[];
+function answerText(){const d=A.d;let i=0;const lines=['【少数派を狙え!! 事前回答】'+myName()],parts=[];
   d.sets.forEach(s=>{const ps=A.picks.slice(i,i+s.q.length);i+=s.q.length;
     lines.push(setName(s.no)+'：'+ps.join('・'));parts.push(s.no+'='+ps.join('')+'.'+s.fp)});
   lines.push('SN-ANS1:'+d.side+':'+parts.join(','));return lines.join('\n')}
@@ -420,7 +420,7 @@ function showError(kind){A.d=null;document.body.className='';
   const m=kind==='nods'
    ?['このブラウザでは開けませんでした','お使いのブラウザが少し古いようです（あなたのせいではありません）。','SafariやChromeなど、ふだん使っているブラウザで開き直すか、別のスマホ・パソコンで開いてみてください。それでも開けないときは、リンクが届いたDiscordのやりとりに「開けなかった」と返信してください。別の形のリンクを送り直してもらえます。']
    :['リンクをうまく読み取れませんでした','リンクが途中で切れているかもしれません（長いリンクは、コピーや貼り付けの途中で切れることがあります）。','リンクが届いたDiscordのやりとりに「開けなかった」と返信して、送り直してもらってください。届いたリンクは、文字をなぞってコピーするのではなく、そのままタップして開くと確実です。'];
-  ansEl.innerHTML='<div class="head"><p class="show">DUO Live!!</p><h1 class="ttl"><small>DUO MISSION</small>少数派を狙い打て!!</h1></div>'
+  ansEl.innerHTML='<div class="head"><p class="show">DUO Live!!</p><h1 class="ttl"><small>DUO MISSION</small>少数派を狙え!!</h1></div>'
    +'<div class="mid cen" id="errBox" data-kind="'+kind+'"><p class="big">'+m[0]+'</p><p class="tx">'+m[1]+'</p><p class="tx">'+m[2]+'</p></div>'}
 
 /* ================================================================
@@ -523,7 +523,7 @@ if(!HAS_CS){$('mkPlain').checked=true;$('mkPlain').disabled=true}
 let routeSeq=0;
 async function route(){const my=++routeSeq,h=location.hash||'';
   if(!/^#?(?:d|j)(?:=|%3D)/i.test(h)&&h.replace(/^#/,'')===''){   /* # なし＝作るモード */
-    A.d=null;document.body.className='';document.title='少数派を狙い打て!! 事前回答';
+    A.d=null;document.body.className='';document.title='少数派を狙え!! 事前回答';
     ansEl.hidden=true;ansEl.innerHTML='';$('make').hidden=false;return}
   $('make').hidden=true;ansEl.hidden=false;
   const r=await decodeHash(h);if(my!==routeSeq)return;
