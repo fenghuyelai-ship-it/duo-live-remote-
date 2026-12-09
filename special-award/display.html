@@ -124,15 +124,18 @@ html,body{margin:0;background:transparent;overflow:hidden;font-family:"Noto Sans
    文字が順番に跳ねて、跳ねた文字だけ色が変わり、また白に戻る。本番では使っていない（採点ページの「見た目を確かめる」からだけ出せる）。 */
 .cut.hop .hbox{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px}
 .cut.hop .hw,.cut.hop .hl{position:relative;font-family:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-weight:900;color:#fff;white-space:nowrap}
-/* 黒いぼかしは、文字とは別の層（.hs）に敷く。文字ごとに影を付けると、となりの文字の上に影がかぶって汚れるため */
-.cut.hop .hw,.cut.hop .hs{text-shadow:0 0 6px #000,0 0 14px #000,0 0 28px rgba(0,0,0,.95),0 0 28px rgba(0,0,0,.9),0 0 52px rgba(0,0,0,.8),0 0 80px rgba(0,0,0,.55)}
-.cut.hop .hs{position:absolute;left:0;top:0;color:transparent;white-space:pre;pointer-events:none}
-.cut.hop .hc{position:relative}
+/* 黒いぼかしは、文字とは別の層（.hs）に敷く（文字ごとに影を付けると、となりの文字の上に影がかぶって汚れるため）。
+   ぼかしの層も1文字ずつに分け、上の文字と同じ動きで跳ねさせる（ぼかしが文字についていく）。
+   ぼかしは広くやわらかく。文字のすぐ外に濃い影を置かない（立体に見えてしまうため。2026-12-09 お嬢「変に立体感あって嫌」）。 */
+.cut.hop .hw,.cut.hop .hs{text-shadow:0 0 16px rgba(0,0,0,.6),0 0 30px rgba(0,0,0,.6),0 0 50px rgba(0,0,0,.55),0 0 80px rgba(0,0,0,.45)}
+.cut.hop .hs{position:absolute;left:0;top:0;display:flex;align-items:baseline;color:transparent;pointer-events:none}
 .cut.hop .hw{font-size:52px;line-height:1.2}
 .cut.hop .hl{display:flex;align-items:baseline;line-height:1.25}
-.cut.hop .hc{display:inline-block;white-space:pre}
-.cut.hop.on .hc{animation:hhop 1.9s ease-in-out var(--d) infinite}
-@keyframes hhop{0%{transform:none;color:#fff}8%{transform:translateY(-28px) scale(1.08);color:var(--hc)}16%{transform:none;color:var(--hc)}21%{transform:translateY(-9px)}27%{transform:none;color:var(--hc)}44%{color:#fff}100%{transform:none;color:#fff}}
+.cut.hop .hc{display:inline-block;white-space:pre;position:relative}
+.cut.hop.on .hl>.hc{animation:hhop 1.9s ease-in-out var(--d) infinite}
+.cut.hop.on .hs .hc{animation:hhopS 1.9s ease-in-out var(--d) infinite}
+@keyframes hhop{0%{transform:none;color:#fff}8%{transform:translateY(-28px);color:var(--hc)}16%{transform:none;color:var(--hc)}21%{transform:translateY(-9px)}27%{transform:none;color:var(--hc)}44%{color:#fff}100%{transform:none;color:#fff}}
+@keyframes hhopS{0%{transform:none}8%{transform:translateY(-28px)}16%{transform:none}21%{transform:translateY(-9px)}27%{transform:none}100%{transform:none}}
 /* 確認用の線 */
 body.guide #stage{outline:2px solid #f0f}
 .g{position:absolute;border:2px dashed #f0f;color:#f0f;font-size:20px;font-weight:700;display:none}
@@ -233,7 +236,8 @@ function cutHTML(it){
     const HC=['#4fd8ff','#5fe38a','#ffe45c','#ffb13d','#ff6b8b','#b78bff'],lab=String(it.label||''),pt=it.points?'　＋'+it.points+'pt':'';
     const units=t=>[...t].reduce((k,c)=>k+(c.charCodeAt(0)<128?0.62:1),0),fs=Math.round(Math.min(104,1180/Math.max(units(lab+pt),1)));
     const l=[...(lab+pt)].map((c,k)=>`<span class="hc" style="--d:${(0.3+0.08*k).toFixed(2)}s;--hc:${HC[k%HC.length]};font-size:${fs}px">${esc(c)}</span>`).join('');
-    return {cls:'hop',sec:secOf(it),html:`<div class="hbox" style="left:${g.x}px;top:${g.y+44}px;width:${g.w}px"><div class="hw">${esc(duo.name)}</div><div class="hl"><span class="hs" style="font-size:${fs}px" aria-hidden="true">${esc(lab+pt)}</span>${l}</div></div>`};
+    const sh=[...(lab+pt)].map((c,k)=>`<span class="hc" style="--d:${(0.3+0.08*k).toFixed(2)}s;font-size:${fs}px">${esc(c)}</span>`).join('');
+    return {cls:'hop',sec:secOf(it),html:`<div class="hbox" style="left:${g.x}px;top:${g.y+44}px;width:${g.w}px"><div class="hw">${esc(duo.name)}</div><div class="hl"><span class="hs" aria-hidden="true">${sh}</span>${l}</div></div>`};
   }
   const slot=it.slot&&slotOf(it.slot);
   if(it.kind==='correct'||!slot){
