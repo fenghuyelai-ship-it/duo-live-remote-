@@ -214,8 +214,8 @@ $('fPack').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)re
 /* ---- 表示する時間（この端末が覚える） ---- */
 const K_SET='duoSA_ctl_set_v1',SECS=[3,4,5,6,7,8,10];
 const okSec=v=>SECS.includes(Number(v))?Number(v):0;
-let SET={secAward:C.cutSec,secChal:C.cutSec,by:{}};
-try{const o=JSON.parse(localStorage.getItem(K_SET)||'null');if(o){SET.secAward=okSec(o.secAward)||C.cutSec;SET.secChal=okSec(o.secChal)||C.cutSec;for(const a of C.awards){const v=okSec(o.by&&o.by[a.id]);if(v)SET.by[a.id]=v;}}}catch(e){}
+let SET={secAward:C.awardSec||C.cutSec,secChal:C.cutSec,by:{}};
+try{const o=JSON.parse(localStorage.getItem(K_SET)||'null');if(o){SET.secAward=okSec(o.secAward)||C.awardSec||C.cutSec;SET.secChal=okSec(o.secChal)||C.cutSec;for(const a of C.awards){const v=okSec(o.by&&o.by[a.id]);if(v)SET.by[a.id]=v;}}}catch(e){}
 const saveSet=()=>{try{localStorage.setItem(K_SET,JSON.stringify(SET));}catch(e){}};
 const secFor=a=>SET.by[a.id]||(a.cutin?SET.secChal:SET.secAward);
 function renderSecs(){
@@ -223,7 +223,7 @@ function renderSecs(){
   $('secAward').innerHTML=o(SET.secAward);$('secChal').innerHTML=o(SET.secChal);
   $('secBy').innerHTML=C.awards.map(a=>`<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #ddd;border-radius:8px;padding:4px 8px;font-weight:700;font-size:15px">${esc(a.label)}<select data-aw="${a.id}" style="flex:none;min-height:44px;font-size:16px;padding:4px">${o(SET.by[a.id],`おまかせ（${a.cutin?SET.secChal:SET.secAward}秒）`)}</select></label>`).join('');
 }
-$('secAward').onchange=e=>{SET.secAward=okSec(e.target.value)||C.cutSec;saveSet();renderSecs();};
+$('secAward').onchange=e=>{SET.secAward=okSec(e.target.value)||C.awardSec||C.cutSec;saveSet();renderSecs();};
 $('secChal').onchange=e=>{SET.secChal=okSec(e.target.value)||C.cutSec;saveSet();renderSecs();};
 $('secBy').onchange=e=>{const id=e.target.dataset.aw;if(!id)return;const v=okSec(e.target.value);if(v)SET.by[id]=v;else delete SET.by[id];saveSet();};
 renderSecs();
@@ -239,10 +239,10 @@ const opts=sel=>C.duos.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':'
 function setSide(s,id){const o=s==='home'?'visitor':'home';if(st.game.sides[o]===id)st.game.sides[o]=st.game.sides[s];st.game.sides[s]=id;commit();}
 $('selHome').onchange=e=>setSide('home',e.target.value);$('selVisitor').onchange=e=>setSide('visitor',e.target.value);
 $('matchName').onchange=e=>{st.game.matchName=e.target.value.slice(0,60);commit();};
-$('tests').innerHTML=C.slots.map(s=>`<button data-slot="${s.id}">${esc(s.ja)}</button>`).join('')+'<button data-slot="">通常の加点（仮の帯）</button><button data-slot="" data-style="pop">通常の加点（ぽぽぽん案）</button><button data-slot="" data-style="pop" data-long="1">ぽぽぽん案・長い名前</button>';
+$('tests').innerHTML=C.slots.map(s=>`<button data-slot="${s.id}">${esc(s.ja)}</button>`).join('')+'<button data-slot="">通常の加点（赤リボン）</button><button data-slot="" data-long="1">赤リボン・長い名前</button><button data-slot="" data-diff="1">訂正</button><button data-slot="" data-style="hop">文字だけ案（試作）</button>';
 $('tests').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!link)return toast('先に部屋に入ってください',true);
   const s=side||'home',slot=b.dataset.slot;
-  link.send({t:'cut',to:'display',item:{id:uid(),test:true,kind:slot?'challenge':'award',style:b.dataset.style||'plain',sec:slot?SET.secChal:SET.secAward,side:s,slot,atk:s,label:slot?C.slots.find(x=>x.id===slot).ja:b.dataset.long?'逆転サヨナラHR':'ホームラン',points:slot?0:b.dataset.long?6:4}});
+  link.send({t:'cut',to:'display',item:{id:uid(),test:true,kind:slot?'challenge':b.dataset.diff?'correct':'award',diff:-4,style:b.dataset.style||'',sec:slot?SET.secChal:SET.secAward,side:s,slot,atk:s,label:slot?C.slots.find(x=>x.id===slot).ja:b.dataset.long?'逆転サヨナラHR':'ホームラン',points:slot?0:b.dataset.long?6:4}});
   toast('見本を送りました（'+SIDE_JA[s]+'・点は入りません）');};
 $('btnReload').onclick=()=>{if(!link)return toast('先に部屋に入ってください',true);link.send({t:'cmd',to:'display',cmd:'reload'});toast('読み直しをお願いしました');};
 

@@ -36,50 +36,103 @@ html,body{margin:0;background:transparent;overflow:hidden;font-family:"Noto Sans
 @keyframes fin{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 .frame .ph{position:absolute;inset:8% 14% 0;border-radius:50% 50% 12px 12px/38% 38% 12px 12px;background:rgba(255,255,255,.28);border:4px dashed rgba(255,255,255,.7)}
 .frame .ph::after{content:attr(data-n);position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff;font-weight:900;font-size:26px}
-/* 通常の加点・訂正（仮） */
-.cut.award .band{align-items:center;text-align:center}
-.cut.correct .band{background:#444;align-items:center}
-/* ---- 通常の加点「ぽぽぽん案」（2026-12-09 お嬢の案の試作。同日エージェント3組の講評で手直し）----
-   暗めのグラデーションの帯に、浮き出した白い文字が1文字ずつ「ぽ・ぽ・ぽ」と出て、出た瞬間だけ虹色の光が走る。
-   最後に点数が「ぽん」と出て星がひとつ光る。サムズアップのスタンプは使わない（2026-12-09 お嬢）。上下の線とDUO名の札は、先攻＝赤／後攻＝緑。
-   光るのは文字だけ（画面全体は光らせない）。大きなぼかしは使わない（OBSで重くしない）。 */
-.cut.pop .pband{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:28px;padding:0 96px;--sc:#e3142d;transform-origin:50% 50%;
-  background:linear-gradient(100deg,rgba(14,16,34,0) 0%,rgba(14,16,34,.93) 7%,rgba(34,22,60,.95) 50%,rgba(10,30,48,.93) 93%,rgba(10,30,48,0) 100%)}
-.cut.pop .pband.visitor{--sc:#088a4c}
-.cut.pop .pband::before,.cut.pop .pband::after{content:"";position:absolute;left:14%;right:14%;height:6px;background:linear-gradient(90deg,transparent,var(--sc) 18%,#fff 50%,var(--sc) 82%,transparent)}
-.cut.pop .pband::before{top:0}.cut.pop .pband::after{bottom:0}
-.cut.pop.on .pband{animation:pbin .26s ease-out both}
-.cut.pop.off{animation:none;opacity:1}
-.cut.pop.off .pband{animation:pbout .25s ease-in forwards}
-@keyframes pbin{from{transform:scaleY(.2);opacity:0}to{transform:none;opacity:1}}
-@keyframes pbout{from{transform:none;opacity:1}to{transform:scaleY(.2);opacity:0}}
-.cut.pop .ptxt{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
-.cut.pop .pwho,.cut.pop .ch,.cut.pop .ptb{font-weight:900;font-family:"HG創英角ﾎﾟｯﾌﾟ体","HGS創英角ﾎﾟｯﾌﾟ体","HGP創英角ﾎﾟｯﾌﾟ体","Hiragino Maru Gothic ProN","RocknRoll One","Dela Gothic One","Noto Sans JP","Yu Gothic","Meiryo",sans-serif}
-.cut.pop .pwho{font-size:52px;line-height:1.15;color:#fff;letter-spacing:2px;padding:2px 22px 4px;background:var(--sc);border-radius:8px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.cut.pop .prow{display:flex;align-items:baseline;gap:36px;white-space:nowrap}
-.cut.pop .pline{display:flex;align-items:baseline;flex-wrap:nowrap}
-.cut.pop .ch{position:relative;display:inline-block;line-height:1.15;color:#fff;
-  text-shadow:0 -2px 0 #fff,0 2px 0 #c9cede,0 4px 0 #9aa0b6,0 6px 0 #6c7189,0 9px 0 rgba(10,10,24,.75),0 13px 10px rgba(0,0,0,.5);
-  opacity:0;transform-origin:50% 85%}
-.cut.pop.on .ch{animation:chpop .3s ease-out both;animation-delay:var(--d)}
-@keyframes chpop{0%{opacity:0;transform:translateY(30px) scale(.2)}45%{opacity:1;transform:translateY(-8px) scale(1.16)}72%{transform:translateY(2px) scale(.97)}100%{opacity:1;transform:none}}
-/* 出た瞬間の「きらっ」：同じ文字を虹色で重ね、光を斜めに1回走らせてすぐ消す */
-.cut.pop .ch::after{content:attr(data-c);position:absolute;left:0;top:0;text-shadow:none;color:transparent;-webkit-background-clip:text;background-clip:text;
-  background-image:linear-gradient(115deg,#ff4d6d,#ffb13d 18%,#fff46b 34%,#ffffff 50%,#5fe38a 64%,#4cc9ff 80%,#b78bff);background-size:300% 100%;opacity:0}
-.cut.pop.on .ch::after{animation:chrain .28s linear both;animation-delay:var(--d)}
-@keyframes chrain{0%{opacity:0;background-position:100% 0}25%{opacity:1}70%{opacity:1}100%{opacity:0;background-position:0 0}}
-/* 点数：ひとかたまりで「ぽん」。星がひとつ光る。出そろったあと、細い光が1回だけ走る */
-.cut.pop .ptb{position:relative;display:inline-block;line-height:1.15;color:#ffe45c;opacity:0;transform-origin:50% 80%;
-  text-shadow:0 -2px 0 #fff7c2,0 2px 0 #d9a514,0 4px 0 #b07f08,0 6px 0 #7a5600,0 9px 0 rgba(10,10,24,.75),0 13px 10px rgba(0,0,0,.5)}
-.cut.pop.on .ptb{animation:ptpop .34s ease-out both;animation-delay:var(--d)}
-@keyframes ptpop{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.3)}80%{transform:scale(.96)}100%{opacity:1;transform:none}}
-.cut.pop .ptb::after{content:attr(data-c);position:absolute;left:0;top:0;text-shadow:none;color:transparent;-webkit-background-clip:text;background-clip:text;
-  background-image:linear-gradient(105deg,transparent 42%,#fff 50%,transparent 58%);background-size:300% 100%;opacity:0}
-.cut.pop.on .ptb::after{animation:ptshine .55s linear var(--sh,2.6s) both}
-@keyframes ptshine{0%{opacity:0;background-position:100% 0}10%{opacity:1}90%{opacity:1}100%{opacity:0;background-position:0 0}}
-.cut.pop .pstar{position:absolute;right:-46px;top:-30px;width:72px;height:72px;opacity:0}
-.cut.pop.on .pstar{animation:pstar .4s ease-out both;animation-delay:calc(var(--d) + .14s)}
-@keyframes pstar{0%{opacity:0;transform:scale(0) rotate(0)}45%{opacity:1;transform:scale(1) rotate(25deg)}100%{opacity:0;transform:scale(0) rotate(45deg)}}
+/* ---- 通常の加点：赤リボン×金文字（配信画面セットの特殊賞ツールから、そのまま移したもの。2026-12-09 お嬢「とりまリボン」）----
+   .rb が元の道具の .cut にあたる。位置は元と同じ (488,117) 943×488。訂正の判子も同じ。 */
+.cut.ribbon,.cut.ribbon.on,.cut.ribbon.off{opacity:1;animation:none}
+.rb{position:absolute;left:488px;top:117px;width:943px;height:488px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;
+  font-family:"HG創英角ﾎﾟｯﾌﾟ体","HGS創英角ﾎﾟｯﾌﾟ体","HGP創英角ﾎﾟｯﾌﾟ体","07AkazukinPop","07あかずきんポップ","RocknRoll One","Dela Gothic One","HGS創英角ｺﾞｼｯｸUB","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;font-weight:900;font-synthesis:none}
+.rb *{box-sizing:border-box}
+.rb .fx{position:absolute;inset:0;pointer-events:none}
+.rb .fx i{position:absolute;display:block}
+.rb .l0,.rb .l1{position:relative;max-width:90%;white-space:nowrap;line-height:1.16;padding:0 .12em}
+.rb .l0{font-size:76px}
+.rb .l1{font-size:92px}
+.rb .l1 .awn,.rb .l1 .pt{display:inline-block}
+.rb.in .l1 .pt{animation:ptLand .9s ease-out both}
+@keyframes ptLand{0%,55%{visibility:hidden;transform:scale(1.8)}56%{visibility:visible;transform:scale(1.8)}100%{visibility:visible;transform:scale(1)}}
+.rb .fx i:nth-child(n+5){display:none}
+.rb.correct .fx{filter:grayscale(1)}
+.rb.correct .fx i{display:none}
+.rb.correct .l0{font-size:96px!important;line-height:1.1;padding:0 .4em;background:#d7102a!important;color:#fff!important;-webkit-text-fill-color:#fff;-webkit-text-stroke:0!important;filter:none!important;text-shadow:none!important;box-shadow:0 0 0 5px #fff,0 0 0 9px #d7102a;rotate:-6deg;left:0!important;top:0!important}
+.rb.correct.in .l0{animation:stamp .22s steps(3) both!important}
+@keyframes stamp{from{transform:scale(2.2)}to{transform:scale(1)}}
+.rb.bye{animation:cutBye .3s linear forwards}
+@keyframes cutBye{from{clip-path:inset(-8%)}to{clip-path:inset(50% 0 50% 0)}}
+/* 確定案の加点（試合系）＝案b：赤リボン×金文字。文字は外から白・#333・金。
+   リボンが中央から左右へ軌跡に沿って伸び（AE のパスのトリミングと同じ：stroke-dashoffset）、燕尾のたれが3Dで開いてから文字が乗る。消えるときは巻き戻る。
+   中央からは紙吹雪も撃つ（範囲はリボンとコメント欄のあたりまで）。帯はゲーム画面の上側に出す。遠目で読めるよう臙脂の地に明るい金、縁は文字の外に足して金を削らない */
+.rb{--show-sec:3.1;justify-content:flex-start;padding-top:8px;gap:0}
+.rb.in,.rb.bye{clip-path:inset(-200px -248px -60px)}   /* 紙吹雪がコメント欄まで届くように上は広く */
+.rb.bye{animation:none}
+.rb .fx{inset:-20px -10% auto;height:293px}
+.rb .fx svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.rb .fx .t{fill:none;stroke-dasharray:1 1;stroke-dashoffset:1}
+.rb .fx .tail{--a:1;transform-origin:12.4% 50%;transform:perspective(800px) rotateY(90deg)}
+.rb .fx .tail.r{--a:-1;transform-origin:87.6% 50%}
+.rb .cf{position:absolute;inset:0;pointer-events:none}
+.rb .cf i{position:absolute;left:0;top:0;display:block}
+.rb .fx i{z-index:1;width:48px;height:48px;background:#f2c64a;clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);visibility:hidden}
+.rb .fx i:nth-child(5),.rb .fx i:nth-child(6),.rb .fx i:nth-child(7){width:0;height:0}
+.rb .fx i:nth-child(n+5):nth-child(-n+13){display:block}
+.rb .fx i:nth-child(n+14){display:none}
+.rb .fx i:nth-child(1){left:2%;top:228px}
+.rb .fx i:nth-child(2){right:2%;top:226px}
+.rb .fx i:nth-child(3){left:17%;top:244px;width:30px;height:30px}
+.rb .fx i:nth-child(4){right:18%;top:246px;width:34px;height:34px}
+.rb .fx i:nth-child(8){left:8%;top:-22px;width:38px;height:38px}
+.rb .fx i:nth-child(9){right:7%;top:-24px;width:42px;height:42px}
+.rb .fx i:nth-child(10){left:27%;top:-14px;width:26px;height:26px}
+.rb .fx i:nth-child(11){right:28%;top:-12px;width:28px;height:28px}
+.rb .fx i:nth-child(12){left:37%;top:276px;width:26px;height:26px}
+.rb .fx i:nth-child(13){right:38%;top:278px;width:24px;height:24px}
+.rb.in .fx i{animation:bVis 1ms .56s both,bTw .7s .56s ease-in-out infinite}
+.rb.in .fx i:nth-child(2),.rb.in .fx i:nth-child(9){animation-delay:.56s,.76s}
+.rb.in .fx i:nth-child(3),.rb.in .fx i:nth-child(10){animation-delay:.56s,.96s}
+.rb.in .fx i:nth-child(4),.rb.in .fx i:nth-child(11){animation-delay:.56s,1.1s}
+@keyframes bVis{to{visibility:visible}}
+@keyframes bTw{0%,100%{transform:scale(.25)}50%{transform:scale(1.1)}}
+.rb .l0{font-size:46px;line-height:1;max-width:72%}
+.rb .l1{font-size:92px;max-width:840px;line-height:103px}   /* 全角10文字の賞名まで：行の高さは変えず、76pxまで縮めて残りは横に詰める */
+.rb.has-img .l1{margin-right:170px;max-width:670px}   /* 画像つきでも左端がリボンからはみ出さない */
+.rb .awimg{top:118px;height:140px}
+.rb .l0,.rb .l1 .awn,.rb .l1 .pt{background-image:linear-gradient(105deg,transparent 45%,#fff 47% 51%,transparent 53%),linear-gradient(180deg,#fff3d0 0,#ffe898 24%,#ffd84e 49.5%,#9a5a14 50%,#dca858 60%,#f6cc6c 80%,#fad878 100%);background-size:250% 100%,100% 100%;background-repeat:no-repeat;background-position:130% 0,0 0;-webkit-background-clip:text;background-clip:text;color:transparent}
+.rb .l0{filter:url(#gt0)}
+.rb .l1{filter:url(#gt1)}
+.rb .l1.long{filter:url(#gt1m)}   /* 金文字：外から白・#333・暗い影・金の線・暗い線・金（SVG フィルタ1枚。drop-shadow を重ねると重い） */
+/* 伸びる：リボンが中央から左右へ、軌跡に沿って伸びる */
+.rb.in .fx .t{animation:bTrim .46s .12s cubic-bezier(.3,.7,.5,1) both}
+.rb.in .fx .tail{animation:bTail .26s .52s cubic-bezier(.2,1.3,.4,1) both,bFlut 1.5s .78s ease-in-out infinite}
+.rb.in .fx .tail.r{animation-delay:.52s,.9s}
+.rb.in .l0{animation:bDrop .13s .58s linear both,bGloss 1.1s .8s linear infinite}
+.rb.in .l1{animation:bDrop .13s .64s linear both}
+.rb.in .l1 .awn{animation:bGloss 1.1s .9s linear infinite}
+.rb.in .l1 .pt{animation:bGloss 1.1s 1s linear infinite}
+.rb.bye .fx i{visibility:hidden}
+.rb.bye .fx .t{stroke-dashoffset:0;animation:bTrim .22s cubic-bezier(.3,.7,.5,1) reverse both}
+.rb.bye .fx .tail{visibility:hidden}
+.rb.bye .cf{visibility:hidden}
+.rb.bye .l0,.rb.bye .l1{visibility:hidden}
+@keyframes bTrim{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes bTail{from{transform:perspective(800px) rotateY(calc(var(--a) * 90deg)) rotateX(10deg)}to{transform:perspective(800px) rotateY(0) rotateX(0)}}
+@keyframes bFlut{0%,100%{transform:perspective(800px) rotateY(0) rotateX(0)}35%{transform:perspective(800px) rotateY(calc(var(--a) * 20deg)) rotateX(5deg)}70%{transform:perspective(800px) rotateY(calc(var(--a) * -8deg)) rotateX(-4deg)}}
+@keyframes bDrop{0%{clip-path:inset(50%);transform:translateY(-34px) scale(1.3);filter:none}55%{clip-path:inset(-25% -100%);transform:translateY(4px) scale(.97);filter:none}100%{clip-path:inset(-25% -100%);transform:none}}   /* 拡大中はフィルタなし。横に詰めた文字は箱からはみ出すので左右は広く切る */
+@keyframes bGloss{from{background-position:130% 0,0 0}to{background-position:-30% 0,0 0}}
+.rb.correct{--show-sec:0}
+.rb.rb.correct .l0{font-size:60px!important;background-image:none;-webkit-background-clip:border-box;background-clip:border-box}
+.rb.correct .l1{font-size:64px;line-height:1.12;filter:url(#gt1s)}
+/* ---- 試作「文字だけ案」（2026-12-09 お嬢の説明から作り直し）：帯なし。白い文字のうしろに黒いぼかし。
+   文字が順番に跳ねて、跳ねた文字だけ色が変わり、また白に戻る。本番では使っていない（採点ページの「見た目を確かめる」からだけ出せる）。 */
+.cut.hop .hbox{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cut.hop .hw,.cut.hop .hl{position:relative;font-family:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-weight:900;color:#fff;white-space:nowrap}
+/* 黒いぼかしは、文字とは別の層（.hs）に敷く。文字ごとに影を付けると、となりの文字の上に影がかぶって汚れるため */
+.cut.hop .hw,.cut.hop .hs{text-shadow:0 0 6px #000,0 0 14px #000,0 0 28px rgba(0,0,0,.95),0 0 28px rgba(0,0,0,.9),0 0 52px rgba(0,0,0,.8),0 0 80px rgba(0,0,0,.55)}
+.cut.hop .hs{position:absolute;left:0;top:0;color:transparent;white-space:pre;pointer-events:none}
+.cut.hop .hc{position:relative}
+.cut.hop .hw{font-size:52px;line-height:1.2}
+.cut.hop .hl{display:flex;align-items:baseline;line-height:1.25}
+.cut.hop .hc{display:inline-block;white-space:pre}
+.cut.hop.on .hc{animation:hhop 1.9s ease-in-out var(--d) infinite}
+@keyframes hhop{0%{transform:none;color:#fff}8%{transform:translateY(-28px) scale(1.08);color:var(--hc)}16%{transform:none;color:var(--hc)}21%{transform:translateY(-9px)}27%{transform:none;color:var(--hc)}44%{color:#fff}100%{transform:none;color:#fff}}
 /* 確認用の線 */
 body.guide #stage{outline:2px solid #f0f}
 .g{position:absolute;border:2px dashed #f0f;color:#f0f;font-size:20px;font-weight:700;display:none}
@@ -127,13 +180,41 @@ function renderTotals(prev){
 renderTotals(false);
 
 /* ---- カットイン ---- */
-// 通常の加点の見た目：'plain'＝仮の帯／'pop'＝ぽぽぽん案。アドレスの ?award=pop でも切り替えられる
-const AWARD_STYLE=q.get('award')||C.awardStyle||'plain';
-// 点数の横で光る星
-const STAR=`<svg class="pstar" viewBox="0 0 72 72" aria-hidden="true"><path d="M36 2c3 20 14 31 34 34-20 3-31 14-34 34-3-20-14-31-34-34 20-3 31-14 34-34z" fill="#fff"/></svg>`;
+const fmt=n=>{n=Math.round(n*100)/100;return String(n);};
+const FX_I='<i></i>'.repeat(18);   // 柄の入れ物
+/* 加点のリボン（案b）：中央を起点に左右へ伸びるアーチ。AE のシェイプ＋パスのトリミングと同じ作りで、線の太さが帯の幅。座標は 1350×350 */
+const RB_ARC=(x,y)=>`M${x} ${116.5+y}Q${x<675?937.5:412.5} ${116.5+y} ${x<675?1200-y*.24:150+y*.24} ${181.5+y*.97}`,   // 端は線の切り口の傾きに合わせる
+  RB_LAYER=y=>[[217,'#fff',0],[205,'url(#rbg)',0],[12,'#e8404f',-95],[14,'#6a0414',94],[3,'#f2c64a',-86],[3,'#f2c64a',84]].map(([w,c,o])=>[674,676].map(s=>`<path class="t" pathLength="1" d="${RB_ARC(s,o)}" stroke="${c}" stroke-width="${w}"/>`).join('')).join(''),
+  RB_TAIL=f=>`<svg class="tail${f?' r':''}" viewBox="0 0 1350 350" aria-hidden="true"><g${f?' transform="matrix(-1 0 0 1 1350 0)"':''}><path fill="url(#rbt)" stroke="#fff" stroke-width="10" stroke-linejoin="round" d="M30 205L190 160L285 322L92 345L126 272Z"/><path fill="#5a0410" d="M172 276L252 258L285 322Z"/></g></svg>`,
+  GOLD_F=(id,dk1,gl,dk2,sl,er,n,gray,white)=>{   // 金文字の縁と厚み。下から白・#333・暗い影・金の線・暗い線・文字・上面のハイライト
+    const fill=(r,a,c)=>`<feFlood flood-color="${c}"/><feComposite in2="${a}" operator="in" result="${r}"/>`,dil=(r,a,w)=>`<feMorphology in="${a}" operator="dilate" radius="${w}" result="${r}"/>`,
+      ks=[...Array(n).keys()].map(i=>i+1);
+    return `<filter id="${id}" x="-10%" y="-50%" width="150%" height="200%" color-interpolation-filters="sRGB">${dil('o','SourceAlpha',dk2)}${ks.map(i=>`<feOffset in="o" dx="${i}" dy="${i}" result="x${i}"/>`).join('')}<feMerge result="x"><feMergeNode in="o"/>${ks.map(i=>`<feMergeNode in="x${i}"/>`).join('')}</feMerge>${dil('ga','x',gray)}${dil('wa','x',white)}${fill('gc','ga','#333')}${fill('wc','wa','#fff')}${fill('dk','x','#2a1f0b')}${dil('g','SourceAlpha',gl)}${fill('gold','g','#d09a30')}${dil('i','SourceAlpha',dk1)}${fill('dki','i','#2a1f0b')}<feMorphology in="SourceAlpha" operator="erode" radius="${er}" result="e"/><feOffset in="e" dx="1" dy="${sl}" result="eo"/><feFlood flood-color="#fffaf0"/><feComposite in2="e" operator="in"/><feComposite in2="eo" operator="out" result="hi"/><feMerge>${['wc','gc','dk','gold','dki','SourceGraphic','hi'].map(k=>`<feMergeNode in="${k}"/>`).join('')}</feMerge></filter>`;},
+  RIBBON=`<svg width="0" height="0" style="position:absolute"><defs>${GOLD_F('gt1',2,3.5,7,3,1,6,2.5,6.5)}${GOLD_F('gt0',1,1.8,3.5,1.6,.6,3,2.5,5.5)}${GOLD_F('gt1m',1.8,3,5.5,2.5,1,5,2.5,6)}${GOLD_F('gt1s',1.5,2.5,4.5,2,.8,4,2,5.5)}<linearGradient id="rbg" gradientUnits="userSpaceOnUse" x1="125" y1="0" x2="1225" y2="0"><stop offset="0" stop-color="#8a0618"/><stop offset=".5" stop-color="#c81c2c"/><stop offset="1" stop-color="#8a0618"/><animateTransform attributeName="gradientTransform" type="translate" values="-240 0;240 0;-240 0" dur="2.4s" repeatCount="indefinite"/></linearGradient><linearGradient id="rbt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e01c2c"/><stop offset="1" stop-color="#a80f1c"/></linearGradient></defs></svg>${RB_TAIL(0)}${RB_TAIL(1)}<svg class="ribbon" viewBox="0 0 1350 350" aria-hidden="true">${RB_LAYER()}</svg>`;
+/* 紙吹雪：リボンの起点（中央）から撃つ。大きさと縦横の回転はランダム。不透明のまま、範囲の端で縮んで消える（クロマキーのためフェードしない）。緑は使わない
+   座標は .cut の左上から。範囲は画面の x330〜1590、y12〜432（雑炊杯：上は黒板の上の帯まで） */
+function confetti(host){   // 紙吹雪。青抜きなので青・紫は使わない
+  const C=['#ff004c','#ff8a00','#ffd400','#ff4f80','#1fe38e','#1cdf41','#22e460','#ffffff'],R=(a,b)=>a+Math.random()*(b-a),X0=472,Y0=80,L=-158,T=-105,RT=1102,B=315,G=520,K=2.2;
+  [[.14,70],[.4,50],[.8,30]].forEach(([delay,n])=>{for(let i=0;i<n;i++){
+    const a=R(-172,-8)*Math.PI/180,vx=Math.cos(a)*R(350,1500),vy=Math.sin(a)*R(300,950),x0=X0+R(-30,30),y0=Y0+R(-20,20);
+    const pos=t=>{const d=(1-Math.exp(-K*t))/K;return [x0+vx*d,y0+vy*d+G/K*(t-d)];};
+    let life=R(1.2,1.9);for(let t=0;t<life;t+=.02){const [x,y]=pos(t);if(x<L||x>RT||y<T||y>B){life=t;break;}}   // 範囲の手前で消す
+    const s=R(10,24),kind=Math.random(),e=document.createElement('i');
+    e.style.cssText=`width:${kind<.2?s*.4:s}px;height:${kind<.2?s*1.8:kind<.5?s:s*.62}px;background:${C[Math.floor(Math.random()*C.length)]};border-radius:${kind>=.2&&kind<.5?'50%':'1px'}`;
+    host.appendChild(e);
+    const rx=R(-1,1)*R(300,1100),ry=R(-1,1)*R(300,1100),rz=R(-1,1)*R(90,420),N=14;
+    e.animate(Array.from({length:N+1},(_,k)=>{const f=k/N,[x,y]=pos(life*f),z=k===0?0:k===1?.8:k>=N?0:k===N-1?.5:1;
+      return {transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotateX(${(rx*f).toFixed(0)}deg) rotateY(${(ry*f).toFixed(0)}deg) rotateZ(${(rz*f).toFixed(0)}deg) scale(${z})`};}),
+      {duration:life*1000,delay:(delay+R(0,.12))*1000,fill:'both',easing:'linear'});
+  }});}
+/* 1行に収める（フォントを縮める→最後は横に詰める） */
+function fitLine(el,min=24){if(!el)return;el.style.fontSize='';el.style.scale='';el.style.overflow='';
+  const max=parseFloat(getComputedStyle(el).fontSize);
+  const fits=()=>el.scrollWidth<=el.clientWidth+1;let fs=max;while(!fits()&&fs>min){fs-=2;el.style.fontSize=fs+'px';}
+  if(!fits()){const k=el.clientWidth/el.scrollWidth;el.style.overflow='visible';el.style.scale=`${k.toFixed(3)} 1`;}}
 const Q=[];let playing=null;
 // 表示する秒数：採点ページが合図に添えた秒数（3〜10秒）。無ければ設定の既定
-const secOf=it=>{const v=Number(it&&it.sec);return v>=3&&v<=10?v:C.cutSec;};
+const secOf=it=>{const v=Number(it&&it.sec);return v>=3&&v<=10?v:(it&&!it.slot?C.awardSec||C.cutSec:C.cutSec);};
 const duoOf=id=>C.duos.find(d=>d.id===id)||{id:'',name:'',color:'#333',members:[]};
 const slotOf=id=>C.slots.find(s=>s.id===id);
 function standsHTML(slot,side,atk){
@@ -148,21 +229,22 @@ function standsHTML(slot,side,atk){
 }
 function cutHTML(it){
   const g=C.game,duo=duoOf(S.sides[it.side]),pts=it.points?`<div class="pt">＋${esc(it.points)}pt</div>`:'';
-  if(it.kind==='correct')return {cls:'correct',sec:C.correctSec,html:`<div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:140px"><div class="lab">訂正　${esc(duo.name)} ${it.diff>0?'＋':''}${esc(it.diff)}pt</div></div>`};
-  if(!it.slot&&(it.style||AWARD_STYLE)==='pop'){
-    // 賞名は1文字ずつ時間をずらす。点数は同じ行の右に、ひとかたまりで出す。長い名前は文字を小さくして1行におさめる
-    const lab=String(it.label||''),pt=it.points?'＋'+it.points+'pt':'';
-    const units=t=>[...t].reduce((k,c)=>k+(c.charCodeAt(0)<128?0.62:1),0);
-    const W=1180,Hh=236,avail=W-192,ptFs=88,ptW=pt?units(pt)*ptFs+36:0;
-    const n=[...lab].length,fs=Math.round(Math.min(100,(avail-ptW)/Math.max(units(lab),1))),step=n>=8?0.06:0.09;
-    const l=[...lab].map((c,k)=>`<span class="ch" data-c="${esc(c)}" style="--d:${(0.2+step*k).toFixed(3)}s;font-size:${fs}px">${esc(c)}</span>`).join('');
-    const dP=0.2+step*(n-1)+0.3+0.18,sec=secOf(it);
-    const p=pt?`<div class="ptb" data-c="${esc(pt)}" style="--d:${dP.toFixed(3)}s;font-size:${ptFs}px">${esc(pt)}${STAR}</div>`:'';
-    const x=g.x+(g.w-W)/2,y=g.y+36;
-    return {cls:'pop',sec,html:`<div class="pband ${it.side==='visitor'?'visitor':'home'}" style="--sh:${Math.max(dP+0.5,Math.min(2.6,sec-1.2)).toFixed(2)}s;left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><div class="ptxt"><div class="pwho">${esc(duo.name)}</div><div class="prow"><div class="pline">${l}</div>${p}</div></div></div>`};
+  if(!it.slot&&it.style==='hop'){   // 試作「文字だけ案」
+    const HC=['#4fd8ff','#5fe38a','#ffe45c','#ffb13d','#ff6b8b','#b78bff'],lab=String(it.label||''),pt=it.points?'　＋'+it.points+'pt':'';
+    const units=t=>[...t].reduce((k,c)=>k+(c.charCodeAt(0)<128?0.62:1),0),fs=Math.round(Math.min(104,1180/Math.max(units(lab+pt),1)));
+    const l=[...(lab+pt)].map((c,k)=>`<span class="hc" style="--d:${(0.3+0.08*k).toFixed(2)}s;--hc:${HC[k%HC.length]};font-size:${fs}px">${esc(c)}</span>`).join('');
+    return {cls:'hop',sec:secOf(it),html:`<div class="hbox" style="left:${g.x}px;top:${g.y+44}px;width:${g.w}px"><div class="hw">${esc(duo.name)}</div><div class="hl"><span class="hs" style="font-size:${fs}px" aria-hidden="true">${esc(lab+pt)}</span>${l}</div></div>`};
   }
   const slot=it.slot&&slotOf(it.slot);
-  if(!slot)return {cls:'award',sec:secOf(it),html:`<div class="band" style="left:${g.x+320}px;top:${g.y+24}px;width:800px;height:300px"><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`};
+  if(it.kind==='correct'||!slot){
+    // 赤リボン（元の道具の playNext と同じ組み立て）。出し終わる0.3秒前に巻き戻す
+    const isC=it.kind==='correct',sec=isC?C.correctSec:secOf(it),who=isC?'訂正':esc(duo.name+(C.teamSuffix||''));
+    const l1=isC?`<span class="awn">${esc(it.label)} ${it.diff>0?'＋':'−'}${fmt(Math.abs(it.diff))}pt</span>`:`<span class="awn">${esc(it.label)}</span> <span class="pt">＋${fmt(it.points)}pt</span>`;
+    return {cls:'ribbon',sec,exit:0,html:`<div class="rb ${it.side==='visitor'?'visitor':'home'}${isC?' correct':''}"><div class="fx">${FX_I}${RIBBON}</div><div class="cf"></div><div class="l0">${who}</div><div class="l1">${l1}</div></div>`,
+      after(el){const rb=el.querySelector('.rb'),a0=rb.querySelector('.l0'),a1=rb.querySelector('.l1');fitLine(a0,30);fitLine(a1,isC?30:76);if(a1.style.scale)a1.style.transformOrigin='0 50%';if(!isC&&a1.style.fontSize)a1.classList.add('long');
+        if(!isC){confetti(rb.querySelector('.cf'));const f1=parseFloat(getComputedStyle(a1).fontSize);if(parseFloat(getComputedStyle(a0).fontSize)>f1*.85)a0.style.fontSize=Math.round(f1*.85)+'px';}
+        void rb.offsetWidth;rb.classList.add('in');setTimeout(()=>{rb.classList.remove('in');rb.classList.add('bye');},Math.max(400,sec*1000-300));}};
+  }
   const two=slot.id==='turning';
   const band=two
     ?`<div class="vs" style="left:${g.x+g.w/2-150}px;top:${g.y+250}px">VS</div><div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:150px;align-items:center"><div class="lab">${esc(slot.label)}</div></div>`
@@ -173,7 +255,8 @@ function next(){
   if(playing||!Q.length)return;const it=Q.shift(),r=cutHTML(it),duo=duoOf(S.sides[it.side]);
   const el=document.createElement('div');el.className='cut on '+r.cls;el.dataset.duo=duo.id;el.dataset.slot=it.slot||'';el.style.setProperty('--c',duo.color);el.innerHTML=r.html;
   $('cut').appendChild(el);playing={id:it.id,label:it.label||it.kind};status();
-  setTimeout(()=>{el.classList.remove('on');el.classList.add('off');setTimeout(()=>{el.remove();playing=null;status();next();},380);},r.sec*1000);
+  try{r.after&&r.after(el);}catch(e){console.error(e);}   // 途中で失敗しても順番待ちは止めない
+  setTimeout(()=>{el.classList.remove('on');el.classList.add('off');setTimeout(()=>{el.remove();playing=null;status();next();},r.exit??380);},r.sec*1000);
 }
 function enqueue(it){if(!it||typeof it!=='object')return;if(Q.length>30)Q.shift();Q.push(it);next();}
 

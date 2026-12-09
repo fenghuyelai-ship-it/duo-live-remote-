@@ -8,8 +8,8 @@ window.SA_CONFIG = {
   game: { x: 240, y: 104, w: 1440, h: 810 },
   duoP: { home: { x: 40, y: 308, w: 160, h: 130 }, visitor: { x: 1720, y: 308, w: 160, h: 130 } },
   cutSec: 5, correctSec: 2,   // cutSec は既定の秒数。採点ページの「表示する時間」で、通常の加点・チャレンジ・賞ごとに選べる
-  // 通常の加点の見た目：'plain'＝仮の帯／'pop'＝ぽぽぽん案（試作。採用するかはお嬢の判断待ち）
-  awardStyle: 'plain',
+  // 通常の加点（赤リボン）の既定の秒数。元の道具は3.1秒だったので、3秒にしてある。teamSuffix は DUO名のうしろに付ける言葉
+  awardSec: 3, teamSuffix: 'チーム',
 
   // 今大会の4組。color は仮の色（DUOごとのデザインを作るときに差し替える）
   duos: [
