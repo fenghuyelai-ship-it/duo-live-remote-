@@ -8,6 +8,8 @@ window.SA_CONFIG = {
   game: { x: 240, y: 104, w: 1440, h: 810 },
   duoP: { home: { x: 40, y: 308, w: 160, h: 130 }, visitor: { x: 1720, y: 308, w: 160, h: 130 } },
   cutSec: 5, correctSec: 2,
+  // 通常の加点の見た目：'plain'＝仮の帯／'pop'＝ぽぽぽん案（試作。採用するかはお嬢の判断待ち）
+  awardStyle: 'plain',
 
   // 今大会の4組。color は仮の色（DUOごとのデザインを作るときに差し替える）
   duos: [
