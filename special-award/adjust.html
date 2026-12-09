@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>特殊賞 立ち絵の位置合わせ</title>
+<!--
+  DUO Live!! 特殊賞（遠隔版）立ち絵の位置合わせページ（iPad向け）
+  絵はこの端末の中だけで扱います（インターネットには送りません）。合わせ終えたら「ファイルに書き出す」。
+-->
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:#f4f6f5;color:#111;-webkit-text-size-adjust:100%}
+header{background:#088a4c;color:#fff;padding:12px 20px;font-weight:800;font-size:20px;border-bottom:4px solid #e3142d;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header a{color:#fff;font-size:15px;font-weight:700}
+#dirty{margin-left:auto;font-size:15px;background:#e3142d;border-radius:8px;padding:4px 10px;display:none}#dirty.on{display:block}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.box{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h2{margin:0 0 10px;font-size:18px}
+.muted{color:#555;font-size:14px;line-height:1.6}
+.warn{background:#fff4f4;border:2px solid #e3142d;border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.5;font-weight:700;color:#a00d1e}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-weight:800;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid #088a4c;background:#fff;color:#088a4c;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button.pri{background:#088a4c;color:#fff}button.red{border-color:#e3142d;color:#e3142d}
+button.on{background:#088a4c;color:#fff}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e3142d;outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+input[type=number],select{font:inherit;font-size:18px;padding:8px;border:2px solid #bbb;border-radius:10px;min-height:48px}
+input[type=number]{width:96px}
+/* 絵を入れる */
+#people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pcard{border:2px solid #ddd;border-radius:12px;padding:10px;display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
+.pcard .th{width:72px;height:96px;border-radius:8px;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.pcard .th img{max-width:100%;max-height:100%}
+.pcard .nm{font-weight:800;font-size:17px}.pcard .duo{font-size:13px;color:#555}
+.pcard .info{font-size:13px;color:#555;line-height:1.4;margin:4px 0}
+/* 合わせる */
+#work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+@media(max-width:900px){#work{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;font-size:15px;padding:0 10px}
+#view{position:relative;background:repeating-conic-gradient(#d9dedb 0 25%,#eef1ef 0 50%) 0 0/24px 24px;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.pv{position:absolute;left:0;top:0;transform-origin:0 0}
+.pv .game{position:absolute;background:rgba(20,40,30,.35)}
+.pv .fr{position:absolute;border:3px solid #e3142d;box-shadow:0 0 0 2000px rgba(0,0,0,0)}
+.pv .fr.other{border:2px dashed rgba(0,0,0,.45)}
+.pv .ln{position:absolute;left:-20px;right:-20px;height:0;border-top:3px dashed #0a6}
+.pv .ln span{position:absolute;right:0;top:-24px;font-size:18px;font-weight:800;color:#075;background:rgba(255,255,255,.85);padding:0 6px;border-radius:4px}
+.pv img{position:absolute;max-width:none;pointer-events:none}
+.pv img.flip{transform:scaleX(-1)}
+.pv .ghost{opacity:.3}
+.pv .clip{position:absolute;overflow:hidden}
+.pv .partner{opacity:.75}
+#ovf{margin-top:8px;min-height:44px}
+.ok{color:#087a44;font-weight:800}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center}
+.pad button{min-height:56px;font-size:22px;padding:0}
+.ctl{display:grid;gap:12px}
+.ctl label{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{flex-direction:column;line-height:1.25;min-height:60px;padding:4px 8px}.seg small{font-size:12px;font-weight:700}
+/* 一覧 */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid #ddd;padding:0;text-align:center}
+th{background:#f0f3f1;padding:8px 4px;font-size:14px}
+td button{border:0;border-radius:0;width:100%;min-height:48px;font-size:18px;background:transparent;color:#111}
+td.done button{background:#dff3e8;color:#087a44}td.none button{color:#999}td.cur button{outline:3px solid #e3142d;outline-offset:-3px}
+#all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:900px){#all{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mini{position:relative;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(#d9dedb 0 25%,#eef1ef 0 50%) 0 0/16px 16px}
+.mini .cap{position:absolute;left:0;top:0;background:rgba(0,0,0,.7);color:#fff;font-size:14px;font-weight:700;padding:2px 8px;border-radius:0 0 8px 0;z-index:2}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-size:16px;display:none;z-index:9;max-width:90vw}
+#toast.err{background:#a00d1e}
+</style></head><body>
+<header>特殊賞　立ち絵の位置合わせ <a href="./">採点ページへ</a><span id="dirty">書き出していない変更があります</span></header>
+<main>
+  <div class="box">
+    <h2>① 絵を入れる</h2>
+    <div class="muted">背景が透明のPNGを選びます。まわりの余白は自動で切り落とし、長い辺を1000pxまで縮めます。絵はこの端末の中だけに置かれ、インターネットには送られません。</div>
+    <div id="people" style="margin-top:12px"></div>
+  </div>
+  <div class="box">
+    <h2>② 合わせる</h2>
+    <div class="row" style="margin-bottom:8px"><b>監督：</b><div class="chips" id="pchips"></div></div>
+    <div class="row" style="margin-bottom:12px"><b>演出：</b><div class="chips" id="schips"></div></div>
+    <div id="work">
+      <div>
+        <div id="view"></div>
+        <div id="ovf"></div>
+        <div class="muted">赤い枠の外は、配信では切れて見えません（うすく見えている部分）。緑の点線は頭と足元の目安です。絵は指で引きずって動かし、二本指でつまんで大きさを変えられます。</div>
+      </div>
+      <div class="ctl">
+        <div><div class="seg"><button id="mBase"><span>土台</span><small>全部の演出に効く</small></button><button id="mSlot"><span>この演出だけ</span><small>ほかの演出は動かない</small></button></div></div>
+        <div class="pad">
+          <span></span><button data-mv="0,-1" aria-label="上へ">↑</button><span></span>
+          <button data-mv="-1,0" aria-label="左へ">←</button><button id="bDone" aria-label="合わせ終えた">✓</button><button data-mv="1,0" aria-label="右へ">→</button>
+          <button data-sc="-1" aria-label="小さく">−</button><button data-mv="0,1" aria-label="下へ">↓</button><button data-sc="1" aria-label="大きく">＋</button>
+        </div>
+        <label>左右 <span><input type="number" id="nx" step="0.5" inputmode="decimal"> %</span></label>
+        <label>上下 <span><input type="number" id="ny" step="0.5" inputmode="decimal"> %</span></label>
+        <label>大きさ <span><input type="number" id="ns" step="1" inputmode="decimal"> %</span></label>
+        <div class="row"><button id="bFlip">左右反転（土台）</button><button id="bReset" class="red">この段の補正をなくす</button></div>
+        <label>ほかの演出から写す <select id="copyFrom"></select></label>
+        <div class="muted">真ん中の ✓ は「この監督・この演出は合わせ終えた」の印です。下の一覧に出ます。</div>
+      </div>
+    </div>
+  </div>
+  <div class="box">
+    <h2>③ 一覧（合わせ忘れの確認）</h2>
+    <div style="overflow:auto"><table id="grid"></table></div>
+    <div class="row" style="margin-top:12px"><button id="bAll">いまの演出で全員ならべる</button></div>
+    <div id="all"></div>
+  </div>
+  <div class="box">
+    <h2>④ ファイルに書き出す</h2>
+    <div class="row"><button class="pri" id="bExport">ファイルに書き出す</button><label class="btn" for="fImport">ファイルを読み込む</label><input type="file" id="fImport" accept=".json,application/json"></div>
+    <div class="muted" style="margin-top:8px" id="saveInfo"></div>
+    <div class="muted">この端末のブラウザも内容を覚えますが、しばらく開かないと消えることがあります。区切りごとに書き出して、ファイルを正本にしてください。採点する人には、このファイルを渡します。</div>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script src="sa_config.js"></script>
+<script src="sa_link.js"></script>
+<script src="sa_pack.js"></script>
+<script>
+(function(){
+const C=window.SA_CONFIG,$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PIDS=C.duos.flatMap(d=>d.members),duoOfP=pid=>C.duos.find(d=>d.members.includes(pid));
+let pack=SaPack.emptyPack(),cur={pid:PIDS[0],slot:C.slots[0].id,mode:'slot'},dirty=false,saveT=0;
+const toast=(t,err)=>{const e=$('toast');e.textContent=t;e.className=err?'err':'';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',err?5000:2600);};
+function touch(){dirty=true;$('dirty').classList.add('on');clearTimeout(saveT);saveT=setTimeout(async()=>{if(!await SaPack.saveLocal(pack))toast('この端末に覚えられませんでした。ファイルに書き出してください',true);},400);}
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+
+/* ---- ① 絵を入れる ---- */
+function renderPeople(){
+  $('people').innerHTML=PIDS.map(pid=>{const a=pack.people[pid],d=duoOfP(pid);
+    return `<div class="pcard"><div class="th">${a?`<img src="${a.img}" alt="">`:''}</div><div><div class="nm">${esc(C.people[pid])}</div><div class="duo">${esc(d.name)}</div>
+      <div class="info">${a?`${a.w}×${a.h}px${a.name?'　'+esc(a.name):''}`:'まだ絵がありません'}</div>
+      <div class="row"><label class="btn" for="f_${pid}">${a?'絵を入れ替える':'絵を選ぶ'}</label><input type="file" id="f_${pid}" data-pid="${pid}" accept="image/png,image/webp,image/*"></div></div></div>`;}).join('');
+}
+$('people').addEventListener('change',async e=>{const pid=e.target.dataset.pid,f=e.target.files&&e.target.files[0];if(!pid||!f)return;
+  try{const a=await SaPack.loadImage(f),old=pack.people[pid];
+    if(old){a.base=old.base;a.slots=old.slots;a.done={};}   // 入れ替え：補正は残し、合わせ終えた印は外す（見直してもらうため）
+    pack.people[pid]=a;cur.pid=pid;touch();renderAll();
+    toast(C.people[pid]+'の絵を入れました（余白を切り落とし：'+a.trimmed.from+' → '+a.trimmed.to+'）'+(a.trimmed.opaque?'。背景が透明ではないようです':''),a.trimmed.opaque);
+  }catch(x){toast(x.message||'絵を読めませんでした',true);}
+  e.target.value='';});
+
+/* ---- 見本（配信画面と同じ置き方で描く） ---- */
+function frameFor(slot,pid){const i=duoOfP(pid).members.indexOf(pid)+1;return slot.frames.find(f=>f.who==='self'+i||f.who==='atk'+i);}
+function viewBox(slot){const fs=slot.frames.filter(f=>/^(self|atk)/.test(f.who));
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const f of fs){x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}
+  const m=(y1-y0)*0.28;return {x:x0-m,y:y0-m,w:x1-x0+m*2,h:y1-y0+m*1.5};}
+function imgTag(a,r,ox,oy,cls){return `<img class="${cls||''} ${r.flip?'flip':''}" src="${a.img}" alt="" style="left:${(r.left-ox).toFixed(1)}px;top:${(r.top-oy).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px">`;}
+function preview(host,slot,pid,mini){
+  const vb=viewBox(slot),W=host.clientWidth||300,k=W/vb.w;host.style.height=Math.round(vb.h*k)+'px';
+  const fr=frameFor(slot,pid),a=pack.people[pid],duo=duoOfP(pid),g=C.game;
+  let h=`<div class="game" style="left:${g.x-vb.x}px;top:${g.y-vb.y}px;width:${g.w}px;height:${g.h}px"></div>`;
+  // 相方（うすく。重なり具合を見るため）
+  const mate=duo.members.find(m=>m!==pid),mf=frameFor(slot,mate),ma=pack.people[mate];
+  const draw=(f,p,id,main)=>{if(!f)return '';const r=p?SaPack.place(f,p,slot.id):null;
+    return (main&&r?imgTag(p,r,vb.x,vb.y,'ghost'):'')
+      +`<div class="clip ${main?'':'partner'}" style="left:${f.x-vb.x}px;top:${f.y-vb.y}px;width:${f.w}px;height:${f.h}px">${r?imgTag(p,r,f.x,f.y):''}</div>`
+      +`<div class="fr ${main?'':'other'}" style="left:${f.x-vb.x}px;top:${f.y-vb.y}px;width:${f.w}px;height:${f.h}px">${main?`<div class="ln" style="top:${f.h*C.guide.head}px"><span>頭</span></div><div class="ln" style="top:${f.h*C.guide.feet}px"><span>足元</span></div>`:''}</div>`;};
+  // 重なりの順は設定の frames の並びどおり（先に書いた枠が奥）
+  for(const f of slot.frames){if(f===mf)h+=draw(mf,ma,mate,false);else if(f===fr)h+=draw(fr,a,pid,true);}
+  host.innerHTML=(mini?`<div class="cap">${esc(C.people[pid])}</div>`:'')+`<div class="pv" style="width:${vb.w}px;height:${vb.h}px;transform:scale(${k})">${h}</div>`;
+  return {k,frame:fr,rect:a&&fr?SaPack.place(fr,a,slot.id):null};
+}
+let PV={k:1,frame:null,rect:null};
+function renderView(){
+  const slot=C.slots.find(s=>s.id===cur.slot),a=pack.people[cur.pid];
+  PV=preview($('view'),slot,cur.pid,false);
+  const o=PV.rect?SaPack.overflow(PV.frame,PV.rect):[];
+  $('ovf').innerHTML=!a?'<div class="warn">この監督の絵がまだありません（①で入れてください）</div>':o.length?`<div class="warn">枠から出ています：${o.join('・')}が切れます</div>`:'<div class="ok">枠の中におさまっています</div>';
+  const t=target();$('nx').value=a?(t.x*100).toFixed(1):'';$('ny').value=a?(t.y*100).toFixed(1):'';$('ns').value=a?(t.s*100).toFixed(0):'';
+  $('mBase').classList.toggle('on',cur.mode==='base');$('mSlot').classList.toggle('on',cur.mode==='slot');
+  $('bDone').classList.toggle('on',!!(a&&a.done[cur.slot]));
+  ['nx','ny','ns','bFlip','bReset','bDone','copyFrom'].forEach(id=>$(id).disabled=!a);
+  document.querySelectorAll('.pad button').forEach(b=>b.disabled=!a);
+}
+// いま動かしている段（土台／この演出だけ）
+function target(){const a=pack.people[cur.pid];if(!a)return SaPack.zero();if(cur.mode==='base')return a.base;return a.slots[cur.slot]||(a.slots[cur.slot]=SaPack.zero());}
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+function nudge(dx,dy,ds){const a=pack.people[cur.pid];if(!a)return;const t=target();
+  t.x=clamp(t.x+dx,-3,3);t.y=clamp(t.y+dy,-3,3);t.s=clamp(t.s*ds,0.1,5);touch();renderView();renderGridLite();}
+
+/* ---- 操作 ---- */
+function renderChips(){
+  $('pchips').innerHTML=PIDS.map(p=>`<button data-p="${p}" class="${p===cur.pid?'on':''}">${esc(C.people[p])}</button>`).join('');
+  $('schips').innerHTML=C.slots.map(s=>`<button data-s="${s.id}" class="${s.id===cur.slot?'on':''}">${esc(s.ja)}</button>`).join('');
+  $('copyFrom').innerHTML='<option value="">えらぶ…</option>'+C.slots.filter(s=>s.id!==cur.slot).map(s=>`<option value="${s.id}">${esc(s.ja)}</option>`).join('');
+}
+$('pchips').onclick=e=>{const p=e.target.closest('button');if(p){cur.pid=p.dataset.p;renderAll();}};
+$('schips').onclick=e=>{const s=e.target.closest('button');if(s){cur.slot=s.dataset.s;renderAll();}};
+$('mBase').onclick=()=>{cur.mode='base';renderView();};$('mSlot').onclick=()=>{cur.mode='slot';renderView();};
+document.querySelector('.pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mv){const [x,y]=b.dataset.mv.split(',').map(Number);nudge(x*0.005,y*0.005,1);}
+  if(b.dataset.sc)nudge(0,0,b.dataset.sc==='1'?1.01:1/1.01);};
+$('bDone').onclick=()=>{const a=pack.people[cur.pid];if(!a)return;if(a.done[cur.slot])delete a.done[cur.slot];else a.done[cur.slot]=true;touch();renderView();renderGrid();};
+const setNum=(id,key,div,lo,hi)=>$(id).onchange=()=>{const a=pack.people[cur.pid];if(!a)return;const v=Number($(id).value);if(!isFinite(v))return renderView();target()[key]=clamp(v/div,lo,hi);touch();renderView();};
+setNum('nx','x',100,-3,3);setNum('ny','y',100,-3,3);setNum('ns','s',100,0.1,5);
+$('bFlip').onclick=()=>{const a=pack.people[cur.pid];if(!a)return;a.base.flip=!a.base.flip;touch();renderView();};
+$('bReset').onclick=()=>{const a=pack.people[cur.pid];if(!a)return;if(cur.mode==='base')a.base={x:0,y:0,s:1,flip:a.base.flip};else delete a.slots[cur.slot];touch();renderView();toast(cur.mode==='base'?'土台の補正をなくしました':'この演出だけの補正をなくしました');};
+$('copyFrom').onchange=()=>{const a=pack.people[cur.pid],from=$('copyFrom').value;if(!a||!from)return;const s=a.slots[from]||SaPack.zero();a.slots[cur.slot]={x:s.x,y:s.y,s:s.s};cur.mode='slot';touch();renderView();
+  toast(C.slots.find(x=>x.id===from).ja+' の補正を写しました');$('copyFrom').value='';};
+// 引きずる・つまむ
+const pts=new Map();let pinch0=0;
+const V=$('view');
+V.addEventListener('pointerdown',e=>{if(!pack.people[cur.pid])return;V.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const [a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);}});
+V.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||!PV.frame)return;
+  if(pts.size===1){const dx=(e.clientX-p.x)/PV.k/PV.frame.h,dy=(e.clientY-p.y)/PV.k/PV.frame.h;p.x=e.clientX;p.y=e.clientY;nudge(dx,dy,1);}
+  else if(pts.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>10&&d>10){nudge(0,0,d/pinch0);pinch0=d;}}});
+const up=e=>{pts.delete(e.pointerId);pinch0=0;};V.addEventListener('pointerup',up);V.addEventListener('pointercancel',up);
+
+/* ---- ③ 一覧 ---- */
+function renderGrid(){
+  let h='<tr><th>監督</th>'+C.slots.map(s=>`<th>${esc(s.ja)}</th>`).join('')+'</tr>';
+  for(const pid of PIDS){const a=pack.people[pid];
+    h+=`<tr><th>${esc(C.people[pid])}</th>`+C.slots.map(s=>{const st=!a?'none':a.done[s.id]?'done':'todo';
+      return `<td class="${st} ${pid===cur.pid&&s.id===cur.slot?'cur':''}"><button data-p="${pid}" data-s="${s.id}" aria-label="${esc(C.people[pid])} ${esc(s.ja)}">${st==='none'?'絵なし':st==='done'?'✓':'未'}</button></td>`;}).join('')+'</tr>';}
+  $('grid').innerHTML=h;
+  const n=PIDS.filter(p=>pack.people[p]).length,total=n*C.slots.length,done=PIDS.reduce((k,p)=>k+(pack.people[p]?Object.keys(pack.people[p].done).length:0),0);
+  $('saveInfo').textContent=`絵：${n}／${PIDS.length}人　合わせ終えた：${done}／${total}か所`+(pack.savedAt?`　前回の書き出し：${new Date(pack.savedAt).toLocaleString()}`:'');
+}
+const renderGridLite=()=>{};   // 動かしている間は一覧を描き直さない（重くなるため）
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur.pid=b.dataset.p;cur.slot=b.dataset.s;renderAll();$('view').scrollIntoView({behavior:'smooth',block:'center'});};
+$('bAll').onclick=()=>{const slot=C.slots.find(s=>s.id===cur.slot);$('all').innerHTML=PIDS.map(p=>`<div class="mini" data-p="${p}"></div>`).join('');
+  $('all').querySelectorAll('.mini').forEach(m=>preview(m,slot,m.dataset.p,true));};
+
+/* ---- ④ ファイル ---- */
+$('bExport').onclick=()=>{if(!Object.keys(pack.people).length)return toast('まだ絵がありません',true);const r=SaPack.exportFile(pack);pack.savedAt=r.savedAt;dirty=false;$('dirty').classList.remove('on');SaPack.saveLocal(pack);renderGrid();toast('書き出しました：'+r.name);};
+$('fImport').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{pack=await SaPack.importFile(f);await SaPack.saveLocal(pack);dirty=false;$('dirty').classList.remove('on');renderAll();toast('読み込みました（絵 '+Object.keys(pack.people).length+'人ぶん）');}catch(x){toast(x.message,true);}e.target.value='';};
+
+function renderAll(){renderPeople();renderChips();renderView();renderGrid();$('all').innerHTML='';}
+addEventListener('resize',()=>renderView());
+SaPack.loadLocal().then(p=>{pack=p;renderAll();});
+})();
+</script>
+</body></html>

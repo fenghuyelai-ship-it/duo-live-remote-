@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>特殊賞 採点ページ</title>
+<!--
+  DUO Live!! 特殊賞（遠隔版）採点ページ（iPad・PC）
+  点数と履歴の正本はこの端末。表示ページ（視点主さんのOBS）へは VDO.Ninja の部屋で合図を送る。
+  いまは基盤：つなぐ・絵を届ける・採点する・試合後の保存まで。効果音とDUOごとの見た目はこれから。
+-->
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:#f4f6f5;color:#111;-webkit-text-size-adjust:100%}
+header{background:#088a4c;color:#fff;padding:12px 20px;font-weight:800;font-size:20px;border-bottom:4px solid #e3142d;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header a{color:#fff;font-size:15px;font-weight:700}
+#lamps{position:sticky;top:0;z-index:5;background:#111;color:#fff;display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 20px;font-size:15px;font-weight:700}
+#lamps i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e3142d;margin-right:6px;vertical-align:-1px}
+#lamps .ok i{background:#3ddc84}#lamps .mid i{background:#ffc940}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.box{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h2{margin:0 0 10px;font-size:18px}h3{margin:14px 0 8px;font-size:16px}
+.muted{color:#555;font-size:14px;line-height:1.6}
+.warn{background:#fff4f4;border:2px solid #e3142d;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:block;font-weight:700;margin:8px 0 4px}
+input[type=text],input[type=password],input[type=number],select{font:inherit;font-size:18px;padding:10px;border:2px solid #bbb;border-radius:10px;min-height:48px}
+input[type=text],input[type=password]{width:100%}input[type=number]{width:96px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+button,.btn{font:inherit;font-weight:800;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid #088a4c;background:#fff;color:#088a4c;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;touch-action:manipulation}
+button.pri{background:#088a4c;color:#fff}button.red{border-color:#e3142d;color:#e3142d}button.arm{background:#e3142d;color:#fff;border-color:#e3142d}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #111;outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+/* 絵 */
+#plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px;font-size:15px}
+#plist div{border:1px solid #ddd;border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px}
+.ok{color:#087a44;font-weight:800}.ng{color:#c0101f;font-weight:800}
+/* 採点 */
+#sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#sides button{min-height:104px;flex-direction:column;gap:2px;font-size:18px;border-width:4px;background:#fff}
+#sides button .n{font-size:24px}#sides button .t{font:900 40px/1 "Arial Black",Impact,sans-serif}
+#sides button.home{border-color:#e3142d;color:#e3142d}#sides button.visitor{border-color:#088a4c;color:#088a4c}
+#sides button.home.on{background:#e3142d;color:#fff}#sides button.visitor.on{background:#088a4c;color:#fff}
+.aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.aw button{min-height:72px;flex-direction:column;font-size:17px;line-height:1.2;border-color:#333;color:#111;padding:4px 6px}
+.aw button small{font-size:13px;font-weight:700;color:#555}
+.aw button.flash{animation:fl .5s}@keyframes fl{0%{background:#ffe45c}100%{background:#fff}}
+body.home .aw button{border-color:#e3142d}body.visitor .aw button{border-color:#088a4c}
+#hist{max-height:320px;overflow:auto;font-size:15px}
+#hist table{border-collapse:collapse;width:100%}#hist td{border-bottom:1px solid #e3e3e3;padding:6px 6px}
+#hist tr.del td{color:#999;text-decoration:line-through}#hist tr.del td:last-child{text-decoration:none}
+#hist button{min-height:40px;font-size:14px;padding:0 10px}
+.sd{font-weight:800}.sd.home{color:#e3142d}.sd.visitor{color:#088a4c}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-size:16px;display:none;z-index:9;max-width:90vw}
+#toast.err{background:#a00d1e}#toast.home{background:#b30f22}#toast.visitor{background:#066b3b}
+</style></head><body>
+<header>特殊賞　採点ページ <a href="adjust.html">立ち絵の位置合わせへ</a></header>
+<div id="lamps"><span id="lVdo"><i></i>部屋：まだ入っていません</span><span id="lDisp"><i></i>表示ページ（OBS）：見つかっていません</span><span id="lImg"><i></i>絵：―</span></div>
+<main>
+  <div class="box" id="joinBox">
+    <h2>① 部屋に入る</h2>
+    <div class="two">
+      <div><label class="f" for="room">部屋の名前（英数字）</label><input type="text" id="room" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+      <div><label class="f" for="pw">合言葉（英数字・大文字小文字を区別）</label><input type="password" id="pw" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="btnJoin">入る</button><button id="btnShowPw">合言葉を見る</button><button id="btnNew">新しい部屋と合言葉を作る</button></div>
+    <div class="row" style="margin-top:10px"><button id="btnDisp">OBSに入れる表示ページのURLをコピー</button><button id="btnOp">ほかの採点する人に渡すリンクをコピー</button></div>
+    <div class="warn" style="margin-top:10px">どちらのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。採点ページを同時に開いて操作するのは1人だけにしてください（点数の正本は、操作している端末です）。</div>
+  </div>
+
+  <div class="box">
+    <h2>② 絵を用意する</h2>
+    <div class="row"><label class="btn" for="fPack">絵のファイルを読み込む</label><input type="file" id="fPack" accept=".json,application/json"><a class="btn" href="adjust.html">位置合わせページを開く</a></div>
+    <div class="muted" style="margin-top:8px" id="packInfo"></div>
+    <div id="plist"></div>
+    <div class="muted" style="margin-top:8px">絵は部屋に入ると自動で表示ページへ届けます。表示ページは届いた絵を覚えるので、読み直しても送り直しは要りません。絵が無い監督は、仮のシルエットで出ます。</div>
+  </div>
+
+  <div class="box">
+    <h2>③ 試合の用意</h2>
+    <div class="two">
+      <div><label class="f" for="selHome">先攻（左・赤）</label><select id="selHome" style="width:100%"></select></div>
+      <div><label class="f" for="selVisitor">後攻（右・緑）</label><select id="selVisitor" style="width:100%"></select></div>
+    </div>
+    <label class="f" for="matchName">試合の名前（記録用）</label><input type="text" id="matchName" maxlength="60" placeholder="例：準決勝 第1試合">
+    <h3>見た目を確かめる（点は入りません）</h3>
+    <div class="row" id="tests"></div>
+    <h3>表示する時間</h3>
+    <div class="row"><span><b>通常の加点</b> <select id="secAward"></select></span><span><b>チャレンジの演出</b> <select id="secChal"></select></span></div>
+    <details style="margin-top:10px"><summary style="font-weight:800;font-size:16px;min-height:44px;display:flex;align-items:center;cursor:pointer">賞ごとに変える（何度も出る賞を短く、など）</summary><div id="secBy" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:8px"></div></details>
+    <div class="muted" style="margin-top:6px">ここで選んだ秒数は、この端末が覚えます。連続で出たときは、前の表示が終わってから次が出ます。</div>
+    <div class="row" style="margin-top:10px"><button id="btnReload">表示ページ（OBS）を読み直してもらう</button></div>
+  </div>
+
+  <div class="box">
+    <h2>④ 採点</h2>
+    <div id="sides"></div>
+    <div class="row" style="margin-top:10px">
+      <span><b>順位点</b>　先攻 <input type="number" id="rkH" inputmode="numeric"> 後攻 <input type="number" id="rkV" inputmode="numeric"></span>
+      <span><b>DUOポイント</b>　先攻 <input type="number" id="dpH" inputmode="numeric"> 後攻 <input type="number" id="dpV" inputmode="numeric"></span>
+    </div>
+    <div id="awards"></div>
+    <div class="row" style="margin-top:12px"><button class="red" id="btnUndo">直前の1件を取り消す</button></div>
+    <h3>履歴</h3>
+    <div id="hist"></div>
+  </div>
+
+  <div class="box">
+    <h2>⑤ 試合のあと・落ちたとき</h2>
+    <div class="row"><button class="pri" id="btnSave">結果を保存（ファイル）</button><label class="btn" for="fResult">結果を読み込んで続きから</label><input type="file" id="fResult" accept=".json,application/json"><button class="red" id="btnClear">履歴を消して次の試合へ</button></div>
+    <div class="muted" style="margin-top:8px">点数と履歴はこの端末が自動で覚えます。イニングの区切りで「結果を保存」もしておくと、端末を替えても続きから再開できます。</div>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script src="../vdo_common.js"></script>
+<script src="sa_config.js"></script>
+<script src="sa_link.js"></script>
+<script src="sa_pack.js"></script>
+<script>
+(function(){
+const C=window.SA_CONFIG,$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SIDES=['home','visitor'],SIDE_JA={home:'先攻',visitor:'後攻'};
+const LOCAL=new URLSearchParams(location.search).get('local')==='1';
+const K_ROOM='duoLiveRemote_v1',K_GAME='duoSA_ctl_v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),nowIso=()=>new Date().toISOString();
+const int=(v,d=0)=>{v=Math.round(Number(String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))));return isFinite(v)?Math.min(9999,Math.max(-9999,v)):d;};
+const toast=(t,err,side)=>{const e=$('toast');e.textContent=t;e.className=(err?'err ':'')+(side||'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',err?4500:2800);};
+const award=id=>C.awards.find(a=>a.id===id),duo=id=>C.duos.find(d=>d.id===id)||{id:'',name:'（未設定）',members:[]};
+
+/* ---- 試合の状態（この端末が正本） ---- */
+function newGame(){return {matchName:'',sessionStart:nowIso(),sides:{home:C.duos[0].id,visitor:C.duos[1].id},rank:{home:0,visitor:0},duoPt:{home:0,visitor:0},history:[]};}
+function sanitizeGame(g){const o=newGame();if(!g||typeof g!=='object')return o;
+  o.matchName=String(g.matchName||'').slice(0,60);if(!isNaN(new Date(g.sessionStart)))o.sessionStart=String(g.sessionStart);
+  SIDES.forEach(s=>{if(g.sides&&C.duos.some(d=>d.id===g.sides[s]))o.sides[s]=g.sides[s];o.rank[s]=int(g.rank&&g.rank[s]);o.duoPt[s]=int(g.duoPt&&g.duoPt[s]);});
+  o.history=(Array.isArray(g.history)?g.history:[]).filter(h=>h&&SIDES.includes(h.side)&&award(h.awardId)).map(h=>({id:String(h.id||uid()).replace(/[^\w-]/g,'').slice(0,40)||uid(),at:isNaN(new Date(h.at))?nowIso():String(h.at),side:h.side,awardId:h.awardId,
+    label:String(h.label||award(h.awardId).label),points:int(h.pointsIfAwarded??h.points),threshold:Math.max(1,int(h.threshold,1)),deleted:!!h.deleted}));
+  return o;}
+let st={rev:0,game:newGame()},pack=SaPack.emptyPack(),side=null;
+try{const o=JSON.parse(localStorage.getItem(K_GAME)||'null');if(o&&o.game)st={rev:int(o.rev),game:sanitizeGame(o.game)};}catch(e){}
+function derive(g=st.game){
+  const counts={home:{},visitor:{}},given={home:{},visitor:{}},special={home:0,visitor:0},rows={};
+  for(const h of g.history){
+    if(h.deleted){rows[h.id]={deleted:true};continue;}
+    const max=(award(h.awardId)||{}).maxPerGame,th=h.threshold||1;
+    if(max&&(given[h.side][h.awardId]||0)>=max){rows[h.id]={capped:true,n:counts[h.side][h.awardId]||0,th,pts:0};continue;}
+    let c=(counts[h.side][h.awardId]||0)+1;const awarded=c>=th;
+    if(awarded){c=0;given[h.side][h.awardId]=(given[h.side][h.awardId]||0)+1;special[h.side]+=h.points;}
+    counts[h.side][h.awardId]=c;rows[h.id]={awarded,n:awarded?th:c,th,pts:awarded?h.points:0};
+  }
+  const total={};SIDES.forEach(s=>total[s]=g.rank[s]+g.duoPt[s]+special[s]);
+  return {counts,given,special,total,rows};
+}
+const dispState=()=>({rev:st.rev,sides:st.game.sides,totals:derive().total,people:SaPack.meta(pack)});
+function sendState(){link&&link.send({t:'state',to:'display',state:dispState()});}
+function commit(){st.rev++;try{localStorage.setItem(K_GAME,JSON.stringify(st));}catch(e){toast('この端末に覚えられませんでした。「結果を保存」をしてください',true);}sendState();render();}
+
+/* ---- つなぐ ---- */
+let link=null,room='',pw='',disp=null,sendProg={};
+const h0=DuoVdo.readHash();let saved={};try{saved=JSON.parse(localStorage.getItem(K_ROOM)||'{}');}catch(e){}
+$('room').value=h0.room||saved.room||'';$('pw').value=h0.pw||saved.pw||'';
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+function join(){
+  room=DuoVdo.clean($('room').value.trim());pw=DuoVdo.cleanPw($('pw').value.trim());$('room').value=room;$('pw').value=pw;
+  if(!room||(!pw&&!LOCAL)){toast('部屋の名前と合言葉の両方を入れてください',true);return;}
+  try{localStorage.setItem(K_ROOM,JSON.stringify({room,pw}));}catch(e){}
+  if(link)link.close();disp=null;sendProg={};
+  link=SaLink.open({room,pw,role:'control',local:LOCAL,onMsg});
+  lamp('lVdo',LOCAL?'ok':'mid',LOCAL?'部屋：確認用（同じブラウザの中）':'部屋：つないでいます…');
+  if(link.iframe)link.iframe.onload=()=>lamp('lVdo','ok','部屋：入りました（'+room+'）');
+  link.send({t:'cmd',to:'display',cmd:'ping'});renderLamps();
+}
+function onMsg(m){
+  if(m.t!=='hello'&&m.t!=='status')return;
+  disp={at:Date.now(),rev:m.rev,have:new Set(m.have||[]),playing:m.playing,queue:m.queue||0};
+  if(m.t==='hello'||m.rev!==st.rev)sendState();      // 表示ページが読み直された・版がずれた → 正本を送り直す
+  feedAssets();renderLamps();
+}
+// 足りない絵を1枚ずつ届ける
+function feedAssets(){
+  if(!link||!disp||link.sending().length)return;
+  for(const pid in pack.people){const a=pack.people[pid];if(disp.have.has(a.hash))continue;
+    sendProg[pid]=0;
+    link.pushAsset(a.hash,a.img,p=>{sendProg[pid]=p;renderLamps();},ok=>{delete sendProg[pid];if(ok)disp&&disp.have.add(a.hash);renderLamps();feedAssets();});
+    return;}
+}
+function lamp(id,cls,text){const e=$(id);e.className=cls;e.innerHTML='<i></i>'+esc(text);}
+function renderLamps(){
+  const alive=disp&&Date.now()-disp.at<7000;
+  lamp('lDisp',alive?(disp.rev===st.rev?'ok':'mid'):'',!link?'表示ページ（OBS）：部屋に入ってください':alive?('表示ページ（OBS）：つながっています'+(disp.playing?'（演出中）':'')):disp?'表示ページ（OBS）：返事がありません':'表示ページ（OBS）：見つかっていません');
+  const ids=Object.keys(pack.people),got=alive?ids.filter(p=>disp.have.has(pack.people[p].hash)).length:0;
+  lamp('lImg',!ids.length?'mid':alive&&got===ids.length?'ok':alive?'mid':'',!ids.length?'絵：まだ読み込んでいません':alive?`絵：${got}／${ids.length} 届いた`:`絵：${ids.length}人ぶん（表示ページ待ち）`);
+  $('plist').innerHTML=C.duos.flatMap(d=>d.members).map(pid=>{const a=pack.people[pid];
+    const s=!a?'<span class="ng">絵なし</span>':pid in sendProg?`送信中 ${Math.round(sendProg[pid]*100)}%`:alive&&disp.have.has(a.hash)?'<span class="ok">○ 届いた</span>':'待ち';
+    return `<div><span>${esc(C.people[pid])}</span><span>${s}</span></div>`;}).join('');
+}
+setInterval(()=>{if(link&&(!disp||Date.now()-disp.at>4000))link.send({t:'cmd',to:'display',cmd:'ping'});renderLamps();},2500);
+
+$('btnJoin').onclick=join;
+$('btnShowPw').onclick=()=>{const p=$('pw');p.type=p.type==='password'?'text':'password';$('btnShowPw').textContent=p.type==='password'?'合言葉を見る':'合言葉をかくす';};
+$('btnNew').onclick=()=>{$('room').value='duo-'+DuoVdo.randomWord(8);$('pw').value=DuoVdo.randomWord(16);$('pw').type='text';$('btnShowPw').textContent='合言葉をかくす';toast('新しい部屋と合言葉を作りました。［入る］を押してください');};
+const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+async function copy(url,msg){const r=DuoVdo.clean($('room').value),p=DuoVdo.cleanPw($('pw').value);if(!r||!p){toast('先に部屋の名前と合言葉を入れてください',true);return;}
+  const full=url+DuoVdo.makeHash(r,p);try{await navigator.clipboard.writeText(full);toast(msg);}catch(e){prompt('このリンクをコピーしてください',full);}}
+$('btnDisp').onclick=()=>copy(base+'display.html','OBSに入れる表示ページのURLをコピーしました（1920×1080のブラウザソース）');
+$('btnOp').onclick=()=>copy(base,'採点する人に渡すリンクをコピーしました');
+
+/* ---- 絵 ---- */
+function setPack(p){pack=p;const n=Object.keys(p.people).length;
+  $('packInfo').textContent=n?`この端末にある絵：${n}人ぶん`+(p.savedAt?`（書き出し：${new Date(p.savedAt).toLocaleString()}）`:'（まだ書き出していません）'):'この端末には、まだ絵がありません。位置合わせページで作ったファイルを読み込んでください。';
+  sendState();feedAssets();renderLamps();}
+$('fPack').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const p=await SaPack.importFile(f);await SaPack.saveLocal(p);setPack(p);toast('絵を読み込みました（'+Object.keys(p.people).length+'人ぶん）');}catch(x){toast(x.message,true);}e.target.value='';};
+
+/* ---- 表示する時間（この端末が覚える） ---- */
+const K_SET='duoSA_ctl_set_v1',SECS=[3,4,5,6,7,8,10];
+const okSec=v=>SECS.includes(Number(v))?Number(v):0;
+let SET={secAward:C.awardSec||C.cutSec,secChal:C.cutSec,by:{}};
+try{const o=JSON.parse(localStorage.getItem(K_SET)||'null');if(o){SET.secAward=okSec(o.secAward)||C.awardSec||C.cutSec;SET.secChal=okSec(o.secChal)||C.cutSec;for(const a of C.awards){const v=okSec(o.by&&o.by[a.id]);if(v)SET.by[a.id]=v;}}}catch(e){}
+const saveSet=()=>{try{localStorage.setItem(K_SET,JSON.stringify(SET));}catch(e){}};
+const secFor=a=>SET.by[a.id]||(a.cutin?SET.secChal:SET.secAward);
+function renderSecs(){
+  const o=(sel,first)=>(first?`<option value="">${first}</option>`:'')+SECS.map(n=>`<option value="${n}" ${n===sel?'selected':''}>${n}秒</option>`).join('');
+  $('secAward').innerHTML=o(SET.secAward);$('secChal').innerHTML=o(SET.secChal);
+  $('secBy').innerHTML=C.awards.map(a=>`<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #ddd;border-radius:8px;padding:4px 8px;font-weight:700;font-size:15px">${esc(a.label)}<select data-aw="${a.id}" style="flex:none;min-height:44px;font-size:16px;padding:4px">${o(SET.by[a.id],`おまかせ（${a.cutin?SET.secChal:SET.secAward}秒）`)}</select></label>`).join('');
+}
+$('secAward').onchange=e=>{SET.secAward=okSec(e.target.value)||C.awardSec||C.cutSec;saveSet();renderSecs();};
+$('secChal').onchange=e=>{SET.secChal=okSec(e.target.value)||C.cutSec;saveSet();renderSecs();};
+$('secBy').onchange=e=>{const id=e.target.dataset.aw;if(!id)return;const v=okSec(e.target.value);if(v)SET.by[id]=v;else delete SET.by[id];saveSet();};
+renderSecs();
+
+/* ---- 2回押し（取り消せない操作） ---- */
+let arm=null;
+function armed(btn,label,fn){if(arm&&arm.btn===btn){clearTimeout(arm.t);btn.classList.remove('arm');btn.textContent=arm.orig;arm=null;fn();return;}
+  if(arm){clearTimeout(arm.t);arm.btn.classList.remove('arm');arm.btn.textContent=arm.orig;}
+  arm={btn,orig:btn.textContent,t:setTimeout(()=>{btn.classList.remove('arm');btn.textContent=arm.orig;arm=null;},3000)};btn.classList.add('arm');btn.textContent=label;}
+
+/* ---- 試合の用意 ---- */
+const opts=sel=>C.duos.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':''}>${esc(d.name)}（${d.members.map(m=>esc(C.people[m])).join('・')}）</option>`).join('');
+function setSide(s,id){const o=s==='home'?'visitor':'home';if(st.game.sides[o]===id)st.game.sides[o]=st.game.sides[s];st.game.sides[s]=id;commit();}
+$('selHome').onchange=e=>setSide('home',e.target.value);$('selVisitor').onchange=e=>setSide('visitor',e.target.value);
+$('matchName').onchange=e=>{st.game.matchName=e.target.value.slice(0,60);commit();};
+$('tests').innerHTML=C.slots.map(s=>`<button data-slot="${s.id}">${esc(s.ja)}</button>`).join('')+'<button data-slot="">通常の加点（赤リボン）</button><button data-slot="" data-long="1">赤リボン・長い名前</button><button data-slot="" data-diff="1">訂正</button><button data-slot="" data-style="hop">文字だけ案（試作）</button>';
+$('tests').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!link)return toast('先に部屋に入ってください',true);
+  const s=side||'home',slot=b.dataset.slot;
+  link.send({t:'cut',to:'display',item:{id:uid(),test:true,kind:slot?'challenge':b.dataset.diff?'correct':'award',diff:-4,style:b.dataset.style||'',sec:slot?SET.secChal:SET.secAward,side:s,slot,atk:s,label:slot?C.slots.find(x=>x.id===slot).ja:b.dataset.long?'逆転サヨナラHR':'ホームラン',points:slot?0:b.dataset.long?6:4}});
+  toast('見本を送りました（'+SIDE_JA[s]+'・点は入りません）');};
+$('btnReload').onclick=()=>{if(!link)return toast('先に部屋に入ってください',true);link.send({t:'cmd',to:'display',cmd:'reload'});toast('読み直しをお願いしました');};
+
+/* ---- 採点 ---- */
+let lockAt=0,lockId='';
+function lastCall(test){return [...st.game.history].reverse().find(h=>!h.deleted&&test(h,(award(h.awardId)||{}).cutin));}
+function cutFor(a,s){
+  const it={id:uid(),side:s,label:a.label,points:a.points,sec:secFor(a)};
+  if(!a.cutin)return Object.assign(it,{kind:'award'});
+  it.kind='challenge';it.slot=a.cutin;
+  if(a.cutin==='success'){const h=lastCall((h,c)=>h.side===s&&['attack','defence','wild'].includes(c));it.call=h?award(h.awardId).cutin:'attack';}   // 成功は、そのDUOの直前の宣言の種類を添える
+  if(a.cutin==='turning'){const h=lastCall((h,c)=>c==='attack');it.atk=h?h.side:s;}   // 攻撃側はアタック宣言の履歴から
+  return it;
+}
+function press(id){
+  const a=award(id);if(!a)return;
+  if(!side){toast('先に上の「先攻」か「後攻」を選んでください',true);return;}
+  const now=Date.now();if(now-lockAt<(lockId===id?700:150))return;lockAt=now;lockId=id;   // 二度押し防止
+  const s=side,d0=derive();
+  if(a.maxPerGame&&(d0.given[s][a.id]||0)>=a.maxPerGame){toast(`${a.label}は1試合${a.maxPerGame}回までです（${SIDE_JA[s]}は上限）`,true);return;}
+  if(!st.game.history.length)st.game.sessionStart=nowIso();
+  const h={id:uid(),at:nowIso(),side:s,awardId:a.id,label:a.label,points:a.points,threshold:a.threshold,deleted:false};
+  st.game.history.push(h);const r=derive().rows[h.id];
+  commit();
+  const nm=duo(st.game.sides[s]).name;
+  if(r.awarded){link&&link.send({t:'cut',to:'display',item:cutFor(a,s)});toast(`${SIDE_JA[s]}（${nm}）：${a.label}${a.points?` ＋${a.points}pt`:''}`,false,s);}
+  else toast(`${SIDE_JA[s]}（${nm}）：${a.label} カウント ${r.n}/${r.th}（あと${r.th-r.n}）`,false,s);
+  if(!link)toast('部屋に入っていないので、表示ページには届いていません（点は記録しました）',true);
+  const btn=document.querySelector(`.aw button[data-id="${a.id}"]`);if(btn){btn.classList.remove('flash');void btn.offsetWidth;btn.classList.add('flash');}
+}
+function toggleDelete(hid){const h=st.game.history.find(x=>x.id===hid);if(!h)return;
+  const before=derive();h.deleted=!h.deleted;const after=derive();commit();
+  SIDES.forEach(s=>{const diff=after.total[s]-before.total[s];if(diff&&link)link.send({t:'cut',to:'display',item:{id:uid(),kind:'correct',side:s,label:h.label,diff}});});
+  toast(h.deleted?`履歴を取り消しました（${SIDE_JA[h.side]}：${h.label}）`:`履歴を戻しました（${SIDE_JA[h.side]}：${h.label}）`);}
+$('btnUndo').onclick=()=>{const h=[...st.game.history].reverse().find(x=>!x.deleted);if(!h)return toast('取り消せる履歴がありません',true);toggleDelete(h.id);};
+$('sides').onclick=e=>{const b=e.target.closest('button');if(b){side=b.dataset.side;render();}};
+$('awards').onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.id);};
+$('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=st.game.history.find(x=>x.id===b.dataset.h);if(!h)return;
+  if(h.deleted)toggleDelete(h.id);else armed(b,'もう一度で取消',()=>toggleDelete(h.id));};
+[['rkH','rank','home'],['rkV','rank','visitor'],['dpH','duoPt','home'],['dpV','duoPt','visitor']].forEach(([id,k,s])=>$(id).onchange=()=>{st.game[k][s]=int($(id).value);commit();});
+
+/* ---- 保存・読み込み ---- */
+function resultJSON(){const d=derive(),g=st.game;const o={kind:'duo-sa-result',v:1,matchName:g.matchName,sessionStart:g.sessionStart,sides:g.sides,duos:{},history:[]};
+  SIDES.forEach(s=>o.duos[s]={id:g.sides[s],name:duo(g.sides[s]).name,rank:g.rank[s],duoPoint:g.duoPt[s],special:d.special[s],total:d.total[s]});
+  o.history=g.history.map(h=>{const r=d.rows[h.id]||{};return {id:h.id,at:h.at,elapsedSec:Math.max(0,Math.round((new Date(h.at)-new Date(g.sessionStart))/1000)),side:h.side,duo:duo(g.sides[h.side]).name,awardId:h.awardId,label:h.label,
+    points:r.pts||0,pointsIfAwarded:h.points,threshold:h.threshold,count:r.n||0,awarded:!!r.awarded,capped:!!r.capped,deleted:!!h.deleted};});return o;}
+$('btnSave').onclick=()=>{const z=n=>String(n).padStart(2,'0'),d=new Date(),nm=(st.game.matchName||'shiai').replace(/[^\p{L}\p{N}_-]+/gu,'_').slice(0,30);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(resultJSON(),null,1)],{type:'application/json'}));
+  a.download=`tokushusho_${nm}_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);toast('結果を保存しました');};
+$('fResult').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.history)||!o.duos)throw 0;
+    st.game=sanitizeGame({matchName:o.matchName,sessionStart:o.sessionStart,sides:o.sides,rank:{home:o.duos.home.rank,visitor:o.duos.visitor.rank},duoPt:{home:o.duos.home.duoPoint,visitor:o.duos.visitor.duoPoint},history:o.history});
+    commit();toast('結果を読み込みました（履歴 '+st.game.history.length+'件）');}catch(x){toast('結果のファイルを読めませんでした',true);}e.target.value='';};
+$('btnClear').onclick=e=>armed(e.currentTarget,'もう一度押すと消えます',()=>{const sides=st.game.sides;st.game=newGame();st.game.sides=sides;side=null;commit();toast('履歴を消しました。次の試合の名前を入れてください');});
+
+/* ---- 描く ---- */
+function render(){
+  const g=st.game,d=derive();document.body.className=side||'';
+  $('selHome').innerHTML=opts(g.sides.home);$('selVisitor').innerHTML=opts(g.sides.visitor);
+  if(document.activeElement!==$('matchName'))$('matchName').value=g.matchName;
+  [['rkH','rank','home'],['rkV','rank','visitor'],['dpH','duoPt','home'],['dpV','duoPt','visitor']].forEach(([id,k,s])=>{if(document.activeElement!==$(id))$(id).value=g[k][s];});
+  $('sides').innerHTML=SIDES.map(s=>`<button data-side="${s}" class="${s} ${side===s?'on':''}"><span>${SIDE_JA[s]}</span><span class="n">${esc(duo(g.sides[s]).name)}</span><span class="t">${d.total[s]}</span></button>`).join('');
+  const groups=[...new Set(C.awards.map(a=>a.group))];
+  $('awards').innerHTML=groups.map(gr=>`<h3>${esc(gr)}</h3><div class="aw">`+C.awards.filter(a=>a.group===gr).map(a=>{
+    const n=side?(d.counts[side][a.id]||0):0,gv=side?(d.given[side][a.id]||0):0,full=!!(a.maxPerGame&&gv>=a.maxPerGame);
+    const sub=[a.points?`＋${a.points}pt`:'演出のみ',a.threshold>1?`${n}/${a.threshold}`:'',a.maxPerGame?`${gv}/${a.maxPerGame}回`:''].filter(Boolean).join('　');
+    return `<button data-id="${a.id}" ${full?'disabled':''} title="${esc(a.note||'')}">${esc(a.label)}<small>${sub}</small></button>`;}).join('')+'</div>').join('');
+  const rows=[...g.history].reverse().map(h=>{const r=d.rows[h.id]||{},t=new Date(h.at).toLocaleTimeString();
+    const res=h.deleted?'取消':r.capped?'上限':r.awarded?(h.points?`＋${h.points}pt`:'演出'):`${r.n}/${r.th}`;
+    return `<tr class="${h.deleted?'del':''}"><td>${t}</td><td class="sd ${h.side}">${SIDE_JA[h.side]}</td><td>${esc(h.label)}</td><td>${res}</td><td><button data-h="${h.id}" class="${h.deleted?'':'red'}">${h.deleted?'戻す':'取消'}</button></td></tr>`;}).join('');
+  $('hist').innerHTML=rows?`<table>${rows}</table>`:'<div class="muted">まだありません</div>';
+  renderLamps();
+}
+render();
+// 絵を読み込んでから部屋に入る（空のまま入ると、表示ページが覚えている絵を「使わない絵」として捨ててしまうため）
+SaPack.loadLocal().then(p=>{setPack(p);if($('room').value&&($('pw').value||LOCAL))join();});
+})();
+</script>
+</body></html>
