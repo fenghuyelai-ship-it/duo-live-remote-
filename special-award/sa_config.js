@@ -7,7 +7,7 @@ window.SA_CONFIG = {
   // 試合画面の枠（duo_live_match_frame.html）と同じ配置
   game: { x: 240, y: 104, w: 1440, h: 810 },
   duoP: { home: { x: 40, y: 308, w: 160, h: 130 }, visitor: { x: 1720, y: 308, w: 160, h: 130 } },
-  cutSec: 5, correctSec: 2,
+  cutSec: 5, correctSec: 2,   // cutSec は既定の秒数。採点ページの「表示する時間」で、通常の加点・チャレンジ・賞ごとに選べる
   // 通常の加点の見た目：'plain'＝仮の帯／'pop'＝ぽぽぽん案（試作。採用するかはお嬢の判断待ち）
   awardStyle: 'plain',
 
@@ -53,7 +53,7 @@ window.SA_CONFIG = {
     { id: 'triple', label: 'スリーベース', points: 2, threshold: 1, group: '試合中' },
     { id: 'steal', label: '盗塁', points: 1, threshold: 1, group: '試合中', maxPerGame: 5, note: '1試合5ptまで' },
     { id: 'strikeout', label: '奪三振', points: 1, threshold: 3, group: '試合中', note: 'DUO合計3個で1pt' },
-    { id: 'assist', label: '捕殺', points: 2, threshold: 1, group: '試合中', note: '盗塁阻止・外野からの送球でアウト' },
+    { id: 'assist', label: '補殺', points: 2, threshold: 1, group: '試合中', note: '盗塁阻止・外野からの送球でアウト' },
     { id: 'fineplay', label: 'ファインプレー', points: 2, threshold: 1, group: '試合中' },
     { id: 'pinch_hit', label: '代打成功', points: 5, threshold: 1, group: '試合中', note: '安打・得点・出塁のどれかで成功' },
     { id: 'sayonara_hr', label: 'サヨナラHR', points: 5, threshold: 1, group: '試合中', note: 'HRボタンは押さない（4＋1）' },

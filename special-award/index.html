@@ -85,6 +85,10 @@ body.home .aw button{border-color:#e3142d}body.visitor .aw button{border-color:#
     <label class="f" for="matchName">試合の名前（記録用）</label><input type="text" id="matchName" maxlength="60" placeholder="例：準決勝 第1試合">
     <h3>見た目を確かめる（点は入りません）</h3>
     <div class="row" id="tests"></div>
+    <h3>表示する時間</h3>
+    <div class="row"><span><b>通常の加点</b> <select id="secAward"></select></span><span><b>チャレンジの演出</b> <select id="secChal"></select></span></div>
+    <details style="margin-top:10px"><summary style="font-weight:800;font-size:16px;min-height:44px;display:flex;align-items:center;cursor:pointer">賞ごとに変える（何度も出る賞を短く、など）</summary><div id="secBy" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:8px"></div></details>
+    <div class="muted" style="margin-top:6px">ここで選んだ秒数は、この端末が覚えます。連続で出たときは、前の表示が終わってから次が出ます。</div>
     <div class="row" style="margin-top:10px"><button id="btnReload">表示ページ（OBS）を読み直してもらう</button></div>
   </div>
 
@@ -207,6 +211,23 @@ function setPack(p){pack=p;const n=Object.keys(p.people).length;
   sendState();feedAssets();renderLamps();}
 $('fPack').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const p=await SaPack.importFile(f);await SaPack.saveLocal(p);setPack(p);toast('絵を読み込みました（'+Object.keys(p.people).length+'人ぶん）');}catch(x){toast(x.message,true);}e.target.value='';};
 
+/* ---- 表示する時間（この端末が覚える） ---- */
+const K_SET='duoSA_ctl_set_v1',SECS=[3,4,5,6,7,8,10];
+const okSec=v=>SECS.includes(Number(v))?Number(v):0;
+let SET={secAward:C.cutSec,secChal:C.cutSec,by:{}};
+try{const o=JSON.parse(localStorage.getItem(K_SET)||'null');if(o){SET.secAward=okSec(o.secAward)||C.cutSec;SET.secChal=okSec(o.secChal)||C.cutSec;for(const a of C.awards){const v=okSec(o.by&&o.by[a.id]);if(v)SET.by[a.id]=v;}}}catch(e){}
+const saveSet=()=>{try{localStorage.setItem(K_SET,JSON.stringify(SET));}catch(e){}};
+const secFor=a=>SET.by[a.id]||(a.cutin?SET.secChal:SET.secAward);
+function renderSecs(){
+  const o=(sel,first)=>(first?`<option value="">${first}</option>`:'')+SECS.map(n=>`<option value="${n}" ${n===sel?'selected':''}>${n}秒</option>`).join('');
+  $('secAward').innerHTML=o(SET.secAward);$('secChal').innerHTML=o(SET.secChal);
+  $('secBy').innerHTML=C.awards.map(a=>`<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #ddd;border-radius:8px;padding:4px 8px;font-weight:700;font-size:15px">${esc(a.label)}<select data-aw="${a.id}" style="flex:none;min-height:44px;font-size:16px;padding:4px">${o(SET.by[a.id],`おまかせ（${a.cutin?SET.secChal:SET.secAward}秒）`)}</select></label>`).join('');
+}
+$('secAward').onchange=e=>{SET.secAward=okSec(e.target.value)||C.cutSec;saveSet();renderSecs();};
+$('secChal').onchange=e=>{SET.secChal=okSec(e.target.value)||C.cutSec;saveSet();renderSecs();};
+$('secBy').onchange=e=>{const id=e.target.dataset.aw;if(!id)return;const v=okSec(e.target.value);if(v)SET.by[id]=v;else delete SET.by[id];saveSet();};
+renderSecs();
+
 /* ---- 2回押し（取り消せない操作） ---- */
 let arm=null;
 function armed(btn,label,fn){if(arm&&arm.btn===btn){clearTimeout(arm.t);btn.classList.remove('arm');btn.textContent=arm.orig;arm=null;fn();return;}
@@ -218,10 +239,10 @@ const opts=sel=>C.duos.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':'
 function setSide(s,id){const o=s==='home'?'visitor':'home';if(st.game.sides[o]===id)st.game.sides[o]=st.game.sides[s];st.game.sides[s]=id;commit();}
 $('selHome').onchange=e=>setSide('home',e.target.value);$('selVisitor').onchange=e=>setSide('visitor',e.target.value);
 $('matchName').onchange=e=>{st.game.matchName=e.target.value.slice(0,60);commit();};
-$('tests').innerHTML=C.slots.map(s=>`<button data-slot="${s.id}">${esc(s.ja)}</button>`).join('')+'<button data-slot="">通常の加点（仮の帯）</button><button data-slot="" data-style="pop">通常の加点（ぽぽぽん案）</button><button data-slot="" data-style="pop" data-long="1">ぽぽぽん案・長い名前</button><button data-slot="" data-style="pop" data-stamp="1">ぽぽぽん案・スタンプあり</button>';
+$('tests').innerHTML=C.slots.map(s=>`<button data-slot="${s.id}">${esc(s.ja)}</button>`).join('')+'<button data-slot="">通常の加点（仮の帯）</button><button data-slot="" data-style="pop">通常の加点（ぽぽぽん案）</button><button data-slot="" data-style="pop" data-long="1">ぽぽぽん案・長い名前</button>';
 $('tests').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!link)return toast('先に部屋に入ってください',true);
   const s=side||'home',slot=b.dataset.slot;
-  link.send({t:'cut',to:'display',item:{id:uid(),test:true,kind:slot?'challenge':'award',style:b.dataset.style||'plain',stamp:!!b.dataset.stamp,side:s,slot,atk:s,label:slot?C.slots.find(x=>x.id===slot).ja:b.dataset.long?'逆転サヨナラHR':'ホームラン',points:slot?0:b.dataset.long?6:4}});
+  link.send({t:'cut',to:'display',item:{id:uid(),test:true,kind:slot?'challenge':'award',style:b.dataset.style||'plain',sec:slot?SET.secChal:SET.secAward,side:s,slot,atk:s,label:slot?C.slots.find(x=>x.id===slot).ja:b.dataset.long?'逆転サヨナラHR':'ホームラン',points:slot?0:b.dataset.long?6:4}});
   toast('見本を送りました（'+SIDE_JA[s]+'・点は入りません）');};
 $('btnReload').onclick=()=>{if(!link)return toast('先に部屋に入ってください',true);link.send({t:'cmd',to:'display',cmd:'reload'});toast('読み直しをお願いしました');};
 
@@ -229,7 +250,7 @@ $('btnReload').onclick=()=>{if(!link)return toast('先に部屋に入ってく�
 let lockAt=0,lockId='';
 function lastCall(test){return [...st.game.history].reverse().find(h=>!h.deleted&&test(h,(award(h.awardId)||{}).cutin));}
 function cutFor(a,s){
-  const it={id:uid(),side:s,label:a.label,points:a.points};
+  const it={id:uid(),side:s,label:a.label,points:a.points,sec:secFor(a)};
   if(!a.cutin)return Object.assign(it,{kind:'award'});
   it.kind='challenge';it.slot=a.cutin;
   if(a.cutin==='success'){const h=lastCall((h,c)=>h.side===s&&['attack','defence','wild'].includes(c));it.call=h?award(h.awardId).cutin:'attack';}   // 成功は、そのDUOの直前の宣言の種類を添える

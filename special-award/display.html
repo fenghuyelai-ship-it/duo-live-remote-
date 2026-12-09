@@ -41,7 +41,7 @@ html,body{margin:0;background:transparent;overflow:hidden;font-family:"Noto Sans
 .cut.correct .band{background:#444;align-items:center}
 /* ---- 通常の加点「ぽぽぽん案」（2026-12-09 お嬢の案の試作。同日エージェント3組の講評で手直し）----
    暗めのグラデーションの帯に、浮き出した白い文字が1文字ずつ「ぽ・ぽ・ぽ」と出て、出た瞬間だけ虹色の光が走る。
-   最後に点数が「ぽん」と出て星がひとつ光る。上下の線とDUO名の札は、先攻＝赤／後攻＝緑。
+   最後に点数が「ぽん」と出て星がひとつ光る。サムズアップのスタンプは使わない（2026-12-09 お嬢）。上下の線とDUO名の札は、先攻＝赤／後攻＝緑。
    光るのは文字だけ（画面全体は光らせない）。大きなぼかしは使わない（OBSで重くしない）。 */
 .cut.pop .pband{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:28px;padding:0 96px;--sc:#e3142d;transform-origin:50% 50%;
   background:linear-gradient(100deg,rgba(14,16,34,0) 0%,rgba(14,16,34,.93) 7%,rgba(34,22,60,.95) 50%,rgba(10,30,48,.93) 93%,rgba(10,30,48,0) 100%)}
@@ -75,15 +75,11 @@ html,body{margin:0;background:transparent;overflow:hidden;font-family:"Noto Sans
 @keyframes ptpop{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.3)}80%{transform:scale(.96)}100%{opacity:1;transform:none}}
 .cut.pop .ptb::after{content:attr(data-c);position:absolute;left:0;top:0;text-shadow:none;color:transparent;-webkit-background-clip:text;background-clip:text;
   background-image:linear-gradient(105deg,transparent 42%,#fff 50%,transparent 58%);background-size:300% 100%;opacity:0}
-.cut.pop.on .ptb::after{animation:ptshine .55s linear 2.6s both}
+.cut.pop.on .ptb::after{animation:ptshine .55s linear var(--sh,2.6s) both}
 @keyframes ptshine{0%{opacity:0;background-position:100% 0}10%{opacity:1}90%{opacity:1}100%{opacity:0;background-position:0 0}}
 .cut.pop .pstar{position:absolute;right:-46px;top:-30px;width:72px;height:72px;opacity:0}
 .cut.pop.on .pstar{animation:pstar .4s ease-out both;animation-delay:calc(var(--d) + .14s)}
 @keyframes pstar{0%{opacity:0;transform:scale(0) rotate(0)}45%{opacity:1;transform:scale(1) rotate(25deg)}100%{opacity:0;transform:scale(0) rotate(45deg)}}
-/* スタンプ（使うときだけ。?stamp=1 か、合図の stamp:true） */
-.cut.pop .pstamp{flex:none;width:150px;height:150px;opacity:0}
-.cut.pop.on .pstamp{animation:stpop .4s ease-out both;animation-delay:var(--d)}
-@keyframes stpop{0%{opacity:0;transform:scale(2) rotate(14deg)}60%{opacity:1;transform:scale(.92) rotate(-11deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
 /* 確認用の線 */
 body.guide #stage{outline:2px solid #f0f}
 .g{position:absolute;border:2px dashed #f0f;color:#f0f;font-size:20px;font-weight:700;display:none}
@@ -133,16 +129,11 @@ renderTotals(false);
 /* ---- カットイン ---- */
 // 通常の加点の見た目：'plain'＝仮の帯／'pop'＝ぽぽぽん案。アドレスの ?award=pop でも切り替えられる
 const AWARD_STYLE=q.get('award')||C.awardStyle||'plain';
-// d の形のサムズアップ（左手）のスタンプ。丸いこぶし＝d の丸、立てた親指＝d の縦棒。ふだんは出さない（使うときだけ）
-const STAMP_ON=q.get('stamp')==='1';
-const STAMP_D=`<svg viewBox="0 0 230 230" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round">
-<path d="M150 26c16 0 28 12 28 28v98c0 34-26 56-62 56H96c-34 0-58-24-58-56s24-56 58-56h26V54c0-16 12-28 28-28z" fill="#fff" stroke="#fff" stroke-width="26"/>
-<path d="M150 26c16 0 28 12 28 28v98c0 34-26 56-62 56H96c-34 0-58-24-58-56s24-56 58-56h26V54c0-16 12-28 28-28z" fill="#ffd23f" stroke="#1b1b2f" stroke-width="9"/>
-<path d="M122 98v26M48 134h34M44 158h38M54 182h30" fill="none" stroke="#1b1b2f" stroke-width="6"/>
-<path d="M136 44c4-7 12-9 18-6" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g></svg>`;
 // 点数の横で光る星
 const STAR=`<svg class="pstar" viewBox="0 0 72 72" aria-hidden="true"><path d="M36 2c3 20 14 31 34 34-20 3-31 14-34 34-3-20-14-31-34-34 20-3 31-14 34-34z" fill="#fff"/></svg>`;
 const Q=[];let playing=null;
+// 表示する秒数：採点ページが合図に添えた秒数（3〜10秒）。無ければ設定の既定
+const secOf=it=>{const v=Number(it&&it.sec);return v>=3&&v<=10?v:C.cutSec;};
 const duoOf=id=>C.duos.find(d=>d.id===id)||{id:'',name:'',color:'#333',members:[]};
 const slotOf=id=>C.slots.find(s=>s.id===id);
 function standsHTML(slot,side,atk){
@@ -160,23 +151,23 @@ function cutHTML(it){
   if(it.kind==='correct')return {cls:'correct',sec:C.correctSec,html:`<div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:140px"><div class="lab">訂正　${esc(duo.name)} ${it.diff>0?'＋':''}${esc(it.diff)}pt</div></div>`};
   if(!it.slot&&(it.style||AWARD_STYLE)==='pop'){
     // 賞名は1文字ずつ時間をずらす。点数は同じ行の右に、ひとかたまりで出す。長い名前は文字を小さくして1行におさめる
-    const lab=String(it.label||''),pt=it.points?'＋'+it.points+'pt':'',stamp=it.stamp||STAMP_ON;
+    const lab=String(it.label||''),pt=it.points?'＋'+it.points+'pt':'';
     const units=t=>[...t].reduce((k,c)=>k+(c.charCodeAt(0)<128?0.62:1),0);
-    const W=1180,Hh=236,avail=W-192-(stamp?178:0),ptFs=88,ptW=pt?units(pt)*ptFs+36:0;
+    const W=1180,Hh=236,avail=W-192,ptFs=88,ptW=pt?units(pt)*ptFs+36:0;
     const n=[...lab].length,fs=Math.round(Math.min(100,(avail-ptW)/Math.max(units(lab),1))),step=n>=8?0.06:0.09;
     const l=[...lab].map((c,k)=>`<span class="ch" data-c="${esc(c)}" style="--d:${(0.2+step*k).toFixed(3)}s;font-size:${fs}px">${esc(c)}</span>`).join('');
-    const dP=0.2+step*(n-1)+0.3+0.18,dS=(dP+0.3).toFixed(3);
+    const dP=0.2+step*(n-1)+0.3+0.18,sec=secOf(it);
     const p=pt?`<div class="ptb" data-c="${esc(pt)}" style="--d:${dP.toFixed(3)}s;font-size:${ptFs}px">${esc(pt)}${STAR}</div>`:'';
     const x=g.x+(g.w-W)/2,y=g.y+36;
-    return {cls:'pop',sec:C.cutSec,html:`<div class="pband ${it.side==='visitor'?'visitor':'home'}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px">${stamp?`<div class="pstamp" style="--d:${dS}s">${STAMP_D}</div>`:''}<div class="ptxt"><div class="pwho">${esc(duo.name)}</div><div class="prow"><div class="pline">${l}</div>${p}</div></div></div>`};
+    return {cls:'pop',sec,html:`<div class="pband ${it.side==='visitor'?'visitor':'home'}" style="--sh:${Math.max(dP+0.5,Math.min(2.6,sec-1.2)).toFixed(2)}s;left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><div class="ptxt"><div class="pwho">${esc(duo.name)}</div><div class="prow"><div class="pline">${l}</div>${p}</div></div></div>`};
   }
   const slot=it.slot&&slotOf(it.slot);
-  if(!slot)return {cls:'award',sec:C.cutSec,html:`<div class="band" style="left:${g.x+320}px;top:${g.y+24}px;width:800px;height:300px"><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`};
+  if(!slot)return {cls:'award',sec:secOf(it),html:`<div class="band" style="left:${g.x+320}px;top:${g.y+24}px;width:800px;height:300px"><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`};
   const two=slot.id==='turning';
   const band=two
     ?`<div class="vs" style="left:${g.x+g.w/2-150}px;top:${g.y+250}px">VS</div><div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:150px;align-items:center"><div class="lab">${esc(slot.label)}</div></div>`
     :`<div class="band" style="left:${g.x+560}px;top:${g.y+230}px;width:${g.w-560}px;height:420px"><div class="slot">${esc(slot.label)}</div><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`;
-  return {cls:'chal',sec:C.cutSec,html:`<div class="veil" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px"></div>${band}${standsHTML(slot,it.side,it.atk)}<div class="mock">仮の見た目（基盤）</div>`};
+  return {cls:'chal',sec:secOf(it),html:`<div class="veil" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px"></div>${band}${standsHTML(slot,it.side,it.atk)}<div class="mock">仮の見た目（基盤）</div>`};
 }
 function next(){
   if(playing||!Q.length)return;const it=Q.shift(),r=cutHTML(it),duo=duoOf(S.sides[it.side]);
