@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<title>特殊賞 表示ページ</title>
+<!--
+  DUO Live!! 特殊賞（遠隔版）表示ページ（1920×1080・背景は透明）
+  視点主さんのOBSのブラウザソースにURLで入れます（#r=部屋&p=合言葉 つき）。試合画面の枠の上に置きます。
+  いまは基盤：カットインの見た目は仮（DUOごとのデザインは、このページの「cut」の中身を差し替えて作る）。
+  アドレスに ?guide=1 を付けると、ゲーム画面と立ち絵の枠の線が出ます（確認用）。
+-->
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+.duop{position:absolute;display:flex;align-items:center;justify-content:center;font:italic 900 96px/1 "Arial Black",Impact,sans-serif;letter-spacing:-2px}
+.duop.home{color:#e3142d}.duop.visitor{color:#088a4c}
+.duop.bump{animation:bump .6s ease-out}
+@keyframes bump{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+#cut{position:absolute;inset:0;pointer-events:none}
+/* ---- 仮のカットイン（ここをDUOごとのデザインに差し替える。data-duo と data-slot で出し分けられる） ---- */
+.cut{position:absolute;inset:0;--c:#333;opacity:0}
+.cut.on{animation:cin .35s ease-out forwards}.cut.off{animation:cout .35s ease-in forwards}
+@keyframes cin{from{opacity:0}to{opacity:1}}@keyframes cout{from{opacity:1}to{opacity:0}}
+.cut .veil{position:absolute;background:rgba(10,14,12,.55)}
+.cut .band{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 48px;background:var(--c);color:#fff;border-top:8px solid #fff;border-bottom:8px solid #fff;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.cut.on .band{animation:bin .45s cubic-bezier(.2,.9,.2,1) both}
+@keyframes bin{from{transform:translateX(120px);opacity:0}to{transform:none;opacity:1}}
+.cut .slot{font:900 104px/1 "Arial Black",Impact,sans-serif;letter-spacing:2px}
+.cut .who{font-weight:900;font-size:56px;line-height:1.1}
+.cut .lab{font-weight:900;font-size:64px;line-height:1.1}
+.cut .pt{font:900 88px/1 "Arial Black",Impact,sans-serif;color:#ffe45c}
+.cut .vs{position:absolute;font:900 200px/1 "Arial Black",Impact,sans-serif;color:#fff;text-shadow:0 8px 0 #111,0 0 40px rgba(0,0,0,.6)}
+.cut .mock{position:absolute;right:16px;bottom:8px;font-size:22px;font-weight:700;color:rgba(255,255,255,.8)}
+.frame{position:absolute;overflow:hidden}
+.frame img{position:absolute;max-width:none}
+.frame img.flip{transform:scaleX(-1)}
+.cut.on .frame{animation:fin .5s cubic-bezier(.2,.9,.2,1) both}
+@keyframes fin{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.frame .ph{position:absolute;inset:8% 14% 0;border-radius:50% 50% 12px 12px/38% 38% 12px 12px;background:rgba(255,255,255,.28);border:4px dashed rgba(255,255,255,.7)}
+.frame .ph::after{content:attr(data-n);position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff;font-weight:900;font-size:26px}
+/* 通常の加点・訂正（仮） */
+.cut.award .band{align-items:center;text-align:center}
+.cut.correct .band{background:#444;align-items:center}
+/* 確認用の線 */
+body.guide #stage{outline:2px solid #f0f}
+.g{position:absolute;border:2px dashed #f0f;color:#f0f;font-size:20px;font-weight:700;display:none}
+body.guide .g{display:block}
+#vst{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;font-size:32px;color:#fff;background:rgba(150,20,32,.94);padding:16px 28px;border-radius:12px;display:none}
+#vst.err{display:block}
+</style></head><body>
+<div id="stage">
+  <div class="g" id="gGame">ゲーム画面</div>
+  <div class="duop home" id="pHome"></div><div class="duop visitor" id="pVisitor"></div>
+  <div id="cut"></div>
+</div>
+<div id="vst"></div>
+<script src="../vdo_common.js"></script>
+<script src="sa_config.js"></script>
+<script src="sa_link.js"></script>
+<script src="sa_pack.js"></script>
+<script>
+(function(){
+const C=window.SA_CONFIG,$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q=new URLSearchParams(location.search),LOCAL=q.get('local')==='1';
+if(q.get('guide')==='1')document.body.classList.add('guide');
+const px=(el,r)=>{el.style.left=r.x+'px';el.style.top=r.y+'px';el.style.width=r.w+'px';el.style.height=r.h+'px';};
+px($('gGame'),C.game);px($('pHome'),C.duoP.home);px($('pVisitor'),C.duoP.visitor);
+function fit(){const k=Math.min(innerWidth/C.stage.w,innerHeight/C.stage.h);$('stage').style.transform='scale('+k+')';}
+addEventListener('resize',fit);fit();
+addEventListener('hashchange',()=>location.reload());
+
+const {room,pw}=DuoVdo.readHash();
+if(!room||(!pw&&!LOCAL)){$('vst').textContent='URLに部屋の名前と合言葉が入っていません';$('vst').className='err';return;}
+
+/* ---- 状態（最後に届いたものを覚えておき、読み直された直後もその数字から始める） ---- */
+const LS='duoSA_disp_state_'+room;
+let S={rev:-1,sides:{home:'',visitor:''},totals:{home:null,visitor:null},people:{}};
+try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&typeof o==='object'&&o.sides)S=o;}catch(e){}
+const db=SaPack.store('duoSA_disp_v1'),IMG={};   // 指紋 → 絵（data URL）
+let ready=false;
+db.keys().then(async ks=>{for(const k of ks){try{IMG[k]=await db.get(k);}catch(e){}}}).catch(()=>{}).then(()=>{ready=true;hello();});
+
+function renderTotals(prev){
+  [['home','pHome'],['visitor','pVisitor']].forEach(([s,id])=>{const e=$(id),v=S.totals[s];const t=v==null?'':String(v);
+    if(e.textContent!==t){e.textContent=t;if(prev){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}}});
+}
+renderTotals(false);
+
+/* ---- カットイン ---- */
+const Q=[];let playing=null;
+const duoOf=id=>C.duos.find(d=>d.id===id)||{id:'',name:'',color:'#333',members:[]};
+const slotOf=id=>C.slots.find(s=>s.id===id);
+function standsHTML(slot,side,atk){
+  return SaPack.cast(slot,S.sides,side,atk).map(({frame,pid})=>{
+    const p=S.people[pid],src=p&&IMG[p.hash];
+    let inner;
+    if(src){const r=SaPack.place(frame,p,slot.id);
+      inner=`<img class="${r.flip?'flip':''}" src="${src}" alt="" style="left:${(r.left-frame.x).toFixed(1)}px;top:${(r.top-frame.y).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px">`;}
+    else inner=`<div class="ph" data-n="${esc(C.people[pid]||'')}"></div>`;
+    return `<div class="frame" style="left:${frame.x}px;top:${frame.y}px;width:${frame.w}px;height:${frame.h}px">${inner}</div>`;
+  }).join('');
+}
+function cutHTML(it){
+  const g=C.game,duo=duoOf(S.sides[it.side]),pts=it.points?`<div class="pt">＋${esc(it.points)}pt</div>`:'';
+  if(it.kind==='correct')return {cls:'correct',sec:C.correctSec,html:`<div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:140px"><div class="lab">訂正　${esc(duo.name)} ${it.diff>0?'＋':''}${esc(it.diff)}pt</div></div>`};
+  const slot=it.slot&&slotOf(it.slot);
+  if(!slot)return {cls:'award',sec:C.cutSec,html:`<div class="band" style="left:${g.x+320}px;top:${g.y+24}px;width:800px;height:300px"><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`};
+  const two=slot.id==='turning';
+  const band=two
+    ?`<div class="vs" style="left:${g.x+g.w/2-150}px;top:${g.y+250}px">VS</div><div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:150px;align-items:center"><div class="lab">${esc(slot.label)}</div></div>`
+    :`<div class="band" style="left:${g.x+560}px;top:${g.y+230}px;width:${g.w-560}px;height:420px"><div class="slot">${esc(slot.label)}</div><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`;
+  return {cls:'chal',sec:C.cutSec,html:`<div class="veil" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px"></div>${band}${standsHTML(slot,it.side,it.atk)}<div class="mock">仮の見た目（基盤）</div>`};
+}
+function next(){
+  if(playing||!Q.length)return;const it=Q.shift(),r=cutHTML(it),duo=duoOf(S.sides[it.side]);
+  const el=document.createElement('div');el.className='cut on '+r.cls;el.dataset.duo=duo.id;el.dataset.slot=it.slot||'';el.style.setProperty('--c',duo.color);el.innerHTML=r.html;
+  $('cut').appendChild(el);playing={id:it.id,label:it.label||it.kind};status();
+  setTimeout(()=>{el.classList.remove('on');el.classList.add('off');setTimeout(()=>{el.remove();playing=null;status();next();},380);},r.sec*1000);
+}
+function enqueue(it){if(!it||typeof it!=='object')return;if(Q.length>30)Q.shift();Q.push(it);next();}
+
+/* ---- つなぐ ---- */
+let lastAt=0;
+const have=()=>Object.keys(IMG);
+function status(){link.send({t:'status',to:'control',rev:S.rev,have:have(),playing:playing?playing.label:null,queue:Q.length});}
+function hello(){link.send({t:'hello',to:'control',rev:S.rev,have:have()});}
+const link=SaLink.open({room,pw,role:'display',local:LOCAL,
+  onMsg(m){
+    lastAt=Date.now();
+    if(m.t==='state'&&m.state){const had=S.rev>=0;S=m.state;try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}renderTotals(had);
+      // 使わなくなった絵は捨てる
+      const use=new Set(Object.values(S.people||{}).map(p=>p.hash));for(const h of have())if(!use.has(h)){delete IMG[h];db.del(h).catch(()=>{});}
+      status();return;}
+    if(m.t==='cut'){enqueue(m.item);return;}
+    if(m.t==='cmd'){if(m.cmd==='ping')status();if(m.cmd==='reload')location.reload();if(m.cmd==='clearq'){Q.length=0;}return;}
+  },
+  onAsset(h,data){IMG[h]=data;db.set(h,data).catch(()=>{});status();}
+});
+setInterval(()=>{if(ready)status();},2000);
+})();
+</script>
+</body></html>
