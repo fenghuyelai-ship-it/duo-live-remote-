@@ -39,33 +39,51 @@ html,body{margin:0;background:transparent;overflow:hidden;font-family:"Noto Sans
 /* 通常の加点・訂正（仮） */
 .cut.award .band{align-items:center;text-align:center}
 .cut.correct .band{background:#444;align-items:center}
-/* ---- 通常の加点「ぽぽぽん案」（2026-12-09 お嬢の案の試作）----
-   暗めのグラデーションの帯に、浮き出した白い文字が1文字ずつ弾んで出る。出た瞬間だけ虹色に光る。左に d の形のサムズアップ（左手）のスタンプ。
-   光るのは文字だけ（画面全体は光らせない）。 */
-.cut.pop .pband{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:36px;padding:0 120px 0 96px;
-  background:linear-gradient(100deg,rgba(14,16,34,0) 0%,rgba(14,16,34,.93) 13%,rgba(34,22,60,.95) 52%,rgba(10,30,48,.93) 87%,rgba(10,30,48,0) 100%)}
-.cut.pop .pband::before,.cut.pop .pband::after{content:"";position:absolute;left:9%;right:9%;height:4px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85) 20%,rgba(255,255,255,.85) 80%,transparent)}
+/* ---- 通常の加点「ぽぽぽん案」（2026-12-09 お嬢の案の試作。同日エージェント3組の講評で手直し）----
+   暗めのグラデーションの帯に、浮き出した白い文字が1文字ずつ「ぽ・ぽ・ぽ」と出て、出た瞬間だけ虹色の光が走る。
+   最後に点数が「ぽん」と出て星がひとつ光る。上下の線とDUO名の札は、先攻＝赤／後攻＝緑。
+   光るのは文字だけ（画面全体は光らせない）。大きなぼかしは使わない（OBSで重くしない）。 */
+.cut.pop .pband{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:28px;padding:0 96px;--sc:#e3142d;transform-origin:50% 50%;
+  background:linear-gradient(100deg,rgba(14,16,34,0) 0%,rgba(14,16,34,.93) 7%,rgba(34,22,60,.95) 50%,rgba(10,30,48,.93) 93%,rgba(10,30,48,0) 100%)}
+.cut.pop .pband.visitor{--sc:#088a4c}
+.cut.pop .pband::before,.cut.pop .pband::after{content:"";position:absolute;left:14%;right:14%;height:6px;background:linear-gradient(90deg,transparent,var(--sc) 18%,#fff 50%,var(--sc) 82%,transparent)}
 .cut.pop .pband::before{top:0}.cut.pop .pband::after{bottom:0}
-.cut.pop.on .pband{animation:pbin .28s ease-out both}
+.cut.pop.on .pband{animation:pbin .26s ease-out both}
+.cut.pop.off{animation:none;opacity:1}
+.cut.pop.off .pband{animation:pbout .25s ease-in forwards}
 @keyframes pbin{from{transform:scaleY(.2);opacity:0}to{transform:none;opacity:1}}
-.cut.pop .ptxt{display:flex;flex-direction:column;gap:6px;min-width:0}
-.cut.pop .pwho{font-weight:900;font-size:44px;line-height:1.1;color:#fff;opacity:.92;letter-spacing:2px}
-.cut.pop .pline{display:flex;align-items:baseline;flex-wrap:nowrap;white-space:nowrap}
-.cut.pop .ch{position:relative;display:inline-block;font-weight:900;line-height:1.15;color:#fff;
-  font-family:"HG創英角ﾎﾟｯﾌﾟ体","HGS創英角ﾎﾟｯﾌﾟ体","HGP創英角ﾎﾟｯﾌﾟ体","Hiragino Maru Gothic ProN","RocknRoll One","Dela Gothic One","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;
-  text-shadow:0 -2px 0 #fff,0 2px 0 #c9cede,0 4px 0 #9aa0b6,0 6px 0 #6c7189,0 9px 0 rgba(10,10,24,.75),0 14px 18px rgba(0,0,0,.55);
+@keyframes pbout{from{transform:none;opacity:1}to{transform:scaleY(.2);opacity:0}}
+.cut.pop .ptxt{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.cut.pop .pwho,.cut.pop .ch,.cut.pop .ptb{font-weight:900;font-family:"HG創英角ﾎﾟｯﾌﾟ体","HGS創英角ﾎﾟｯﾌﾟ体","HGP創英角ﾎﾟｯﾌﾟ体","Hiragino Maru Gothic ProN","RocknRoll One","Dela Gothic One","Noto Sans JP","Yu Gothic","Meiryo",sans-serif}
+.cut.pop .pwho{font-size:52px;line-height:1.15;color:#fff;letter-spacing:2px;padding:2px 22px 4px;background:var(--sc);border-radius:8px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.cut.pop .prow{display:flex;align-items:baseline;gap:36px;white-space:nowrap}
+.cut.pop .pline{display:flex;align-items:baseline;flex-wrap:nowrap}
+.cut.pop .ch{position:relative;display:inline-block;line-height:1.15;color:#fff;
+  text-shadow:0 -2px 0 #fff,0 2px 0 #c9cede,0 4px 0 #9aa0b6,0 6px 0 #6c7189,0 9px 0 rgba(10,10,24,.75),0 13px 10px rgba(0,0,0,.5);
   opacity:0;transform-origin:50% 85%}
-.cut.pop.on .ch{animation:chpop .42s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d)}
-@keyframes chpop{0%{opacity:0;transform:translateY(34px) scale(.2)}55%{opacity:1;transform:translateY(-10px) scale(1.22)}78%{transform:translateY(3px) scale(.94)}100%{opacity:1;transform:none}}
-/* 出た瞬間の虹：同じ文字を虹色で重ねて、すっと消す */
+.cut.pop.on .ch{animation:chpop .3s ease-out both;animation-delay:var(--d)}
+@keyframes chpop{0%{opacity:0;transform:translateY(30px) scale(.2)}45%{opacity:1;transform:translateY(-8px) scale(1.16)}72%{transform:translateY(2px) scale(.97)}100%{opacity:1;transform:none}}
+/* 出た瞬間の「きらっ」：同じ文字を虹色で重ね、光を斜めに1回走らせてすぐ消す */
 .cut.pop .ch::after{content:attr(data-c);position:absolute;left:0;top:0;text-shadow:none;color:transparent;-webkit-background-clip:text;background-clip:text;
-  background-image:linear-gradient(115deg,#ff4d6d,#ffb13d 22%,#fff46b 40%,#5fe38a 58%,#4cc9ff 76%,#b78bff);filter:drop-shadow(0 0 10px rgba(255,255,255,.9));opacity:0}
-.cut.pop.on .ch::after{animation:chrain .55s ease-out both;animation-delay:var(--d)}
-@keyframes chrain{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
-.cut.pop .pt .ch{color:#ffe45c;text-shadow:0 -2px 0 #fff7c2,0 2px 0 #d9a514,0 4px 0 #b07f08,0 6px 0 #7a5600,0 9px 0 rgba(10,10,24,.75),0 14px 18px rgba(0,0,0,.55)}
-.cut.pop .pstamp{flex:none;width:230px;height:230px;opacity:0}
-.cut.pop.on .pstamp{animation:stpop .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--d)}
-@keyframes stpop{0%{opacity:0;transform:scale(2.2) rotate(18deg)}60%{opacity:1;transform:scale(.9) rotate(-12deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+  background-image:linear-gradient(115deg,#ff4d6d,#ffb13d 18%,#fff46b 34%,#ffffff 50%,#5fe38a 64%,#4cc9ff 80%,#b78bff);background-size:300% 100%;opacity:0}
+.cut.pop.on .ch::after{animation:chrain .28s linear both;animation-delay:var(--d)}
+@keyframes chrain{0%{opacity:0;background-position:100% 0}25%{opacity:1}70%{opacity:1}100%{opacity:0;background-position:0 0}}
+/* 点数：ひとかたまりで「ぽん」。星がひとつ光る。出そろったあと、細い光が1回だけ走る */
+.cut.pop .ptb{position:relative;display:inline-block;line-height:1.15;color:#ffe45c;opacity:0;transform-origin:50% 80%;
+  text-shadow:0 -2px 0 #fff7c2,0 2px 0 #d9a514,0 4px 0 #b07f08,0 6px 0 #7a5600,0 9px 0 rgba(10,10,24,.75),0 13px 10px rgba(0,0,0,.5)}
+.cut.pop.on .ptb{animation:ptpop .34s ease-out both;animation-delay:var(--d)}
+@keyframes ptpop{0%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.3)}80%{transform:scale(.96)}100%{opacity:1;transform:none}}
+.cut.pop .ptb::after{content:attr(data-c);position:absolute;left:0;top:0;text-shadow:none;color:transparent;-webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(105deg,transparent 42%,#fff 50%,transparent 58%);background-size:300% 100%;opacity:0}
+.cut.pop.on .ptb::after{animation:ptshine .55s linear 2.6s both}
+@keyframes ptshine{0%{opacity:0;background-position:100% 0}10%{opacity:1}90%{opacity:1}100%{opacity:0;background-position:0 0}}
+.cut.pop .pstar{position:absolute;right:-46px;top:-30px;width:72px;height:72px;opacity:0}
+.cut.pop.on .pstar{animation:pstar .4s ease-out both;animation-delay:calc(var(--d) + .14s)}
+@keyframes pstar{0%{opacity:0;transform:scale(0) rotate(0)}45%{opacity:1;transform:scale(1) rotate(25deg)}100%{opacity:0;transform:scale(0) rotate(45deg)}}
+/* スタンプ（使うときだけ。?stamp=1 か、合図の stamp:true） */
+.cut.pop .pstamp{flex:none;width:150px;height:150px;opacity:0}
+.cut.pop.on .pstamp{animation:stpop .4s ease-out both;animation-delay:var(--d)}
+@keyframes stpop{0%{opacity:0;transform:scale(2) rotate(14deg)}60%{opacity:1;transform:scale(.92) rotate(-11deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
 /* 確認用の線 */
 body.guide #stage{outline:2px solid #f0f}
 .g{position:absolute;border:2px dashed #f0f;color:#f0f;font-size:20px;font-weight:700;display:none}
@@ -115,12 +133,15 @@ renderTotals(false);
 /* ---- カットイン ---- */
 // 通常の加点の見た目：'plain'＝仮の帯／'pop'＝ぽぽぽん案。アドレスの ?award=pop でも切り替えられる
 const AWARD_STYLE=q.get('award')||C.awardStyle||'plain';
-// d の形のサムズアップ（左手）のスタンプ。丸いこぶし＝d の丸、立てた親指＝d の縦棒
+// d の形のサムズアップ（左手）のスタンプ。丸いこぶし＝d の丸、立てた親指＝d の縦棒。ふだんは出さない（使うときだけ）
+const STAMP_ON=q.get('stamp')==='1';
 const STAMP_D=`<svg viewBox="0 0 230 230" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round">
 <path d="M150 26c16 0 28 12 28 28v98c0 34-26 56-62 56H96c-34 0-58-24-58-56s24-56 58-56h26V54c0-16 12-28 28-28z" fill="#fff" stroke="#fff" stroke-width="26"/>
 <path d="M150 26c16 0 28 12 28 28v98c0 34-26 56-62 56H96c-34 0-58-24-58-56s24-56 58-56h26V54c0-16 12-28 28-28z" fill="#ffd23f" stroke="#1b1b2f" stroke-width="9"/>
-<path d="M122 96v30M46 132h50M42 158h56M52 184h46" fill="none" stroke="#1b1b2f" stroke-width="8"/>
+<path d="M122 98v26M48 134h34M44 158h38M54 182h30" fill="none" stroke="#1b1b2f" stroke-width="6"/>
 <path d="M136 44c4-7 12-9 18-6" fill="none" stroke="#fff" stroke-width="7" opacity=".9"/></g></svg>`;
+// 点数の横で光る星
+const STAR=`<svg class="pstar" viewBox="0 0 72 72" aria-hidden="true"><path d="M36 2c3 20 14 31 34 34-20 3-31 14-34 34-3-20-14-31-34-34 20-3 31-14 34-34z" fill="#fff"/></svg>`;
 const Q=[];let playing=null;
 const duoOf=id=>C.duos.find(d=>d.id===id)||{id:'',name:'',color:'#333',members:[]};
 const slotOf=id=>C.slots.find(s=>s.id===id);
@@ -138,13 +159,16 @@ function cutHTML(it){
   const g=C.game,duo=duoOf(S.sides[it.side]),pts=it.points?`<div class="pt">＋${esc(it.points)}pt</div>`:'';
   if(it.kind==='correct')return {cls:'correct',sec:C.correctSec,html:`<div class="band" style="left:${g.x+420}px;top:${g.y+40}px;width:600px;height:140px"><div class="lab">訂正　${esc(duo.name)} ${it.diff>0?'＋':''}${esc(it.diff)}pt</div></div>`};
   if(!it.slot&&(it.style||AWARD_STYLE)==='pop'){
-    // 1文字ずつ時間をずらす。長い名前は文字を小さくして1行におさめる
-    const lab=String(it.label||''),pt=it.points?'＋'+it.points+'pt':'',n=[...lab].length;
-    const fs=Math.round(Math.min(108,760/Math.max(n,1))),step=n>7?0.055:0.075;let i=0;
-    const chars=(t,size)=>[...t].map(c=>`<span class="ch" data-c="${esc(c)}" style="--d:${(0.22+step*i++).toFixed(3)}s;font-size:${size}px">${esc(c)}</span>`).join('');
-    const l=chars(lab,fs);i+=2;const p=pt?chars(pt,112):'';const dS=(0.22+step*(i+1)).toFixed(3);
-    const W=1180,Hh=pt?384:250,x=g.x+(g.w-W)/2,y=g.y+36;
-    return {cls:'pop',sec:C.cutSec,html:`<div class="pband" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px"><div class="pstamp" style="--d:${dS}s">${STAMP_D}</div><div class="ptxt"><div class="pwho">${esc(duo.name)}</div><div class="pline">${l}</div>${p?`<div class="pline pt">${p}</div>`:''}</div></div>`};
+    // 賞名は1文字ずつ時間をずらす。点数は同じ行の右に、ひとかたまりで出す。長い名前は文字を小さくして1行におさめる
+    const lab=String(it.label||''),pt=it.points?'＋'+it.points+'pt':'',stamp=it.stamp||STAMP_ON;
+    const units=t=>[...t].reduce((k,c)=>k+(c.charCodeAt(0)<128?0.62:1),0);
+    const W=1180,Hh=236,avail=W-192-(stamp?178:0),ptFs=88,ptW=pt?units(pt)*ptFs+36:0;
+    const n=[...lab].length,fs=Math.round(Math.min(100,(avail-ptW)/Math.max(units(lab),1))),step=n>=8?0.06:0.09;
+    const l=[...lab].map((c,k)=>`<span class="ch" data-c="${esc(c)}" style="--d:${(0.2+step*k).toFixed(3)}s;font-size:${fs}px">${esc(c)}</span>`).join('');
+    const dP=0.2+step*(n-1)+0.3+0.18,dS=(dP+0.3).toFixed(3);
+    const p=pt?`<div class="ptb" data-c="${esc(pt)}" style="--d:${dP.toFixed(3)}s;font-size:${ptFs}px">${esc(pt)}${STAR}</div>`:'';
+    const x=g.x+(g.w-W)/2,y=g.y+36;
+    return {cls:'pop',sec:C.cutSec,html:`<div class="pband ${it.side==='visitor'?'visitor':'home'}" style="left:${x}px;top:${y}px;width:${W}px;height:${Hh}px">${stamp?`<div class="pstamp" style="--d:${dS}s">${STAMP_D}</div>`:''}<div class="ptxt"><div class="pwho">${esc(duo.name)}</div><div class="prow"><div class="pline">${l}</div>${p}</div></div></div>`};
   }
   const slot=it.slot&&slotOf(it.slot);
   if(!slot)return {cls:'award',sec:C.cutSec,html:`<div class="band" style="left:${g.x+320}px;top:${g.y+24}px;width:800px;height:300px"><div class="who">${esc(duo.name)}</div><div class="lab">${esc(it.label)}</div>${pts}</div>`};
