@@ -295,12 +295,12 @@ function viewState(){
   const pad=a=>{const o=a.slice(0,T);while(o.length<T)o.push(null);return o};
   if(GS.practice&&c)return{phase:p,practice:true,setNo:GS.si+1,setTotal:Math.max(1,Math.min(MAXSET,SETS.length)),n:0,qTotal:T,q:{text:c.text,opts:c.opts.slice(0,3)},names:[ST.nameH,ST.nameG],
     score:GS.score.slice(0,2),marks:[pad(GS.marks[0]),pad(GS.marks[1])],answered:[false,false],opened:false,picks:null,
-    res:p==='shown'&&GS.res?{counts:GS.res.counts.slice(0,3),total:GS.res.total}:null,jd:null,fin:null};   /* 練習：回答・判定・的中は出さない */
+    res:p==='shown'&&GS.res?Object.assign({counts:GS.res.counts.slice(0,3),total:GS.res.total},GS.res.pct?{pct:true}:{}):null,jd:null,fin:null};   /* 練習：回答・判定・的中は出さない */
   return{phase:p,practice:false,setNo:GS.si+1,setTotal:Math.max(1,Math.min(MAXSET,SETS.length)),n:p==='before'?0:GS.n,qTotal:T,
     q:c?{text:c.text,opts:c.opts.slice(0,3)}:null,names:[ST.nameH,ST.nameG],
     score:GS.score.slice(0,2),marks:[pad(GS.marks[0]),pad(GS.marks[1])],
     answered:c?[c.ans[0]!=null,c.ans[1]!=null]:[true,true],opened,picks:opened&&c?[c.ans[0],c.ans[1]]:null,
-    res:hasRes?{counts:GS.res.counts.slice(0,3),total:GS.res.total}:null,
+    res:hasRes?Object.assign({counts:GS.res.counts.slice(0,3),total:GS.res.total},GS.res.pct?{pct:true}:{}):null,
     jd:hasJd?{hit:GS.jd.hit.slice(0,2),minority:GS.jd.minority.slice(),tie:!!GS.jd.tie}:null,
     fin:p==='setend'&&GS.fin?GS.fin:null}}
 function post(m){
@@ -323,10 +323,10 @@ function lamp(){
   else if(!on)txt='表示ページ（OBS）が見つかりません';
   else if(onecomme===false){cls='warn';txt='表示ページはつながっていますが、わんコメがつながっていません（票が数えられません）'}
   else if(vp.phase==='wait'){cls='warn';txt='待ち受け中：YouTubeのアンケートが始まるのを待っています'}
-  else if(vp.phase==='open'&&vp.remain==null){cls=vp.mismatch?'warn':'ok';txt='受付中（アンケート）：'+(vp.n||0)+'票'+(vp.mismatch?'・選択肢が問題と合っていません':'')}
+  else if(vp.phase==='open'&&vp.remain==null){cls=vp.mismatch?'warn':'ok';txt='受付中（アンケート）：'+(vp.pctOnly?'割合のみ届いています':(vp.n||0)+'票')+(vp.mismatch?'・選択肢が問題と合っていません':'')}
   else if(vp.phase==='open'){cls='ok';txt='受付中：残り '+fmt(vp.remain)+'・'+(vp.n||0)+'票'}
-  else if(vp.phase==='grace'){cls='warn';txt='集計中：'+(vp.graceRemain!=null?'あと '+fmt(vp.graceRemain)+'・':'')+(vp.n||0)+'票'}
-  else if(vp.phase==='closed'){cls='ok';txt='集計済み（'+(vp.n||0)+'票）'}
+  else if(vp.phase==='grace'){cls='warn';txt='集計中：'+(vp.graceRemain!=null?'あと '+fmt(vp.graceRemain)+'・':'')+(vp.pctOnly?'割合のみ':(vp.n||0)+'票')}
+  else if(vp.phase==='closed'){cls='ok';txt='集計済み（'+(vp.pctOnly?'割合のみ・票数は届きません':(vp.n||0)+'票')+'）'}
   else{cls='ok';txt='待機中（表示ページ・わんコメともつながっています）'+(rtt==null?'':'（往復 '+rtt+'ms）')}
   if(conn&&joined&&on){if(unlocked)txt+='・音：OK';else{txt+='・音：まだ（視点主さんのOBSでインタラクト→1回クリック）';if(cls==='ok')cls='warn'}}
   L.className='lamp '+cls;T.textContent=txt;
@@ -353,8 +353,8 @@ function judge(counts,ans){
 function onResult(d){
   if(GS.phase!=='open'&&GS.phase!=='shown')return;
   const counts=(d.counts||[]).slice(0,3).map(x=>x|0);if(counts.length<3)return;
-  const same=GS.phase==='shown'&&GS.res&&GS.res.counts.join()===counts.join();
-  GS.res={counts,total:counts.reduce((a,b)=>a+b,0),manual:!!d.manual};GS.phase='shown';saveG();
+  const same=GS.phase==='shown'&&GS.res&&GS.res.counts.join()===counts.join()&&!!GS.res.pct===!!d.pct;
+  GS.res={counts,total:counts.reduce((a,b)=>a+b,0),manual:!!d.manual,pct:!!d.pct};GS.phase='shown';saveG();
   if(!same)post({cmd:'sync'});   /* 表示ページは st.phase==='shown'＋st.res が届いて初めて結果を出す */
   render();
 }
@@ -398,7 +398,7 @@ function showManual(c){if(busy())return;GS.res={counts:c,total:c[0]+c[1]+c[2],ma
 function doJudge(){if(GS.practice||busy()||!GS.res||GS.phase!=='shown')return;
   const c=GS.cur,J=judge(GS.res.counts,c.ans);GS.jd=J;
   [0,1].forEach(s=>{if(J.hit[s])GS.score[s]++;GS.marks[s].push(!!J.hit[s])});
-  GS.hist.unshift({set:GS.si+1,n:GS.n,idx:c.idx,text:c.text,opts:c.opts,counts:GS.res.counts,total:GS.res.total,manual:!!GS.res.manual,picks:c.ans.slice(),hit:J.hit,tie:J.tie,min:J.minority});
+  GS.hist.unshift({set:GS.si+1,n:GS.n,idx:c.idx,text:c.text,opts:c.opts,counts:GS.res.counts,total:GS.res.total,manual:!!GS.res.manual,pct:!!GS.res.pct,picks:c.ans.slice(),hit:J.hit,tie:J.tie,min:J.minority});
   GS.phase='judged';saveG();post({cmd:'judge'});render()}
 function undoJudge(){if(GS.phase!=='judged'||!GS.jd)return;
   GS.hist.shift();[0,1].forEach(s=>{if(GS.marks[s].pop())GS.score[s]=Math.max(0,GS.score[s]-1)});
@@ -419,7 +419,7 @@ function undoDone(){if(GS.phase!=='done'||!GS.from)return;if(GS.from==='setend')
 function skipQ(){   /* 予備：いま出している問題を使わずに飛ばす（このセットの問題数が1つ減る） */
   if(GS.phase!=='q'||GS.practice)return;GS.order.splice(GS.qi-1,1);GS.qi--;
   if(GS.qi<GS.order.length&&putQ()){post({cmd:'ask'});tmsg('この問題を飛ばして、次の問題を出しました')}
-  else if(GS.qi>0&&GS.hist.length){const h=GS.hist[0];GS.cur={text:h.text,opts:h.opts,ans:h.picks.slice(),idx:h.idx};GS.res={counts:h.counts,total:h.total,manual:h.manual};GS.jd={hit:h.hit,minority:h.min,tie:h.tie};GS.n=GS.qi;GS.phase='judged';saveG();post({cmd:'discard'});post({cmd:'sync'});tmsg('この問題を飛ばしました（前の問題の判定の画面に戻りました）')}
+  else if(GS.qi>0&&GS.hist.length){const h=GS.hist[0];GS.cur={text:h.text,opts:h.opts,ans:h.picks.slice(),idx:h.idx};GS.res={counts:h.counts,total:h.total,manual:h.manual,pct:!!h.pct};GS.jd={hit:h.hit,minority:h.min,tie:h.tie};GS.n=GS.qi;GS.phase='judged';saveG();post({cmd:'discard'});post({cmd:'sync'});tmsg('この問題を飛ばしました（前の問題の判定の画面に戻りました）')}
   else{GS.cur=null;GS.n=0;GS.qi=0;GS.order=[];GS.phase='before';saveG();post({cmd:'hide'});tmsg('この問題を飛ばしました（出せる問題がなくなりました）')}
   render()}
 function backTo(ph,msg){GS.phase=ph;if(ph==='q'){GS.res=null;GS.jd=null}saveG();post({cmd:'sync'});render();tmsg(msg)}
@@ -436,7 +436,7 @@ function renderTop(){
 function optsView(c,res){
   const g=el('div','opts');const ms=res?minSet(res.counts):[];
   GS.cur.opts.forEach((t,i)=>{const o=el('div','op'+(res&&ms.indexOf(i)>=0?' min':''));o.append(el('span','L',String(i+1)),el('span','',t));
-    if(res){o.append(el('span','n',res.counts[i]+'票（'+(res.total?Math.round(res.counts[i]/res.total*100):0)+'%）'));const b=el('i','bar2');b.style.width=(res.total?res.counts[i]/res.total*100:0)+'%';o.append(b)}g.append(o)});c.append(g)}
+    if(res){o.append(el('span','n',res.pct?(res.total?Math.round(res.counts[i]/res.total*100):0)+'%':res.counts[i]+'票（'+(res.total?Math.round(res.counts[i]/res.total*100):0)+'%）'));const b=el('i','bar2');b.style.width=(res.total?res.counts[i]/res.total*100:0)+'%';o.append(b)}g.append(o)});c.append(g)}
 const ansLabel=(q,s)=>q.ans[s]==null?'未回答':q.ans[s]+'（'+(q.opts[q.ans[s]-1]||'')+'）';
 function ansBox(c){   /* 事前の回答。操作者にだけ見せる */
   const w=el('div','pk'),q=GS.cur;
@@ -481,7 +481,7 @@ function renderPractice(L,c){
       if(sv){if(p!=='grace'){const e2=el('button','',p==='wait'?'待ち受けをやめる':'いまの票で締め切る');e2.onclick=p==='wait'?discard:closeNow;s2.append(e2)}}
       else if(p==='open'){const e1=el('button','','＋10秒');e1.onclick=extend;const e2=el('button','','いま締め切る');e2.onclick=closeNow;s2.append(e1,e2)}
       c.append(s2)}
-    const wait=p!=='closed';const b=el('button','go '+(wait?'wait':'red'),wait?(p==='grace'?'▶ 結果を表示（集計中'+(vote().graceRemain!=null?'・あと'+fmt(vote().graceRemain):'')+'）':'▶ 結果を表示（受付中です。受付が終わるまでお待ちください）'):'▶ 結果を表示（'+(vote().n||0)+'票）');b.disabled=wait;b.onclick=showResult;c.append(b)}
+    const wait=p!=='closed';const b=el('button','go '+(wait?'wait':'red'),wait?(p==='grace'?'▶ 結果を表示（集計中'+(vote().graceRemain!=null?'・あと'+fmt(vote().graceRemain):'')+'）':'▶ 結果を表示（受付中です。受付が終わるまでお待ちください）'):'▶ 結果を表示（'+(vote().pctOnly?'割合のみ':(vote().n||0)+'票')+'）');b.disabled=wait;b.onclick=showResult;c.append(b)}
   const s2=el('div','sub2');const q=el('button','','練習をやめる（結果を出さずに「始まる前」に戻る）');q.onclick=()=>endPractice('練習をやめました（配信は「始まる前」に戻りました）');s2.append(q);c.append(s2)}
 function renderLive(){
   renderTop();const L=$('live');L.innerHTML='';const c=el('div','card');L.append(c);statEl=null;
@@ -536,7 +536,7 @@ function renderLive(){
       if(miss)c.append(el('div','warn',[0,1].filter(s=>GS.cur.ans[s]==null).map(s=>s?ST.nameG:ST.nameH).join('と')+'の回答が入っていないので、［回答オープン］は押せません。下の「困ったとき」の［回答を直す］で入れてください。'));
       const b=el('button','go '+(miss||acc||p==='idle'?'wait':'red'),miss?'▶ 回答オープン（回答が入っていません）':acc?'▶ 回答オープン（受付が終わるまでお待ちください）':p==='idle'?'▶ 回答オープン（受付をしないで進むときだけ。ふつうは締切のあと）':'▶ 回答オープン（両者の回答を同時に配信に出す）');b.disabled=miss||acc;b.onclick=reveal;c.append(b)}
     else{const wait=!closed();
-      const b=el('button','go '+(wait?'wait':'red'),wait?(recPhase()==='idle'?'▶ 結果を表示（受付を始めていません。手入力は下の「困ったとき」）':(recPhase()==='open'||recPhase()==='wait'?'▶ 結果を表示（受付中です。受付が終わるまでお待ちください）':'▶ 結果を表示（集計中'+(vote().graceRemain!=null?'・あと'+fmt(vote().graceRemain):'')+'）')):'▶ 結果を表示（'+(vote().n||0)+'票）');
+      const b=el('button','go '+(wait?'wait':'red'),wait?(recPhase()==='idle'?'▶ 結果を表示（受付を始めていません。手入力は下の「困ったとき」）':(recPhase()==='open'||recPhase()==='wait'?'▶ 結果を表示（受付中です。受付が終わるまでお待ちください）':'▶ 結果を表示（集計中'+(vote().graceRemain!=null?'・あと'+fmt(vote().graceRemain):'')+'）')):'▶ 結果を表示（'+(vote().pctOnly?'割合のみ':(vote().n||0)+'票')+'）');
       b.disabled=wait;b.onclick=showResult;c.append(b)}
   }
   if(GS.phase==='shown'||GS.phase==='judged'){
@@ -583,7 +583,7 @@ function histView(L){
   if(!GS.hist.length&&!GS.played.length)return;const d=el('details','more card');d.append(el('summary','','これまでの結果（'+GS.hist.length+'問）'));const h=el('div','hist');
   GS.played.forEach(p=>h.append(el('div','it','第'+p.set+'セットの結果　'+scoreLine(p.score,p.qTotal)+'　→ '+outName(p.outcome))));
   GS.hist.forEach(x=>{const it=el('div','it');it.append(el('b','','第'+x.set+'セット・'+x.n+'問目　'+x.text));
-    it.append(el('div','',x.opts.map((o,i)=>(i+1)+'.'+o+'：'+x.counts[i]+'票').join('　')+'（計'+x.total+'票'+(x.manual?'・手入力':'')+'）'));
+    it.append(el('div','',x.pct?x.opts.map((o,i)=>(i+1)+'.'+o+'：'+(x.total?Math.round(x.counts[i]/x.total*100):0)+'%').join('　')+'（割合のみ）':x.opts.map((o,i)=>(i+1)+'.'+o+'：'+x.counts[i]+'票').join('　')+'（計'+x.total+'票'+(x.manual?'・手入力':'')+'）'));
     it.append(el('div','',ST.nameH+' '+x.picks[0]+(x.hit[0]?'◯':'✕')+'　'+ST.nameG+' '+x.picks[1]+(x.hit[1]?'◯':'✕')+(x.tie?'　（少数派が同票）':'')));h.append(it)});d.append(h);L.append(d)}
 
 /* ---- 問題のタブ：テキストを貼って取り込む → セットごとの一覧 → 1問ずつ手直し ---- */
