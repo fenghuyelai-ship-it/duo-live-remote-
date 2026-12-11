@@ -66,9 +66,14 @@ body.custombg #panel{background:transparent}
 #corner .lbl{display:none;position:absolute;inset:0;border:6px dashed #ff00d4;color:#ff00d4;font:700 36px/1.3 var(--jp);align-items:center;justify-content:center;text-align:center;background:rgba(255,0,212,.06);text-shadow:0 0 6px #fff,0 0 6px #fff}
 body.align #corner .lbl{display:flex}
 /* ワイプ置き場 */
-/* ワイプ枠：中は透明。OBSでこの画面の“下”にStreamKitのワイプを置くと、枠の中から見える */
-#wipe{position:absolute;left:1504px;top:16px;width:384px;height:216px;border-radius:20px;border:8px solid #fff;
+/* ワイプ枠（2026-12-12 共通仕様「ワイプがいちばん上」）：OBSでワイプ（StreamKit）をこの画面より“上”に置き、白い枠の内側 368×200 に合わせる。
+   枠の中はくりぬかず、うすいグレーで埋めておく（ワイプが無い・すき間があるときに下が透けないように） */
+#wipe{position:absolute;left:1504px;top:16px;width:384px;height:216px;border-radius:20px;border:8px solid #fff;background:#dfe3e8;
   box-shadow:0 8px 22px rgba(0,0,0,.18),inset 0 0 0 2px rgba(0,0,0,.06)}
+body.monitor #wipe{background:#2f333a}
+#wipe .mon{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#9aa3ae;font:700 34px/1.3 var(--jp);text-align:center}
+body.monitor #wipe .mon{display:flex}
+body.monitor.align #wipe .mon{display:none}
 #wipe .tag{position:absolute;left:-8px;bottom:-30px;height:34px;padding:0 14px;border-radius:0 0 10px 10px;background:#fff;color:var(--ink);
   font:800 italic 26px/34px var(--en);display:none}
 #wipe .lbl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#ff00d4;font:700 34px/1.3 var(--jp);
@@ -97,6 +102,11 @@ body.align #wipe .lbl{display:flex}
   box-shadow:0 6px 16px rgba(0,0,0,.25);transform-origin:50% 0;
   backface-visibility:hidden;overflow:hidden}
 .lid::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.025) 0 2px,transparent 2px 6px)}
+.lid .lidbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+body.lidbg .lid .lidbg{display:block}
+body.lidbg .lid::before{display:none}
+body.noq .lid .q{display:none}
+body.noq .lid .logo{transform:translate(-50%,-62%)}
 .lid .logo{position:absolute;left:50%;top:50%;width:300px;height:250px;object-fit:contain;transform:translate(-50%,-56%);opacity:.12}
 .lid .q{position:absolute;left:0;right:0;top:40px;text-align:center;font:900 italic 200px/1 var(--en)}
 .lid.L .q{color:var(--red)} .lid.R .q{color:var(--green)}
@@ -168,14 +178,14 @@ body.monitor #holeFill{display:block}
   </div>
   <div id="corner"><img id="cornerImg" alt=""><div class="lbl">ロゴ置き場<br>x16 y16<br>340×216</div></div>
   <div id="qband"><div id="qbadge">Q.1</div><div id="qtext"><span id="qspan">解答一致させまSHOW</span></div></div>
-  <div id="wipe"><div class="lbl">ワイプ（StreamKit）<br>x1512 y24<br>368×200</div></div>
+  <div id="wipe"><div class="mon">ワイプ<br>（いちばん上に重ねる）</div><div class="lbl">ワイプ（いちばん上）<br>x1512 y24<br>368×200</div></div>
   <div id="score">
     <div id="scoreHead">SCORE</div>
     <div id="cells"></div>
     <div id="total"><span class="lab">TOTAL</span><span class="num" id="totalNum">0</span><span class="pt">pt</span></div>
   </div>
-  <div class="lid L closed" id="lidL"><img class="logo wm" src="images/logo_duo.png" alt=""><div class="q">?</div><div class="st" id="stL"><span class="dots">記入中</span></div></div>
-  <div class="lid R closed" id="lidR"><img class="logo wm" src="images/logo_duo.png" alt=""><div class="q">?</div><div class="st" id="stR"><span class="dots">記入中</span></div></div>
+  <div class="lid L closed" id="lidL"><img class="lidbg" alt=""><img class="logo wm" src="images/logo_duo.png" alt=""><div class="q">?</div><div class="st" id="stL"><span class="dots">記入中</span></div></div>
+  <div class="lid R closed" id="lidR"><img class="lidbg" alt=""><img class="logo wm" src="images/logo_duo.png" alt=""><div class="q">?</div><div class="st" id="stR"><span class="dots">記入中</span></div></div>
   <div class="guide" id="guideL"></div>
   <div class="guide" id="guideR"></div>
   <div id="fx"><canvas id="confetti" width="1920" height="1080"></canvas></div>
@@ -189,7 +199,7 @@ body.monitor #holeFill{display:block}
 "use strict";
 /* ===== 位置（操作画面の「位置合わせモード」にも同じ数値を出す） ===== */
 const HOLES={L:{x:185,y:684,w:710,h:364},R:{x:1025,y:684,w:710,h:364}};
-const WIPE={x:1512,y:24,w:368,h:200,r:12}; // ワイプ枠の内側（透明）
+const WIPE={x:1512,y:24,w:368,h:200,r:12}; // ワイプ枠の内側（ワイプはOBSでこの画面より上に置く。くりぬかない）
 const RADIUS=22, BEZEL=16, LID_PAD=8;
 const $=id=>document.getElementById(id);
 const P=new URLSearchParams(location.search);
@@ -221,6 +231,7 @@ function setImages(){const g=ASSET.img;
   document.querySelectorAll('.plogo').forEach(im=>setSrc(im,g[im.dataset.slot]||IMG_DEF[im.dataset.slot]));
   setSrc($('standL'),g.standing_left||IMG_DEF.standing_left);setSrc($('standR'),g.standing_right||IMG_DEF.standing_right);
   document.querySelectorAll('img.wm').forEach(im=>setSrc(im,g.taikai_logo||g.logo_duo||IMG_DEF.logo_duo));
+  document.querySelectorAll('img.lidbg').forEach(im=>setSrc(im,g.lid_bg||''));document.body.classList.toggle('lidbg',!!g.lid_bg);
   setSrc($('cornerImg'),g.corner_logo||'');$('corner').classList.toggle('has',!!g.corner_logo);
   setSrc($('bgImg'),g.background||'');BG.ok=!!g.background;document.body.classList.toggle('custombg',BG.ok&&S.bgImage!==false);}
 async function applyAssets(man){if(!man)return;const k=JSON.stringify(man);if(k===assetKey)return;assetKey=k;
@@ -235,7 +246,7 @@ function requestAssets(ids){if(!REMOTE)return;const now=Date.now();const list=id
 /* ===== くりぬき（背景・立ち絵・テーブルの全部の層を透明に） ===== */
 function rr(x,y,w,h,r){return `M${x+r},${y}H${x+w-r}A${r},${r} 0 0 1 ${x+w},${y+r}V${y+h-r}A${r},${r} 0 0 1 ${x+w-r},${y+h}H${x+r}A${r},${r} 0 0 1 ${x},${y+h-r}V${y+r}A${r},${r} 0 0 1 ${x+r},${y}Z`;}
 (function(){
-  const d=`M0,0H1920V1080H0Z `+rr(HOLES.L.x,HOLES.L.y,HOLES.L.w,HOLES.L.h,RADIUS)+' '+rr(HOLES.R.x,HOLES.R.y,HOLES.R.w,HOLES.R.h,RADIUS)+' '+rr(WIPE.x,WIPE.y,WIPE.w,WIPE.h,WIPE.r);
+  const d=`M0,0H1920V1080H0Z `+rr(HOLES.L.x,HOLES.L.y,HOLES.L.w,HOLES.L.h,RADIUS)+' '+rr(HOLES.R.x,HOLES.R.y,HOLES.R.w,HOLES.R.h,RADIUS);
   const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080'><path fill-rule='evenodd' fill='black' d='${d}'/></svg>`;
   const url=`url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
   const st=document.getElementById('stage').style;
@@ -247,8 +258,6 @@ function rr(x,y,w,h,r){return `M${x+r},${y}H${x+w-r}A${r},${r} 0 0 1 ${x+w},${y+
     g.innerHTML=`${k==='L'?'左':'右'}のCanvaをここに<br>x ${h.x}　y ${h.y}<br>幅 ${h.w} × 高さ ${h.h}`;
     const f=document.createElement('div');Object.assign(f.style,{left:h.x+'px',top:h.y+'px',width:h.w+'px',height:h.h+'px'});f.textContent='Canva（白い文字）';
     document.getElementById('holeFill').appendChild(f);}
-  {const w=document.createElement('div');w.className='wipefill';Object.assign(w.style,{left:WIPE.x+'px',top:WIPE.y+'px',width:WIPE.w+'px',height:WIPE.h+'px',borderRadius:WIPE.r+'px',fontSize:'34px'});
-   w.textContent='ワイプ（StreamKit）';document.getElementById('holeFill').appendChild(w);}
 })();
 
 /* ===== スコアボードの欄 ===== */
@@ -287,6 +296,7 @@ function render(st){try{if(st&&st.sfx&&!MONITOR)SFX.preload(Object.values(st.sfx
   document.querySelectorAll('.plogo').forEach(im=>im.style.opacity=(st.logoOpacity??55)/100);
   document.body.classList.toggle('custombg',BG.ok&&st.bgImage!==false);
   document.querySelectorAll('img.wm').forEach(im=>im.style.opacity=(st.wmOpacity??12)/100);
+  document.body.classList.toggle('noq',st.lidQ===false);
   const qi=st.qIndex;
   $('qbadge').classList.toggle('jp',st.phase==='final'&&!!titleFor(st));
   if(st.phase==='final'&&titleFor(st)){$('qbadge').textContent='称号';setQText(`${titleFor(st)}（${total(st)}pt）`);}
@@ -309,7 +319,7 @@ function render(st){try{if(st&&st.sfx&&!MONITOR)SFX.preload(Object.values(st.sfx
   // モニター：くりぬきに「色の板」と同じ色を出す（本番のOBSでは match_board.html が受け持つ）
   if(MONITOR){const c=Object.assign({base:'#1A4FD6',match:'#E3142D',miss:'#111418'},st.colors||{});const r=st.results[st.qIndex];
     const col=(st.phase==='judged'||st.phase==='final')?(r==='o'?c.match:r==='x'?c.miss:c.base):c.base;
-    document.querySelectorAll('#holeFill div:not(.wipefill)').forEach(d=>{d.style.background=col;d.style.color='#fff';});}
+    document.querySelectorAll('#holeFill div').forEach(d=>{d.style.background=col;d.style.color='#fff';});}
   const cc=$('fx').querySelector('.consultcap');
   if(st.phase==='consult'&&!cc&&!playing){el(`<span style="display:inline-block;width:56px;height:56px;margin-right:18px;vertical-align:-8px;border:8px solid #ffd54a;border-right-color:transparent;border-radius:50%;animation:spin 1s linear infinite"></span>リクエスト検証中`,'cap consultcap','top:470px;font-size:58px;border:4px solid #ffd54a');}
   if(st.phase!=='consult'&&cc&&!playing)cc.remove();

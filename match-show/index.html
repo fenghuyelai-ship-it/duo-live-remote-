@@ -160,7 +160,7 @@ input[type=file]{font:inherit}
       <li>③内容タブに、左右のホワイトボードのURLを入れておく（解答者に渡したものと同じURL。視点主さん向けの手順にも入ります）</li>
       <li>視点主さんが、左右のボードを別々のChromeウィンドウで開き、OBSの「ウィンドウキャプチャ」で取り込む</li>
       <li>下の［位置合わせモード］をオンにすると、配信画面に<b>ピンクの枠</b>が出ます。視点主さんに、その枠へ「ここに書いてね」の枠だけを切り抜いて合わせてもらう</li>
-      <li>OBSの重ね順は<b>上から 配信画面 → ワイプ → Canva（左右）→ 色の板</b></li>
+      <li>OBSの重ね順は<b>上から ワイプ → 配信画面 → Canva（左右）→ 色の板</b>（ワイプがいちばん上）</li>
     </ol>
     <div class="row" style="margin-top:10px">
       <button id="btnOpenL" class="red">左のボードを開く</button><button id="btnOpenR" class="green">右のボードを開く</button>
@@ -171,7 +171,7 @@ input[type=file]{font:inherit}
 
   <div class="card">
     <h2><span class="stepNo">5</span>ワイプと左上のロゴ</h2>
-    <p class="note" style="margin:0">右上の白い枠は<b>中が透明</b>です。視点主さんがOBSで StreamKit のワイプを<b>配信画面より下</b>に置き、枠の内側（x1512 y24、368×200）に合わせます。<br>
+    <p class="note" style="margin:0">右上の白い枠は<b>ワイプの置き場</b>です。視点主さんがOBSで StreamKit のワイプを<b>いちばん上</b>（配信画面より上）に置き、白い枠の内側（x1512 y24、368×200）に合わせます。演出中もワイプは隠れず、暗くなりません。<br>
     左上（x16 y16、340×216）は<b>ロゴ置き場</b>です。④設定の「画像」で<b>左上のロゴ</b>を選ぶとそこに出ます。位置合わせモードでピンクの枠が出ます。</p>
   </div>
 
@@ -315,9 +315,10 @@ input[type=file]{font:inherit}
     <h3>背景</h3>
     <label><input type="checkbox" id="bgImage"> 指定した背景画像を使う</label>
     <p class="note" style="margin:4px 0 0">下の「画像」で<b>背景</b>を選ぶと、それが背景になります。大きさは <b>1920×1080</b>。上の半分（だいたい y0〜600）が見え、下はテーブルで隠れます。画像がないとき・チェックを外したときは、DUOロゴの市松パネルになります。</p>
-    <h3>蓋にうっすら透かす大会ロゴ</h3>
-    <p class="note" style="margin:0">下の「画像」で<b>蓋に透かす大会ロゴ</b>を選ぶと（背景が透明なPNGがおすすめ）、蓋の真ん中にうっすら透けて出ます。ないときはDUOロゴ。</p>
-    <div style="margin-top:6px"><label class="f">透かしの濃さ <span id="wmV"></span></label><input type="range" id="wmOp" min="0" max="60" style="width:320px"></div>
+    <h3>蓋（記入中に答えを隠す紙）</h3>
+    <p class="note" style="margin:0">下の「画像」で<b>蓋のロゴ</b>を選ぶと（背景が透明なPNGがおすすめ）、蓋の真ん中に出ます。ないときはDUOロゴ。<b>蓋の背景</b>を選ぶと、生成り色の紙の代わりにその画像が蓋いっぱいに出ます（大きさは <b>726×380</b> くらいの横長。はみ出た分は切れます）。左右とも同じ画像です。</p>
+    <div style="margin-top:6px"><label class="f">蓋のロゴの濃さ <span id="wmV"></span></label><input type="range" id="wmOp" min="0" max="100" style="width:320px"></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="lidQ"> 蓋に大きな「？」を出す（ロゴを主役にしたいときは外す）</label></div>
     <div style="margin-top:10px"><label class="f">市松パネルのロゴの濃さ <span id="logoV"></span></label><input type="range" id="logoOp" min="10" max="100" style="width:320px"></div>
   </div>
   <div class="card">
@@ -358,7 +359,7 @@ const PRACTICE_Q=['好きな球場といえば？','パワプロで一番好き�
 const DEFAULT_COLORS={base:'#1A4FD6',match:'#E3142D',miss:'#111418'};
 const DEFAULT_TITLES={'10':'以心伝心DUO','8':'名コンビ','6':'名コンビ','4':'伸びしろDUO','2':'伸びしろDUO','0':'逆に奇跡'};
 function fresh(){return{names:{L:'左の監督',R:'右の監督'},questions:DEFAULT_Q.slice(),boards:{L:'',R:''},qIndex:-1,phase:'idle',lids:{L:true,R:true},ready:{L:false,R:false},
-  results:[null,null,null,null,null],adjust:0,titles:Object.assign({},DEFAULT_TITLES),logoOpacity:55,bgImage:true,wmOpacity:12,colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfx:Object.assign({},SFX.DEF),sfxFile:{},sfxVol:.7,ctlSound:1,bgmMode:'std',bgmFile:'',bgmOn:true,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false};}
+  results:[null,null,null,null,null],adjust:0,titles:Object.assign({},DEFAULT_TITLES),logoOpacity:55,bgImage:true,wmOpacity:12,lidQ:true,colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfx:Object.assign({},SFX.DEF),sfxFile:{},sfxVol:.7,ctlSound:1,bgmMode:'std',bgmFile:'',bgmOn:true,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false};}
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=load(K_STATE)||fresh();
 S=Object.assign(fresh(),S);
@@ -418,7 +419,7 @@ async function loadSndUrls(){for(const [n,id] of Object.entries(MAN.snd||{})){co
 /* 画像：選んだら縮めて保存し、一覧を配信画面へ送る */
 const IMG_SLOTS=[['logo_duo','DUOロゴ（市松パネル）','透過PNG推奨',800],['logo_duolive','DUO Live!!ロゴ（市松パネル）','透過PNG推奨',800],
   ['standing_left','立ち絵：左の監督','透過PNG 405×540くらい',1080],['standing_right','立ち絵：右の監督','透過PNG 405×540くらい',1080],
-  ['taikai_logo','蓋に透かす大会ロゴ','透過PNG推奨',800],['corner_logo','左上のロゴ','340×216の枠に入ります',680],['background','背景','1920×1080',1920]];
+  ['taikai_logo','蓋のロゴ（大会ロゴなど）','透過PNG推奨',800],['lid_bg','蓋の背景','PNG・JPG 726×380くらい',1100],['corner_logo','左上のロゴ','340×216の枠に入ります',680],['background','背景','1920×1080',1920]];
 function readAsDataURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});}
 async function shrink(f,max,jpeg){const url=URL.createObjectURL(f);try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
   const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k);
@@ -428,7 +429,7 @@ function imgRows(){$('imgRows').innerHTML=IMG_SLOTS.map(([k,lb,hint])=>`<div cla
   <div class="row"><label class="pick">画像を選ぶ<input type="file" accept="image/*" data-slot="${k}" hidden></label><button class="small" data-del="${k}">消す（ダミーに戻す）</button></div></div>`).join('');
   $('imgRows').addEventListener('change',async e=>{const el=e.target,k=el.dataset.slot;const f=el.files&&el.files[0];el.value='';if(!k||!f)return;
     const slot=IMG_SLOTS.find(x=>x[0]===k);$('imgMsg').textContent=`「${f.name}」を準備しています…`;
-    try{const data=await shrink(f,slot[3],k==='background'&&!/png/i.test(f.type));const id=await DuoAssets.hashOf(data);
+    try{const data=await shrink(f,slot[3],(k==='background'||k==='lid_bg')&&!/png/i.test(f.type));const id=await DuoAssets.hashOf(data);
       await DuoAssets.put(id,{data,name:f.name,type:'img'});MAN.img[k]=id;save(K_MAN,MAN);deliver(message(null));thumbs();
       $('imgMsg').textContent=`「${slot[1]}」に「${f.name}」を入れました。配信画面へ送ります。`;log(`画像：${slot[1]}に「${f.name}」`);}
     catch(err){$('imgMsg').textContent=`「${f.name}」を読み込めませんでした（画像ファイルを選んでください）。`;}});
@@ -560,7 +561,7 @@ function scheduleLocal(fx){if(String(S.ctlSound??1)!=='1'||!fx)return;let t=0;co
     case'final':{for(let i=0;i<5;i++)at('count',i*.4);at('total',2);const tot=total(S);at(tot>=10?'perfect':tot<=0?'zero':'finish',2.5);at('title',tot>=10?9.6:tot<=0?7:3.1);t+=10;break;}
     case'test':at('test',0);break;
     case'sound':break;}}}
-function fillSettings(){sfxNames();$('sfxVol').value=S.sfxVol??.7;$('sfxVolV').textContent=Math.round((S.sfxVol??.7)*100)+'%';$('ctlSound').value=String(S.ctlSound??1);$('bgmMode').value=S.bgmMode||'std';$('bgmFileName').textContent=S.bgmFile?('ファイル：'+S.bgmFile):'';$('bgmVol').value=S.vol.bgm;$('drumOn').checked=S.drumroll;$('q5Seq').checked=S.q5Seq;$('q5Gap').value=S.q5Gap;$('logoOp').value=S.logoOpacity;document.querySelectorAll('input[name=stamp]').forEach(r=>r.checked=r.value===(S.stampStyle==='rg'?'rg':'red'));const cc=Object.assign({},DEFAULT_COLORS,S.colors||{});$('colBase').value=cc.base;$('colMatch').value=cc.match;$('colMiss').value=cc.miss;$('baseHex').textContent=cc.base.toUpperCase();$('bgImage').checked=S.bgImage!==false;$('wmOp').value=S.wmOpacity??12;$('wmV').textContent=(S.wmOpacity??12)+'%';
+function fillSettings(){sfxNames();$('sfxVol').value=S.sfxVol??.7;$('sfxVolV').textContent=Math.round((S.sfxVol??.7)*100)+'%';$('ctlSound').value=String(S.ctlSound??1);$('bgmMode').value=S.bgmMode||'std';$('bgmFileName').textContent=S.bgmFile?('ファイル：'+S.bgmFile):'';$('bgmVol').value=S.vol.bgm;$('drumOn').checked=S.drumroll;$('q5Seq').checked=S.q5Seq;$('q5Gap').value=S.q5Gap;$('logoOp').value=S.logoOpacity;document.querySelectorAll('input[name=stamp]').forEach(r=>r.checked=r.value===(S.stampStyle==='rg'?'rg':'red'));const cc=Object.assign({},DEFAULT_COLORS,S.colors||{});$('colBase').value=cc.base;$('colMatch').value=cc.match;$('colMiss').value=cc.miss;$('baseHex').textContent=cc.base.toUpperCase();$('bgImage').checked=S.bgImage!==false;$('wmOp').value=S.wmOpacity??12;$('wmV').textContent=(S.wmOpacity??12)+'%';$('lidQ').checked=S.lidQ!==false;
   $('bgmV').textContent=S.vol.bgm;$('logoV').textContent=S.logoOpacity+'%';}
 function setOpt(fn){fn();save(K_STATE,S);deliver(message(null));fillSettings();}
 $('sfxVol').oninput=e=>setOpt(()=>S.sfxVol=+e.target.value);
@@ -581,16 +582,17 @@ document.querySelectorAll('input[name=stamp]').forEach(r=>r.onchange=()=>setOpt(
 $('colReset').onclick=()=>setOpt(()=>S.colors=Object.assign({},DEFAULT_COLORS));
 $('bgImage').onchange=e=>setOpt(()=>S.bgImage=e.target.checked);
 $('wmOp').oninput=e=>setOpt(()=>S.wmOpacity=+e.target.value);
+$('lidQ').onchange=e=>setOpt(()=>S.lidQ=e.target.checked);
 function toggleAlign(){setOpt(()=>S.align=!S.align);render();log(`位置合わせモード：${S.align?'オン':'オフ'}`);}
 $('btnAlign').onclick=toggleAlign;$('btnAlign2').onclick=toggleAlign;
 $('btnRehearsal').onclick=()=>{if(S.rehearsal){toast('すでにリハーサル中です');return;}save(K_MAIN,S);
-  const r=fresh();Object.assign(r,{names:S.names,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,colors:S.colors,stampStyle:S.stampStyle,questions:PRACTICE_Q.slice(),rehearsal:true});
+  const r=fresh();Object.assign(r,{names:S.names,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,questions:PRACTICE_Q.slice(),rehearsal:true});
   undo=[];save(K_UNDO,undo);S=r;commit('リハーサル開始',null,'clear');fillContent();tab('live');};
 $('btnRehearsalEnd').onclick=()=>{if(!S.rehearsal){toast('リハーサル中ではありません');return;}
   if(!confirm('リハーサルを終えて、本番用に最初からの状態にしますか？'))return;
-  const m=load(K_MAIN)||fresh();const n=fresh();Object.assign(n,{names:m.names,questions:m.questions,boards:m.boards,titles:m.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,colors:S.colors,stampStyle:S.stampStyle});
+  const m=load(K_MAIN)||fresh();const n=fresh();Object.assign(n,{names:m.names,questions:m.questions,boards:m.boards,titles:m.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle});
   undo=[];save(K_UNDO,undo);S=n;commit('リハーサル終了・本番用にリセット',null,'clear');fillContent();};
-holdButton($('btnReset'),1500,()=>{act('最初からやり直す',()=>{const keep={names:S.names,questions:S.questions,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,colors:S.colors,stampStyle:S.stampStyle,rehearsal:S.rehearsal};
+holdButton($('btnReset'),1500,()=>{act('最初からやり直す',()=>{const keep={names:S.names,questions:S.questions,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,rehearsal:S.rehearsal};
   S=Object.assign(fresh(),keep);});lastFx=null;deliver(message(null,'clear'));toast('最初に戻しました（［1つ戻す］で元に戻せます）');});
 
 /* ================= 長押し ================= */
@@ -645,7 +647,9 @@ ${BASE+BOARD_FILE+hashNow()}
 
 5. 2つのウィンドウキャプチャに、フィルター「カラーキー」を付ける。色の種類「カスタム」、色は ${col}、類似性 320、滑らかさ 80（白い文字のふちに青が残るときは類似性を少し下げる）。
 
-6. ソース一覧の重ね順を、上から「解答一致 配信画面」→ ワイプ（StreamKit）→ Canva左・右 → 「解答一致 色の板」にする。
+6. ソース一覧の重ね順を、上から ワイプ（StreamKit）→「解答一致 配信画面」→ Canva左・右 →「解答一致 色の板」にする（ワイプがいちばん上）。
+　ワイプ（discord-wipe-css の StreamKit）は 1920×1080 のまま位置 (0,0)・拡大縮小なしで置き、CSSの変数で白い枠の内側に合わせる：
+　--wipe-w:368px; --wipe-h:200px; --wipe-right:40px; --wipe-left:auto; --wipe-bottom:856px; --frame-border:0px; --frame-radius:12px; --frame-shadow:none; --frame-inner:transparent; --name-gap:-51px; --name-left:8px; --pop-max:0px;
 
 7. 操作する人が「位置合わせモード」をオンにすると、配信画面にピンクの枠が出ます。左右のCanvaとワイプをピンクの枠に合わせてください（左 x185 y684／右 x1025 y684、どちらも710×364。ワイプ x1512 y24、368×200）。
 
