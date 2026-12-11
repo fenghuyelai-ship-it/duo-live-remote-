@@ -66,10 +66,9 @@ body.custombg #panel{background:transparent}
 #corner .lbl{display:none;position:absolute;inset:0;border:6px dashed #ff00d4;color:#ff00d4;font:700 36px/1.3 var(--jp);align-items:center;justify-content:center;text-align:center;background:rgba(255,0,212,.06);text-shadow:0 0 6px #fff,0 0 6px #fff}
 body.align #corner .lbl{display:flex}
 /* ワイプ置き場 */
-/* ワイプ枠（2026-12-12 共通仕様「ワイプがいちばん上」）：OBSでワイプ（StreamKit）をこの画面より“上”に置き、白い枠の内側 368×200 に合わせる。
-   枠の中はくりぬかず、うすいグレーで埋めておく（ワイプが無い・すき間があるときに下が透けないように） */
-#wipe{position:absolute;left:1504px;top:16px;width:384px;height:216px;border-radius:20px;border:8px solid #fff;background:#dfe3e8;
-  box-shadow:0 8px 22px rgba(0,0,0,.18),inset 0 0 0 2px rgba(0,0,0,.06)}
+/* ワイプの場所（2026-12-12 お嬢「ワイプの枠いらない」・BLACK JACKとそろえる）：配信画面側は何も描かず、場所を空けておくだけ。
+   OBSでワイプ（StreamKit）をこの画面より“上”に置き、x1504 y16 384×216 いっぱいに合わせる */
+#wipe{position:absolute;left:1504px;top:16px;width:384px;height:216px;border-radius:16px}
 body.monitor #wipe{background:#2f333a}
 #wipe .mon{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#9aa3ae;font:700 34px/1.3 var(--jp);text-align:center}
 body.monitor #wipe .mon{display:flex}
@@ -178,7 +177,7 @@ body.monitor #holeFill{display:block}
   </div>
   <div id="corner"><img id="cornerImg" alt=""><div class="lbl">ロゴ置き場<br>x16 y16<br>340×216</div></div>
   <div id="qband"><div id="qbadge">Q.1</div><div id="qtext"><span id="qspan">解答一致させまSHOW</span></div></div>
-  <div id="wipe"><div class="mon">ワイプ<br>（いちばん上に重ねる）</div><div class="lbl">ワイプ（いちばん上）<br>x1512 y24<br>368×200</div></div>
+  <div id="wipe"><div class="mon">ワイプ<br>（いちばん上に重ねる）</div><div class="lbl">ワイプ（いちばん上）<br>x1504 y16<br>384×216</div></div>
   <div id="score">
     <div id="scoreHead">SCORE</div>
     <div id="cells"></div>
@@ -199,7 +198,7 @@ body.monitor #holeFill{display:block}
 "use strict";
 /* ===== 位置（操作画面の「位置合わせモード」にも同じ数値を出す） ===== */
 const HOLES={L:{x:185,y:684,w:710,h:364},R:{x:1025,y:684,w:710,h:364}};
-const WIPE={x:1512,y:24,w:368,h:200,r:12}; // ワイプ枠の内側（ワイプはOBSでこの画面より上に置く。くりぬかない）
+const WIPE={x:1504,y:16,w:384,h:216,r:16}; // ワイプの場所（枠なし。ワイプはOBSでこの画面より上に置く）
 const RADIUS=22, BEZEL=16, LID_PAD=8;
 const $=id=>document.getElementById(id);
 const P=new URLSearchParams(location.search);

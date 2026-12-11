@@ -171,7 +171,7 @@ input[type=file]{font:inherit}
 
   <div class="card">
     <h2><span class="stepNo">5</span>ワイプと左上のロゴ</h2>
-    <p class="note" style="margin:0">右上の白い枠は<b>ワイプの置き場</b>です。視点主さんがOBSで StreamKit のワイプを<b>いちばん上</b>（配信画面より上）に置き、白い枠の内側（x1512 y24、368×200）に合わせます。演出中もワイプは隠れず、暗くなりません。<br>
+    <p class="note" style="margin:0">右上（x1504 y16、384×216）は<b>ワイプの置き場</b>です（枠はなく、場所を空けてあるだけ）。視点主さんがOBSで StreamKit のワイプを<b>いちばん上</b>（配信画面より上）に置き、その場所いっぱいに合わせます。演出中もワイプは隠れず、暗くなりません。<br>
     左上（x16 y16、340×216）は<b>ロゴ置き場</b>です。④設定の「画像」で<b>左上のロゴ</b>を選ぶとそこに出ます。位置合わせモードでピンクの枠が出ます。</p>
   </div>
 
@@ -648,10 +648,10 @@ ${BASE+BOARD_FILE+hashNow()}
 5. 2つのウィンドウキャプチャに、フィルター「カラーキー」を付ける。色の種類「カスタム」、色は ${col}、類似性 320、滑らかさ 80（白い文字のふちに青が残るときは類似性を少し下げる）。
 
 6. ソース一覧の重ね順を、上から ワイプ（StreamKit）→「解答一致 配信画面」→ Canva左・右 →「解答一致 色の板」にする（ワイプがいちばん上）。
-　ワイプ（discord-wipe-css の StreamKit）は 1920×1080 のまま位置 (0,0)・拡大縮小なしで置き、CSSの変数で白い枠の内側に合わせる：
-　--wipe-w:368px; --wipe-h:200px; --wipe-right:40px; --wipe-left:auto; --wipe-bottom:856px; --frame-border:0px; --frame-radius:12px; --frame-shadow:none; --frame-inner:transparent; --name-gap:-51px; --name-left:8px; --pop-max:0px;
+　ワイプ（discord-wipe-css の StreamKit）は 1920×1080 のまま位置 (0,0)・拡大縮小なしで置き、CSSの変数で右上の空けてある場所（x1504 y16、384×216）いっぱいに合わせる（枠はなし）：
+　--wipe-w:384px; --wipe-h:216px; --wipe-right:32px; --wipe-left:auto; --wipe-bottom:848px; --frame-border:0px; --frame-radius:16px; --frame-shadow:none; --frame-inner:transparent; --name-gap:-51px; --name-left:8px; --pop-max:0px;
 
-7. 操作する人が「位置合わせモード」をオンにすると、配信画面にピンクの枠が出ます。左右のCanvaとワイプをピンクの枠に合わせてください（左 x185 y684／右 x1025 y684、どちらも710×364。ワイプ x1512 y24、368×200）。
+7. 操作する人が「位置合わせモード」をオンにすると、配信画面にピンクの枠が出ます。左右のCanvaとワイプをピンクの枠に合わせてください（左 x185 y684／右 x1025 y684、どちらも710×364。ワイプ x1504 y16、384×216）。
 
 困ったとき：表示が止まったら、配信画面のプロパティで［現在のページのキャッシュを更新］。「部屋の名前と合言葉が入っていません」と出たら、URLが途中で切れていないか確認してください。`;
   copyText(t,'視点主さん向けの手順をコピーしました');};
