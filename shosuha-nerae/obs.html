@@ -106,7 +106,7 @@ b{color:#c00d22}
     const room=clean(p.get('r')),pw=cleanPw(p.get('p')),tpl=clean(p.get('t'))||'shosuha_nerae';
     if(!room||!pw){$('noHash').hidden=false;$('body').hidden=true;return}
     $('noHash').hidden=true;$('body').hidden=false;
-    const base='http://localhost:11180/templates/'+tpl+'/';
+    const base='http://localhost:11180/templates/custom/'+tpl+'/';
     const hash='#r='+encodeURIComponent(room)+'&p='+encodeURIComponent(pw);
     // 貼る用（そのままの形）
     const backUrl=base+'?layer=back',frontUrl=base+'?layer=front'+hash;
