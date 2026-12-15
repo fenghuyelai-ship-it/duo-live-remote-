@@ -269,15 +269,37 @@ const DEF={names:{L:'左の監督',R:'右の監督'},questions:['','','','',''],
 let S=JSON.parse(JSON.stringify(DEF));
 function total(st){return st.results.filter(r=>r==='o').length*2+(st.adjust||0);}
 
-/* 問題文：1行に入らないときは、言葉の切れ目（の・を・に…の後ろ）で2行に分ける。｜を書けばそこで改行 */
-const BREAK_AFTER='のをにでなはがとも、へやか';
+/* 問題文：1行に入らないときは、言葉の切れ目で2行に分ける。｜を書けばそこで改行
+   ・単語の区切りは Intl.Segmenter（ブラウザの日本語辞書）で取る。「おにぎり」の「に」のような、言葉の途中の文字では切らない
+   ・切ってよいのは、助詞（の・を・に・で・は・が・も・へ・や・と）、「、」「？」「！」「）」の後ろ。「と｜いえば」「な｜（形容）」は避けぎみ
+   ・なるべくまん中で切る。2行目が「？」だけ、などにはしない */
+const BREAK_SEG={'の':0,'を':0,'に':0,'で':0,'は':0,'が':0,'も':0,'へ':0,'や':0,'と':1,'な':4,'、':0,'？':0,'?':0,'！':0,'!':0,'）':1,')':1,'」':1};
+const NO_HEAD='、。？！?!）」ぁぃぅぇぉっゃゅょァィゥェォッャュョーゝゞ';
+function qBreakPoints(t){const pts=[];
+  let seg=null;try{seg=new Intl.Segmenter('ja',{granularity:'word'});}catch(e){}
+  if(seg){const parts=[...seg.segment(t)].map(x=>x.segment);let k=0;
+    for(let i=0;i<parts.length-1;i++){k+=[...parts[i]].length;const w=parts[i],nx=parts[i+1];
+      if(!(w in BREAK_SEG))continue;
+      if(w==='と'&&/^(いえ|言え|いう|言う)/.test(nx+(parts[i+2]||'')))continue;   // 「〜と｜いえば」は切らない
+      if(w==='で'&&/^(す|し)/.test(nx))continue;
+      pts.push({k,pen:BREAK_SEG[w]});}
+    return pts;}
+  // Intl.Segmenter が使えないとき：前と同じ1文字ずつの判定（ひらがな同士のあいだは避ける）
+  const ch=[...t];const hira=c=>/[ぁ-ゖ]/.test(c||'');
+  for(let k=1;k<ch.length-1;k++){const w=ch[k-1];if(!(w in BREAK_SEG))continue;
+    if(w!=='、'&&hira(ch[k-2])&&hira(ch[k]))continue;
+    if(w==='で'&&'すし'.includes(ch[k]))continue;pts.push({k,pen:BREAK_SEG[w]});}
+  return pts;}
 function setQText(t){const sp=$('qspan');t=String(t||'');
   if(t.includes('｜')){sp.innerHTML=t.split('｜').map(esc).join('<br>');return;}
   sp.textContent=t;sp.style.fontSize='64px';
   const maxW=$('qtext').clientWidth-48;if(sp.scrollWidth<=maxW+1&&sp.offsetHeight<64*1.3)return;
-  const ch=[...t];let best=-1,bd=1e9;const mid=ch.length/2;
-  for(let k=1;k<ch.length-1;k++){if(!BREAK_AFTER.includes(ch[k-1]))continue;if('、。？！?!）」ぁぃぅぇぉっゃゅょァィゥェォッャュョー'.includes(ch[k]))continue;if(ch[k-1]==='で'&&'すし'.includes(ch[k]))continue;
-    const d=Math.abs(k-mid);if(d<bd){bd=d;best=k;}}
+  const ch=[...t];const mid=ch.length/2;let best=-1,bd=1e9;
+  for(const {k,pen} of qBreakPoints(t)){
+    if(k<=0||k>=ch.length)continue;
+    if(NO_HEAD.includes(ch[k]))continue;
+    const rest=ch.slice(k).join('').replace(/[？！?!。」）\s]/g,'');if([...rest].length<2)continue;   // 2行目が短すぎる
+    const d=Math.abs(k-mid)+pen;if(d<bd){bd=d;best=k;}}
   if(best>0)sp.innerHTML=esc(ch.slice(0,best).join(''))+'<br>'+esc(ch.slice(best).join(''));}
 function fitQ(){const sp=$('qspan');const box=$('qtext');const maxH=box.clientHeight-12,maxW=box.clientWidth-48;
   // 64pxのまま2行まで使う。入らないときだけ小さくする（最小52px）
