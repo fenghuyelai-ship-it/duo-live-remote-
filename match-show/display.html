@@ -358,7 +358,7 @@ const Snd=(()=>{let ac=null,bgmH=null,tickT=null;
     gn.gain.setValueAtTime(0,a.currentTime+t0);gn.gain.linearRampToValueAtTime(Math.max(.0002,g),a.currentTime+t0+.01);gn.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d);
     o.connect(gn).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05);}
   const bv=()=>((S||SND_ST||{}).vol?.bgm??35)/100;
-  function bgmStart(){const C=S||SND_ST||{};const mode=C.bgmMode||'std';
+  function bgmStart(){const C=S||SND_ST||{};const mode=C.bgmMode||'none';
     if(mode==='none')return null;
     const bu=C.bgmFile?SFX_SRC(C.bgmFile):'';if(mode==='file'&&bu){const a=new Audio(bu);a.loop=true;a.volume=Math.min(1,bv());a.play().catch(()=>{});return{stop:()=>a.pause()};}
     let i=0;const seq=[523,659,784,659,587,698,880,698];

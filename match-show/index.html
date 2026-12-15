@@ -286,7 +286,7 @@ input[type=file]{font:inherit}
     実在のテレビ番組の効果音は使わないでください。フリー素材は各サイトの利用規約を確認してください。</p>
     <h3>シンキングタイムのBGM</h3>
     <div class="row">
-      <select id="bgmMode" style="font:inherit;padding:8px;border-radius:8px;border:1px solid #c9cfd6"><option value="std">ツールのBGM（標準）</option><option value="none">なし</option><option value="file">自分の音ファイル</option></select>
+      <select id="bgmMode" style="font:inherit;padding:8px;border-radius:8px;border:1px solid #c9cfd6"><option value="none">なし（標準）</option><option value="std">ツールのBGM</option><option value="file">自分の音ファイル</option></select>
       <label class="small" style="border:1px solid #c9cfd6;border-radius:10px;padding:6px 10px;cursor:pointer">音ファイル<input type="file" id="bgmFileIn" accept="audio/*" hidden></label>
       <button class="small" id="bgmTry">▶ 試聴（4秒）</button>
       <span class="note" id="bgmFileName"></span>
@@ -359,10 +359,12 @@ const PRACTICE_Q=['好きな球場といえば？','パワプロで一番好き�
 const DEFAULT_COLORS={base:'#1A4FD6',match:'#E3142D',miss:'#111418'};
 const DEFAULT_TITLES={'10':'以心伝心DUO','8':'名コンビ','6':'名コンビ','4':'伸びしろDUO','2':'伸びしろDUO','0':'逆に奇跡'};
 function fresh(){return{names:{L:'左の監督',R:'右の監督'},questions:DEFAULT_Q.slice(),boards:{L:'',R:''},qIndex:-1,phase:'idle',lids:{L:true,R:true},ready:{L:false,R:false},
-  results:[null,null,null,null,null],adjust:0,titles:Object.assign({},DEFAULT_TITLES),logoOpacity:55,bgImage:true,wmOpacity:12,lidQ:true,colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfx:Object.assign({},SFX.DEF),sfxFile:{},sfxVol:.7,ctlSound:1,bgmMode:'std',bgmFile:'',bgmOn:true,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false};}
+  results:[null,null,null,null,null],adjust:0,titles:Object.assign({},DEFAULT_TITLES),logoOpacity:55,bgImage:true,wmOpacity:12,lidQ:true,colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfx:Object.assign({},SFX.DEF),sfxFile:{},sfxVol:.7,ctlSound:1,bgmMode:'none',bgmFile:'',bgmOn:true,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false};}
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=load(K_STATE)||fresh();
 S=Object.assign(fresh(),S);
+// 2026-12-15 お嬢「BGMはないほうがいい」：前から保存していた端末も一度だけ「なし」にする（自分の音を選んでいる場合はそのまま）
+try{if(!localStorage.getItem('matchshow_bgmNoneV1')){if(S.bgmMode!=='file')S.bgmMode='none';localStorage.setItem('matchshow_bgmNoneV1','1');}}catch(e){}
 let undo=load(K_UNDO)||[];
 let seq=0, fxId=Date.now(), lastFx=null, logLines=[];
 function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
@@ -561,7 +563,7 @@ function scheduleLocal(fx){if(String(S.ctlSound??1)!=='1'||!fx)return;let t=0;co
     case'final':{for(let i=0;i<5;i++)at('count',i*.4);at('total',2);const tot=total(S);at(tot>=10?'perfect':tot<=0?'zero':'finish',2.5);at('title',tot>=10?9.6:tot<=0?7:3.1);t+=10;break;}
     case'test':at('test',0);break;
     case'sound':break;}}}
-function fillSettings(){sfxNames();$('sfxVol').value=S.sfxVol??.7;$('sfxVolV').textContent=Math.round((S.sfxVol??.7)*100)+'%';$('ctlSound').value=String(S.ctlSound??1);$('bgmMode').value=S.bgmMode||'std';$('bgmFileName').textContent=S.bgmFile?('ファイル：'+S.bgmFile):'';$('bgmVol').value=S.vol.bgm;$('drumOn').checked=S.drumroll;$('q5Seq').checked=S.q5Seq;$('q5Gap').value=S.q5Gap;$('logoOp').value=S.logoOpacity;document.querySelectorAll('input[name=stamp]').forEach(r=>r.checked=r.value===(S.stampStyle==='rg'?'rg':'red'));const cc=Object.assign({},DEFAULT_COLORS,S.colors||{});$('colBase').value=cc.base;$('colMatch').value=cc.match;$('colMiss').value=cc.miss;$('baseHex').textContent=cc.base.toUpperCase();$('bgImage').checked=S.bgImage!==false;$('wmOp').value=S.wmOpacity??12;$('wmV').textContent=(S.wmOpacity??12)+'%';$('lidQ').checked=S.lidQ!==false;
+function fillSettings(){sfxNames();$('sfxVol').value=S.sfxVol??.7;$('sfxVolV').textContent=Math.round((S.sfxVol??.7)*100)+'%';$('ctlSound').value=String(S.ctlSound??1);$('bgmMode').value=S.bgmMode||'none';$('bgmFileName').textContent=S.bgmFile?('ファイル：'+S.bgmFile):'';$('bgmVol').value=S.vol.bgm;$('drumOn').checked=S.drumroll;$('q5Seq').checked=S.q5Seq;$('q5Gap').value=S.q5Gap;$('logoOp').value=S.logoOpacity;document.querySelectorAll('input[name=stamp]').forEach(r=>r.checked=r.value===(S.stampStyle==='rg'?'rg':'red'));const cc=Object.assign({},DEFAULT_COLORS,S.colors||{});$('colBase').value=cc.base;$('colMatch').value=cc.match;$('colMiss').value=cc.miss;$('baseHex').textContent=cc.base.toUpperCase();$('bgImage').checked=S.bgImage!==false;$('wmOp').value=S.wmOpacity??12;$('wmV').textContent=(S.wmOpacity??12)+'%';$('lidQ').checked=S.lidQ!==false;
   $('bgmV').textContent=S.vol.bgm;$('logoV').textContent=S.logoOpacity+'%';}
 function setOpt(fn){fn();save(K_STATE,S);deliver(message(null));fillSettings();}
 $('sfxVol').oninput=e=>setOpt(()=>S.sfxVol=+e.target.value);
