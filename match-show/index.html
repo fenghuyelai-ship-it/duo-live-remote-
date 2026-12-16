@@ -494,7 +494,7 @@ function mainInfo(){const q=S.qIndex,n=q+1;
     case'idle':return{label:'第1問を出す',hold:false,msg:`${SET_NAMES[S.setNo]}：準備ができたら［第1問を出す］。問題が出て、両方のフリップに蓋がかかります。`};
     case'writing':return{label:'それではお二方の回答は！？（蓋を開ける）',hold:true,msg:`第${n}問：記入中。2人とも書けたら［書けた！］を押し、司会の「それではお二方の回答は！？」に合わせて長押しで蓋を開けます。`+(q===4&&S.q5Seq?'（第5問は左→右の順に開きます）':'')};
     case'open':return{label:'判定を選んでください',disabled:true,msg:`第${n}問：答えが見えています。司会が読み上げたら［一致］［不一致］、迷ったら［協議中］。`};
-    case'consult':return{label:'協議の結果を選んでください',disabled:true,msg:`第${n}問：リクエスト検証中。結論が出たら［判定：一致！］か［判定：ズレ］。`};
+    case'consult':return{label:'協議の結果を選んでください',disabled:true,msg:`第${n}問：協議中。結論が出たら［判定：一致！］か［判定：ズレ］。`};
     case'judged':return q<4?{label:`第${n+1}問を出す`,hold:false,msg:`第${n}問の判定が出ました。トークが落ち着いたら［第${n+1}問を出す］。`}:{label:'最終結果を発表',hold:false,msg:'5問終わりました。［最終結果を発表］でスコアと称号を出します。'};
     case'final':return S.setNo===0?{label:'第2セットへ進む（スコアは0から）',hold:true,msg:`第1セットの最終結果：${total(S)}pt。トークが落ち着いたら［第2セットへ進む］を長押し。配信画面は第2セットのSTARTに戻ります。`}:{label:'おしまい（やり直すときは④設定）',disabled:true,msg:`${SET_NAMES[S.setNo]}の最終結果：${total(S)}pt。おつかれさまでした！`};
   }}

@@ -115,7 +115,7 @@ const C={
  test:['a_bloop_1','k_conf2','a_pop_1'],
 };
 const DESC={question:'第○問を出したとき（Q.○のカード）',ready:'［書けた！］を押したとき',drum:'蓋を開ける前（1.8秒）',reveal:'「それではお二方の回答は！？」で蓋が開く瞬間',open:'蓋がめくれるとき（第5問は左右で2回）',
- match:'一致！の判子',miss:'不一致のずっこけ',consult:'協議中（リクエスト検証中）に入るとき',tick:'協議中、1秒ごとにくり返し鳴る',verdict:'協議の判定が出るとき',count:'最終結果でスコアを1つずつ数えるとき・ポイントが増えるとき',
+ match:'一致！の判子',miss:'不一致のずっこけ',consult:'協議中に入るとき',tick:'協議中、1秒ごとにくり返し鳴る',verdict:'協議の判定が出るとき',count:'最終結果でスコアを1つずつ数えるとき・ポイントが増えるとき',
  total:'最終結果の合計がドンと出るとき',finish:'最終結果（2〜8pt）',perfect:'全問一致（10pt）',zero:'全問ズレ（0pt）',title:'称号が出るとき',test:'［テスト表示］のとき'};
 const SC=SFX.SCENES;const NAME=Object.fromEntries(SC.map(s=>[s[0],s[1]]));
 const label=id=>id==='none'?'なし':(SFX.LIB[id]?SFX.LIB[id][0].replace(/^CC0：/,''):id);
