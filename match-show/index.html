@@ -44,6 +44,12 @@ button.gray{background:#6b737d;border-color:#6b737d;color:#fff}
 button.small{padding:6px 10px;font-size:14px}
 /* 本番 */
 #liveTop{position:sticky;top:62px;z-index:4;background:var(--bg);padding-top:4px}
+#kindBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#kindBar button.on{background:#ffd54a;border-color:#d9a900;color:var(--ink);font-weight:700}
+.kindBanner{margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:700}
+.kindBanner.main{background:#ffe3e6;color:#9b0c1f;border:2px solid #e3142d}
+.kindBanner.practice{background:#e1f5e9;color:#0b5a33;border:2px solid #1f9d55}
+#setBar .lb.practice{color:#0b5a33}
 #setBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 #setBar .lb{font-weight:700}
 #setBar button{padding:8px 16px}
@@ -248,6 +254,12 @@ input[type=file]{font:inherit}
 <!-- ============ ③ 内容 ============ -->
 <section class="page" id="p-content">
   <div class="card">
+    <h2>書き換える問題</h2>
+    <div id="kindBar"><button id="kindMain">本番の問題</button><button id="kindPrac">練習の問題（リハーサル用）</button></div>
+    <div class="kindBanner" id="kindBanner"></div>
+    <p class="note" style="margin:8px 0 0">本番の問題と練習の問題は別々にこの端末へ保存されます。下の［保存して配信画面に送る］も［ファイルから読み込む］も、ここで選んでいるほうにだけ入ります。リハーサル中は練習の問題が、ふだんは本番の問題が配信画面で使われます。</p>
+  </div>
+  <div class="card">
     <h2>監督の名前</h2>
     <div class="grid2">
       <div><label class="f">左の監督（赤）</label><input type="text" id="nameL"></div>
@@ -255,7 +267,7 @@ input[type=file]{font:inherit}
     </div>
   </div>
   <div class="card">
-    <h2>問題（第1セット・第2セット　各5問）</h2>
+    <h2 id="qTitle">問題（第1セット・第2セット　各5問）</h2>
     <div id="qInputs"></div>
     <p class="note" style="margin:6px 0 0">②本番のいちばん上の［第1セット］［第2セット］で、出すセットを切り替えます。第1セットの最終結果のあとは、メインのボタンが［第2セットへ進む］になります。</p>
     <p class="note" style="margin:6px 0 0">目安：全角13字くらいまでは1行、長いときは言葉の切れ目で自動的に2行になります（文字の大きさは64pxのまま）。改行の場所を決めたいときは「｜」（全角の縦棒）を入れてください。例：HRを打つために最も｜重要な青特といえば？</p>
@@ -335,7 +347,7 @@ input[type=file]{font:inherit}
   </div>
   <div class="card">
     <h2>リハーサル</h2>
-    <p class="note" style="margin:0 0 8px">練習問題で一通り流れを確かめられます。リハーサル中のポイントは本番に残りません。配信画面の左下に「リハーサル中」と出ます。</p>
+    <p class="note" style="margin:0 0 8px">③内容の<b>練習の問題</b>で一通り流れを確かめられます（本番の問題は使いません）。リハーサル中のポイントは本番に残りません。配信画面の左下に「リハーサル中」と出ます。</p>
     <div class="row"><button id="btnRehearsal" class="pri">リハーサルを始める</button><button id="btnRehearsalEnd" class="red">本番用にリセットしてリハーサルを終える</button></div>
   </div>
   <div class="card">
@@ -362,7 +374,11 @@ const OVERLAY_FILE='display.html';
 const BOARD_FILE='board.html';
 const DEFAULT_Q=['','','','',''];   // 問題は公開のページに置かない。③内容で入れるか、ファイルから読み込む
 const SET_NAMES=['第1セット','第2セット'];   // 2026-12-15 第2セット対応
-const PRACTICE_Q=['好きな球場といえば？','パワプロで一番好きな変化球といえば？','栄冠ナインで一番うれしいイベントといえば？','試合の前に食べたいものといえば？','相方の第一印象といえば？'];
+// リハーサル用の練習問題（2026-12-16 お嬢：やさしいほうを第1セットに。前の練習問題は第2セットへ）
+const PRACTICE_Q=['野球の道具といえば？','クリスマスといえば？','白黒の動物といえば？','試合に勝ったときのポーズといえば？','９回裏に打ちたいものといえば？'];
+const PRACTICE_Q2=['好きな球場といえば？','パワプロで一番好きな変化球といえば？','栄冠ナインで一番うれしいイベントといえば？','試合の前に食べたいものといえば？','相方の第一印象といえば？'];
+const K_PRAC='duomatch_practice_v1';   // 練習の問題（本番の問題とは別に保存）
+const KIND_NAME={main:'本番の問題',practice:'練習の問題'};
 const DEFAULT_COLORS={base:'#1A4FD6',match:'#E3142D',miss:'#111418'};
 const DEFAULT_TITLES={'10':'以心伝心DUO','8':'名コンビ','6':'名コンビ','4':'伸びしろDUO','2':'伸びしろDUO','0':'逆に奇跡'};
 function fresh(){return{names:{L:'左の監督',R:'右の監督'},questions:DEFAULT_Q.slice(),boards:{L:'',R:''},qIndex:-1,phase:'idle',lids:{L:true,R:true},ready:{L:false,R:false},
@@ -374,6 +390,16 @@ function normSets(st){if(!Array.isArray(st.sets))st.sets=[(Array.isArray(st.ques
   st.sets=[0,1].map(i=>(Array.isArray(st.sets[i])?st.sets[i]:[]).map(q=>String(q||'')).concat(DEFAULT_Q).slice(0,5));
   st.setNo=st.setNo===1?1:0;st.setLog=Array.isArray(st.setLog)?st.setLog:[];st.questions=st.sets[st.setNo].slice();return st;}
 const filled=a=>a.filter(q=>q&&String(q).trim()).length;
+// 2026-12-16 本番の問題と練習の問題を分ける：練習は K_PRAC、本番はふだん S.sets（リハーサル中は K_MAIN の控え）
+let PRAC=normSets({sets:(load(K_PRAC)||{}).sets||[PRACTICE_Q,PRACTICE_Q2]}).sets;
+function mainBackup(){return Object.assign(fresh(),normSets(load(K_MAIN)||fresh()));}
+function mainSets(){return S.rehearsal?mainBackup().sets:S.sets;}
+let editKind=null;   // 起動時に決める（リハーサル中なら練習、ふだんは本番）
+function editSets(){return editKind==='practice'?PRAC:mainSets();}
+/* 問題をどちらかの置き場所に入れる。いま配信画面で使っているほうなら true を返す（S への反映は呼び出し側で） */
+function storeSets(kind,sets){if(kind==='practice'){PRAC=clone(sets);save(K_PRAC,{sets:PRAC});}
+  else if(S.rehearsal){const m=mainBackup();m.sets=clone(sets);m.questions=m.sets[m.setNo].slice();save(K_MAIN,m);}
+  return (kind==='practice')===!!S.rehearsal;}
 S=Object.assign(fresh(),normSets(S));
 // 2026-12-15 お嬢「BGMはないほうがいい」：前から保存していた端末も一度だけ「なし」にする（自分の音を選んでいる場合はそのまま）
 try{if(!localStorage.getItem('matchshow_bgmNoneV1')){if(S.bgmMode!=='file')S.bgmMode='none';localStorage.setItem('matchshow_bgmNoneV1','1');}}catch(e){}
@@ -499,6 +525,7 @@ function switchSet(n){const cur=SET_NAMES[S.setNo],to=SET_NAMES[n];
 function render(){const mi=mainInfo();
   $('sbQ').textContent=S.qIndex<0?'START':S.phase==='final'?'RESULT':`Q${S.qIndex+1} / 5`;
   $('sbMsg').textContent=(S.rehearsal?'【リハーサル中】':'')+mi.msg;
+  {const lb=document.querySelector('#setBar .lb');lb.textContent=S.rehearsal?'【練習の問題】いまのセット':'【本番の問題】いまのセット';lb.classList.toggle('practice',!!S.rehearsal);}
   [0,1].forEach(i=>{const b=$('setBtn'+i);b.classList.toggle('on',S.setNo===i);b.textContent=SET_NAMES[i]+(S.setNo===i?'（いま）':'')+(filled(S.sets[i])?'':'・問題なし');});
   $('setNote').textContent=(S.setLog||[]).filter(l=>l.set!==S.setNo).slice(-1).map(l=>`${SET_NAMES[l.set]}：${l.total}pt${l.done?'':'（途中まで）'}`).join('');
   const stp=PH_STEP[S.phase];[...$('steps').children].forEach((e,i)=>{e.className=i===stp?'on':i<stp?'done':'';});
@@ -525,29 +552,42 @@ function checklist(){if(typeof REMOTE==='undefined')return;const sh=REMOTE.count
   [sh===1,sh>1?'配信画面が2つ以上つながっています（OBSに1つだけにしてもらう）':'視点主さんの配信画面がつながっている'],
   [!!S.boards.L&&!!S.boards.R,'左右のホワイトボードのURLが入っている（③内容）'],
   [bd>=1,'色の板がつながっている（OBSでCanvaより下）'],
-  [filled(S.sets[0])===5,'第1セットの問題が5問そろっている（③内容）'],
-  [filled(S.sets[1])===5,'第2セットの問題が5問そろっている（③内容）'],
+  [filled(mainSets()[0])===5,'本番の第1セットが5問そろっている（③内容）'],
+  [filled(mainSets()[1])===5,'本番の第2セットが5問そろっている（③内容）'],
   [!S.align,'位置合わせモードがオフ（本番前に必ずオフ）']];
   $('checklist').innerHTML=items.map(([ok,t])=>`<li class="${ok?'ok':'ng'}">${esc(t)}</li>`).join('')+'<li>Canvaの位置は位置合わせモードで目で確認する</li>';}
 
 /* ================= 内容タブ ================= */
 function fillContent(){$('nameL').value=S.names.L;$('nameR').value=S.names.R;$('boardL').value=S.boards.L||'';$('boardR').value=S.boards.R||'';
-  $('qInputs').innerHTML=S.sets.map((qs,s)=>`<h3>${SET_NAMES[s]}</h3>`+qs.map((q,i)=>`<label class="f">第${i+1}問 <span id="qc${s}_${i}"></span></label><input type="text" id="q${s}_${i}" value="${esc(q)}">`).join('')).join('');
-  S.sets.forEach((qs,s)=>qs.forEach((_,i)=>{const id=s+'_'+i;const f=()=>{const n=[...$('q'+id).value].length;$('qc'+id).textContent=`${n}字${n>13?'（2行になります）':''}${n>27?'　※長いので文字が小さくなります':''}`;};$('q'+id).addEventListener('input',f);f();}));
+  if(!editKind)editKind=S.rehearsal?'practice':'main';
+  $('kindMain').classList.toggle('on',editKind==='main');$('kindPrac').classList.toggle('on',editKind==='practice');
+  const kb=$('kindBanner');kb.className='kindBanner '+editKind;
+  kb.textContent=editKind==='main'?`いま書き換えているのは【本番の問題】です。${S.rehearsal?'（リハーサル中なので、保存するとリハーサルを終えたときに使われます）':''}`:`いま書き換えているのは【練習の問題】です。リハーサルで使います。本番の問題は変わりません。`;
+  $('qTitle').textContent=`${KIND_NAME[editKind]}（第1セット・第2セット　各5問）`;
+  const ES=editSets();
+  $('qInputs').innerHTML=ES.map((qs,s)=>`<h3>${editKind==='practice'?'練習・':''}${SET_NAMES[s]}</h3>`+qs.map((q,i)=>`<label class="f">第${i+1}問 <span id="qc${s}_${i}"></span></label><input type="text" id="q${s}_${i}" value="${esc(q)}">`).join('')).join('');
+  ES.forEach((qs,s)=>qs.forEach((_,i)=>{const id=s+'_'+i;const f=()=>{const n=[...$('q'+id).value].length;$('qc'+id).textContent=`${n}字${n>13?'（2行になります）':''}${n>27?'　※長いので文字が小さくなります':''}`;};$('q'+id).addEventListener('input',f);f();}));
   $('titleInputs').innerHTML=['10','8','6','4','2','0'].map(k=>`<div><label class="f">${k}pt</label><input type="text" id="t${k}" value="${esc(S.titles[k]||'')}"></div>`).join('');}
 function readContent(){const sets=[0,1].map(s=>[0,1,2,3,4].map(i=>$('q'+s+'_'+i).value.trim()));return{names:{L:$('nameL').value.trim()||'左の監督',R:$('nameR').value.trim()||'右の監督'},
   sets,questions:sets[0],boards:{L:$('boardL').value.trim(),R:$('boardR').value.trim()},
   titles:Object.fromEntries(['10','8','6','4','2','0'].map(k=>[k,$('t'+k).value.trim()]))};}
-$('btnSaveContent').onclick=()=>{const c=readContent();act('内容を保存',()=>{Object.assign(S,c);S.questions=S.sets[S.setNo].slice();});$('contentMsg').textContent='保存して送りました。';};
+$('btnSaveContent').onclick=()=>{const c=readContent();const kind=editKind;const useNow=storeSets(kind,c.sets);
+  act(`内容を保存（${KIND_NAME[kind]}）`,()=>{Object.assign(S,{names:c.names,boards:c.boards,titles:c.titles});if(useNow){S.sets=clone(c.sets);S.questions=S.sets[S.setNo].slice();}});
+  $('contentMsg').textContent=`${KIND_NAME[kind]}を保存しました。`+(useNow?'配信画面に送りました。':kind==='practice'?'リハーサルのときに使われます。':'リハーサルを終えると使われます。');};
+function setKind(k){if(k===editKind)return;const c=readContent();const cur=editSets();
+  if(JSON.stringify(c.sets)!==JSON.stringify(cur)&&!confirm(`${KIND_NAME[editKind]}に、まだ保存していない書き換えがあります。保存せずに${KIND_NAME[k]}に切り替えますか？`))return;
+  editKind=k;fillContent();$('contentMsg').textContent='';}
+$('kindMain').onclick=()=>setKind('main');$('kindPrac').onclick=()=>setKind('practice');
 $('btnExport').onclick=()=>{const c=readContent();const b=new Blob([JSON.stringify(c,null,2)],{type:'application/json'});const a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download='解答一致_内容.json';a.click();};
+  a.href=URL.createObjectURL(b);a.download=editKind==='practice'?'解答一致_練習問題.json':'解答一致_内容.json';a.click();};
 $('btnImport').onclick=()=>$('fileImport').click();
 $('fileImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=JSON.parse(await f.text());
-  act('内容をファイルから読み込み',()=>{if(c.names)S.names=Object.assign(S.names,c.names);const put=(s,a)=>{S.sets[s]=a.map(q=>String(q||'').trim()).concat(DEFAULT_Q).slice(0,5);};
-    if(Array.isArray(c.sets))c.sets.slice(0,2).forEach((a,s)=>{if(Array.isArray(a)&&filled(a))put(s,a);});   // 空のセットは上書きしない（第2セットだけのファイルも読める）
-    else if(Array.isArray(c.questions))put(0,c.questions);   // 前の形のファイルは第1セットへ
-    S.questions=S.sets[S.setNo].slice();
-    if(c.boards)S.boards=Object.assign(S.boards,c.boards);if(c.titles)S.titles=Object.assign(S.titles,c.titles);});fillContent();$('contentMsg').textContent='読み込みました。';}
+  const kind=editKind;const ns=clone(editSets());const put=(s,a)=>{ns[s]=a.map(q=>String(q||'').trim()).concat(DEFAULT_Q).slice(0,5);};
+  if(Array.isArray(c.sets))c.sets.slice(0,2).forEach((a,s)=>{if(Array.isArray(a)&&filled(a))put(s,a);});   // 空のセットは上書きしない（第2セットだけのファイルも読める）
+  else if(Array.isArray(c.questions))put(0,c.questions);   // 前の形のファイルは第1セットへ
+  const useNow=storeSets(kind,ns);
+  act(`${KIND_NAME[kind]}をファイルから読み込み`,()=>{if(c.names)S.names=Object.assign(S.names,c.names);if(useNow){S.sets=clone(ns);S.questions=S.sets[S.setNo].slice();}
+    if(c.boards)S.boards=Object.assign(S.boards,c.boards);if(c.titles)S.titles=Object.assign(S.titles,c.titles);});fillContent();$('contentMsg').textContent=`${KIND_NAME[kind]}に読み込みました。`;}
   catch(err){$('contentMsg').textContent='読み込めませんでした（ファイルの形が違います）。';}e.target.value='';};
 
 /* ================= 設定タブ ================= */
@@ -616,12 +656,12 @@ $('lidQ').onchange=e=>setOpt(()=>S.lidQ=e.target.checked);
 function toggleAlign(){setOpt(()=>S.align=!S.align);render();log(`位置合わせモード：${S.align?'オン':'オフ'}`);}
 $('btnAlign').onclick=toggleAlign;$('btnAlign2').onclick=toggleAlign;
 $('btnRehearsal').onclick=()=>{if(S.rehearsal){toast('すでにリハーサル中です');return;}save(K_MAIN,S);
-  const r=fresh();Object.assign(r,{names:S.names,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,questions:PRACTICE_Q.slice(),sets:[PRACTICE_Q.slice(),PRACTICE_Q.slice()],setNo:0,rehearsal:true});
-  undo=[];save(K_UNDO,undo);S=r;commit('リハーサル開始',null,'clear');fillContent();tab('live');};
+  const r=fresh();Object.assign(r,{names:S.names,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,questions:PRACTICE_Q.slice(),sets:clone(PRAC),setNo:0,rehearsal:true});
+  undo=[];save(K_UNDO,undo);S=r;editKind='practice';commit('リハーサル開始（練習の問題）',null,'clear');fillContent();tab('live');};
 $('btnRehearsalEnd').onclick=()=>{if(!S.rehearsal){toast('リハーサル中ではありません');return;}
   if(!confirm('リハーサルを終えて、本番用に最初からの状態にしますか？'))return;
   const m=Object.assign(fresh(),normSets(load(K_MAIN)||fresh()));const n=fresh();Object.assign(n,{names:m.names,questions:m.sets[0].slice(),sets:m.sets,setNo:0,boards:m.boards,titles:m.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle});
-  undo=[];save(K_UNDO,undo);S=n;commit('リハーサル終了・本番用にリセット',null,'clear');fillContent();};
+  undo=[];save(K_UNDO,undo);S=n;editKind='main';commit('リハーサル終了・本番用にリセット',null,'clear');fillContent();};
 holdButton($('btnReset'),1500,()=>{act('最初からやり直す',()=>{const keep={names:S.names,questions:S.questions,sets:S.sets,setNo:S.setNo,setLog:S.setLog,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,rehearsal:S.rehearsal};
   S=Object.assign(fresh(),keep);});lastFx=null;deliver(message(null,'clear'));toast('最初に戻しました（［1つ戻す］で元に戻せます）');});
 
