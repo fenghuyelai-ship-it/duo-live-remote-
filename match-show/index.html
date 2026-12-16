@@ -160,6 +160,10 @@ input[type=file]{font:inherit}
       <button id="btnCopyGuide">視点主さん向けの手順をコピー</button>
       <button id="btnCopyOp">ほかの操作する人に渡すリンクをコピー</button>
     </div>
+    <details style="margin-top:10px"><summary class="note">立ち絵（Live2D・3Dなど）を「解答机」と「背景」の間に挟みたいとき</summary>
+      <p class="note" style="margin:6px 0">配信画面を2枚に分けます。上の［配信画面のURL］の代わりに、この2つをブラウザソースに貼ります（どちらも1920×1080）。OBSの重ね順は上から ワイプ → 配信画面（前）→ Canva → 色の板 → <b>立ち絵</b> → 配信画面（背景）。音は「前」だけから出ます。</p>
+      <div class="copyRow"><button class="green" id="btnCopyFront">配信画面（前）のURLをコピー</button><button class="green" id="btnCopyBack">配信画面（背景）のURLをコピー</button></div>
+    </details>
     <div class="warnbox" style="margin-top:10px">どのURLにも部屋の名前と合言葉が入っています。持っている人は誰でも操作・表示できるので、決まった人にだけDMで渡してください。配信画面やチャットには貼らないでください。合言葉を作り直すと、古いURLは使えなくなります。</div>
     <div class="row" style="margin-top:10px"><button id="btnRefreshOv">配信画面と色の板を再読み込み</button><span class="note">表示がおかしいときに押すと、視点主さんのOBSの中で読み込み直します。</span></div>
   </div>
@@ -447,7 +451,7 @@ const REMOTE=(()=>{let c=null;const peers={};const sending=new Set();
     c.iframe.addEventListener('load',()=>{API.ok=true;setLamp('lampObs','ok','部屋：入りました');$('connMsg').textContent=`部屋「${room}」に入りました。視点主さんの配信画面がつながると、右上のランプが緑になります。`;log(`部屋「${room}」に入った`);deliver(message(null,'clear'));checklist();});}
   function onData(d,uuid){if(!d||!d.kind)return;
     if(d.kind==='pong'||d.kind==='hello'){const was=peers[uuid];peers[uuid]={role:d.role,at:Date.now()};
-      if(!was||d.kind==='hello'){log(`${d.role==='board'?'色の板':'配信画面'}がつながった`);deliver(message(null,'clear'));}lamps();}
+      if(!was||d.kind==='hello'){log(`${d.role==='board'?'色の板':d.role==='back'?'配信画面（背景）':'配信画面'}がつながった`);deliver(message(null,'clear'));}lamps();}
     else if(d.kind==='bye'){delete peers[uuid];lamps();}
     else if(d.kind==='need'&&Array.isArray(d.ids)){d.ids.slice(0,20).forEach(sendAsset);}}
   async function sendAsset(id){if(sending.has(id)||!c)return;const v=await DuoAssets.get(id);if(!v)return;sending.add(id);
@@ -705,6 +709,8 @@ function hashNow(){const r=DuoVdo.clean($('room').value),p=DuoVdo.cleanPw($('pw'
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg);}catch(e){prompt('これをコピーしてください',t);}}
 function needRoom(){if(!hashNow()){toast('先に①で部屋の名前と合言葉を入れてください');return false;}return true;}
 $('btnCopyShow').onclick=()=>{if(needRoom())copyText(BASE+OVERLAY_FILE+hashNow(),'配信画面のURLをコピーしました');};
+$('btnCopyFront').onclick=()=>{if(needRoom())copyText(BASE+OVERLAY_FILE+'?layer=front'+hashNow(),'配信画面（前）のURLをコピーしました');};
+$('btnCopyBack').onclick=()=>{if(needRoom())copyText(BASE+OVERLAY_FILE+'?layer=back'+hashNow(),'配信画面（背景）のURLをコピーしました');};
 $('btnCopyBoard').onclick=()=>{if(needRoom())copyText(BASE+BOARD_FILE+hashNow(),'色の板のURLをコピーしました');};
 $('btnCopyOp').onclick=()=>{if(needRoom())copyText(BASE+hashNow(),'操作する人に渡すリンクをコピーしました');};
 $('btnCopyGuide').onclick=()=>{if(!needRoom())return;const col=((S.colors&&S.colors.base)||DEFAULT_COLORS.base).toUpperCase();

@@ -156,6 +156,13 @@ body.monitor #holeFill{display:block}
 #remoteNote.on{display:block}
 #sndGate{position:fixed;right:24px;bottom:24px;z-index:100;display:none;background:#088a4c;color:#fff;font:700 36px/1.3 "BIZ UDPGothic",sans-serif;padding:16px 28px;border-radius:16px;cursor:pointer}
 #sndGate.on{display:block}
+/* 2枚に分ける（立ち絵などを OBS で「解答机」と「背景」の間に挟むため）
+   ?layer=front … 背景（市松パネル・背景画像・光）を消した前の層
+   ?layer=back  … 背景だけ。音は鳴らさない */
+body.layer-front #bgImg,body.layer-front #panel,body.layer-front .spot{display:none!important}
+body.layer-back #stage>*:not(#bgImg):not(#panel):not(.spot),
+body.layer-back #corner,body.layer-back #qband,body.layer-back #wipe,body.layer-back #score,body.layer-back .lid,
+body.layer-back .guide,body.layer-back #fx,body.layer-back #tag,body.layer-back #holeFill,body.layer-back #sndGate{display:none!important}
 </style>
 </head>
 <body>
@@ -205,6 +212,9 @@ const P=new URLSearchParams(location.search);
 const MONITOR=P.has('monitor');
 if(MONITOR)document.body.classList.add('monitor');
 if(P.has('guide'))document.body.classList.add('align');
+const LAYER=(P.get('layer')==='front'||P.get('layer')==='back')?P.get('layer'):'';
+if(LAYER)document.body.classList.add('layer-'+LAYER);
+const BACK=LAYER==='back';  // 背景だけの層：音を鳴らさず、操作ページには「背景」として返事する
 
 /* ===== 画面サイズに合わせて縮める（OBSでは1920×1080なので等倍） ===== */
 function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('scaler').style.transform=`scale(${s})`;}
@@ -366,8 +376,8 @@ const Snd=(()=>{let ac=null,bgmH=null,tickT=null;
     return{stop:()=>clearInterval(t)};}
   return{
     play:k=>SFX.play(k,SND_ST||S),
-    bgm(on){if(MONITOR)return;if(on&&!bgmH){bgmH=bgmStart();}else if(!on&&bgmH){bgmH.stop();bgmH=null;}},
-    tickLoop(on){if(MONITOR)return;if(on&&!tickT){tickT=setInterval(()=>SFX.play('tick',S||SND_ST),1000);}else if(!on&&tickT){clearInterval(tickT);tickT=null;}},
+    bgm(on){if(MONITOR||BACK)return;if(on&&!bgmH){bgmH=bgmStart();}else if(!on&&bgmH){bgmH.stop();bgmH=null;}},
+    tickLoop(on){if(MONITOR||BACK)return;if(on&&!tickT){tickT=setInterval(()=>SFX.play('tick',S||SND_ST),1000);}else if(!on&&tickT){clearInterval(tickT);tickT=null;}},
     testBgm(ms){const h=bgmStart();if(h)setTimeout(()=>h.stop(),ms);}
   };})();
 
@@ -495,16 +505,18 @@ function handle(m){if(!m||m.app!=='duomatch')return;
   addEventListener('hashchange',()=>location.reload());
   const {room,pw}=DuoVdo.readHash();
   if(!room||!pw){note.textContent='URLに部屋の名前と合言葉が入っていません。操作ページの［配信画面のURLをコピー］で作ったURLを貼ってください。';note.classList.add('on');return;}
-  note.textContent='解答一致させまSHOW：操作ページを待っています…（合図が届くと消えます）';note.classList.add('on');
+  if(BACK)SFX.setMute(true);
+  note.textContent=(BACK?'解答一致させまSHOW（背景）':'解答一致させまSHOW')+'：操作ページを待っています…（合図が届くと消えます）';note.classList.add('on');
   const hideT=setTimeout(()=>note.classList.remove('on'),60000);
   let got=false;
   const conn=DuoVdo.connect(room,pw,'duomatch_show',(d,uuid)=>{
-    if(d.kind==='m'&&d.m){if(!got){got=true;clearTimeout(hideT);note.classList.remove('on');conn.send({kind:'hello',role:'show'});}
-      handle(d.m);if(d.ping)conn.send({kind:'pong',role:'show',ping:d.ping,audio:SFX.state()});}
+    if(d.kind==='m'&&d.m){if(!got){got=true;clearTimeout(hideT);note.classList.remove('on');conn.send({kind:'hello',role:BACK?'back':'show'});}
+      handle(d.m);if(d.ping)conn.send({kind:'pong',role:BACK?'back':'show',ping:d.ping,audio:SFX.state()});}
     else if(d.kind==='chunk'){DuoAssets.receive(d,()=>{assetKey='';applyAssets(lastManifest);});}
     else if(d.kind==='reload'){conn.send({kind:'bye'});setTimeout(()=>location.reload(),300);}
   });
   REMOTE=conn;
+  if(BACK)return; // 背景の層は音の返事・音のボタンなし
   /* 効果音：実際に鳴らした音を操作ページへ返事する（聞き比べで「選んだ音と一致 ✓」を出すため）。時計は3秒に1回だけ */
   let lastTick=0;SFX.onPlayed(r=>{if(r.scene==='tick'){const n=Date.now();if(n-lastTick<3000)return;lastTick=n;}conn.send(Object.assign({kind:'played',role:'show',t:Date.now(),audio:SFX.state()},r));});
   /* ふつうのブラウザ（iPad など）で開いたときは、1回タップするまで音が出ない。OBSでは要らない */
