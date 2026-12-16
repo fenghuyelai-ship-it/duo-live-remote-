@@ -204,7 +204,7 @@ input[type=file]{font:inherit}
 <!-- ============ ② 本番 ============ -->
 <section class="page" id="p-live">
   <div id="liveTop">
-  <div id="setBar"><span class="lb">いまのセット</span><button id="setBtn0">第1セット</button><button id="setBtn1">第2セット</button><span class="note" id="setNote"></span></div>
+  <div id="setBar"><span class="lb">いまのセット</span><button id="setBtn0">第1セット</button><button id="setBtn1">第2セット</button><span class="note" id="setNote"></span><button class="small" id="btnRehQuick" style="margin-left:auto"></button></div>
   <div id="statusBar"><div class="q" id="sbQ">START</div><div class="msg" id="sbMsg"></div></div>
   <div class="steps" id="steps"><span>出題</span><span>記入中（蓋）</span><span>公開</span><span>判定</span><span>次へ</span></div>
   </div>
@@ -501,7 +501,7 @@ function mainInfo(){const q=S.qIndex,n=q+1;
 let emptyWarnAt=0;
 function doMain(){const q=S.qIndex;
   if(S.phase==='idle'||(S.phase==='judged'&&q<4)){const nq=q+1;if(!String(S.questions[nq]||'').trim()&&Date.now()-emptyWarnAt>5000){emptyWarnAt=Date.now();
-    toast(`第${nq+1}問の問題文が空です。③内容で入れてください。このまま出すときは、もう一度押してください`);return;}}
+    toast(`${S.rehearsal?'練習':'本番'}の問題の第${nq+1}問が空です。③内容で入れてください。${S.rehearsal?'':'練習の問題を使うときは、上の［練習の問題で試す］を押してください。'}このまま出すときは、もう一度押してください`);return;}}
   if(S.phase==='idle'||(S.phase==='judged'&&q<4)){const nq=q+1;
     act(`第${nq+1}問を出す`,()=>{S.qIndex=nq;S.phase='writing';S.lids={L:true,R:true};S.ready={L:false,R:false};},[{name:'question'}]);}
   else if(S.phase==='writing'){const seqOpen=q===4&&S.q5Seq;
@@ -537,6 +537,7 @@ function render(){const mi=mainInfo();
   $('sbQ').textContent=S.qIndex<0?'START':S.phase==='final'?'RESULT':`Q${S.qIndex+1} / 5`;
   $('sbMsg').textContent=(S.rehearsal?'【リハーサル中】':'')+mi.msg;
   {const lb=document.querySelector('#setBar .lb');lb.textContent=S.rehearsal?'【練習の問題】いまのセット':'【本番の問題】いまのセット';lb.classList.toggle('practice',!!S.rehearsal);}
+  {const rb=$('btnRehQuick');rb.textContent=S.rehearsal?'練習をやめて本番の問題に戻す':'練習の問題で試す（リハーサル）';rb.classList.toggle('green',!S.rehearsal);}
   [0,1].forEach(i=>{const b=$('setBtn'+i);b.classList.toggle('on',S.setNo===i);b.textContent=SET_NAMES[i]+(S.setNo===i?'（いま）':'')+(filled(S.sets[i])?'':'・問題なし');});
   $('setNote').textContent=(S.setLog||[]).filter(l=>l.set!==S.setNo).slice(-1).map(l=>`${SET_NAMES[l.set]}：${l.total}pt${l.done?'':'（途中まで）'}`).join('');
   const stp=PH_STEP[S.phase];[...$('steps').children].forEach((e,i)=>{e.className=i===stp?'on':i<stp?'done':'';});
@@ -552,7 +553,7 @@ function render(){const mi=mainInfo();
   $('adjInfo').textContent=S.adjust?`（手直し ${S.adjust>0?'+':''}${S.adjust}pt）`:'';
   const nq=S.phase==='idle'?0:S.phase==='judged'?S.qIndex+1:-1;
   const nqt=nq>=0&&nq<5?String(S.questions[nq]||'').trim():null;
-  $('nextQ').textContent=nqt===null?'':nqt?`次の問題：Q${nq+1}「${nqt}」`:`⚠ 次の問題（Q${nq+1}）の問題文が空です。③内容で入れてください`;
+  $('nextQ').textContent=nqt===null?'':nqt?`次の問題：Q${nq+1}「${nqt}」`:`⚠ 次の問題（Q${nq+1}）の問題文が空です（${S.rehearsal?'練習':'本番'}の問題）。③内容で入れてください${S.rehearsal?'':'。練習の問題で試すときは、上の［練習の問題で試す］を押してください'}`;
   $('nextQ').style.color=nqt===''?'var(--red)':'';$('nextQ').style.fontWeight=nqt===''?'700':'';
   for(const id of ['btnAlign','btnAlign2'])$(id).textContent=`位置合わせモード：${S.align?'オン（配信中は切る）':'オフ'}`;
   $('alignInfo').textContent=S.align?'配信画面の蓋が消え、ピンクの枠と寸法が出ています（左 x185 y684／右 x1025 y684、どちらも幅710×高さ364）。合わせ終わったら必ずオフにしてください。':'';
@@ -667,8 +668,9 @@ $('lidQ').onchange=e=>setOpt(()=>S.lidQ=e.target.checked);
 function toggleAlign(){setOpt(()=>S.align=!S.align);render();log(`位置合わせモード：${S.align?'オン':'オフ'}`);}
 $('btnAlign').onclick=toggleAlign;$('btnAlign2').onclick=toggleAlign;
 $('btnRehearsal').onclick=()=>{if(S.rehearsal){toast('すでにリハーサル中です');return;}save(K_MAIN,S);
-  const r=fresh();Object.assign(r,{names:S.names,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,questions:PRACTICE_Q.slice(),sets:clone(PRAC),setNo:0,rehearsal:true});
+  const r=fresh();Object.assign(r,{names:S.names,boards:S.boards,titles:S.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle,questions:PRAC[0].slice(),sets:clone(PRAC),setNo:0,rehearsal:true});
   undo=[];save(K_UNDO,undo);S=r;editKind='practice';commit('リハーサル開始（練習の問題）',null,'clear');fillContent();tab('live');};
+$('btnRehQuick').onclick=()=>{if(S.rehearsal)$('btnRehearsalEnd').onclick();else $('btnRehearsal').onclick();};
 $('btnRehearsalEnd').onclick=()=>{if(!S.rehearsal){toast('リハーサル中ではありません');return;}
   if(!confirm('リハーサルを終えて、本番用に最初からの状態にしますか？'))return;
   const m=Object.assign(fresh(),normSets(load(K_MAIN)||fresh()));const n=fresh();Object.assign(n,{names:m.names,questions:m.sets[0].slice(),sets:m.sets,setNo:0,boards:m.boards,titles:m.titles,vol:S.vol,sfx:S.sfx,sfxFile:S.sfxFile,sfxVol:S.sfxVol,ctlSound:S.ctlSound,bgmMode:S.bgmMode,bgmFile:S.bgmFile,bgmOn:S.bgmOn,drumroll:S.drumroll,q5Seq:S.q5Seq,q5Gap:S.q5Gap,logoOpacity:S.logoOpacity,bgImage:S.bgImage,wmOpacity:S.wmOpacity,lidQ:S.lidQ,colors:S.colors,stampStyle:S.stampStyle});
