@@ -204,7 +204,7 @@ input[type=file]{font:inherit}
 <!-- ============ ② 本番 ============ -->
 <section class="page" id="p-live">
   <div id="liveTop">
-  <div id="setBar"><span class="lb">いまのセット</span><button id="setBtn0">第1セット</button><button id="setBtn1">第2セット</button><span class="note" id="setNote"></span><button class="small" id="btnRehQuick" style="margin-left:auto"></button></div>
+  <div id="setBar"><span class="lb">いまのセット</span><button id="setBtn0">第1セット</button><button id="setBtn1">第2セット</button><button id="setBtn2">第3セット</button><span class="note" id="setNote"></span><button class="small" id="btnRehQuick" style="margin-left:auto"></button></div>
   <div id="statusBar"><div class="q" id="sbQ">START</div><div class="msg" id="sbMsg"></div></div>
   <div class="steps" id="steps"><span>出題</span><span>記入中（蓋）</span><span>公開</span><span>判定</span><span>次へ</span></div>
   </div>
@@ -384,7 +384,10 @@ const K_STATE='duomatch_state_v1', K_UNDO='duomatch_undo_v1', K_MAIN='duomatch_m
 const OVERLAY_FILE='display.html';
 const BOARD_FILE='board.html';
 const DEFAULT_Q=['','','','',''];   // 問題は公開のページに置かない。③内容で入れるか、ファイルから読み込む
-const SET_NAMES=['第1セット','第2セット'];   // 2026-12-15 第2セット対応
+const SET_NAMES=['第1セット','第2セット','第3セット'];   // 2026-12-15 第2セット対応、2026-12-16 第3セット対応
+const NSET=SET_NAMES.length;
+// 2026-12-16 お嬢：練習でできなかった5問を本番の第3セットへ（供養）。最終問題は「好きな球場といえば？」
+const SET3_Q=['パワプロで一番好きな変化球といえば？','栄冠ナインで一番うれしいイベントといえば？','試合の前に食べたいものといえば？','相方の第一印象といえば？','好きな球場といえば？'];
 // リハーサル用の練習問題（2026-12-16 お嬢：やさしいほうを第1セットに。前の練習問題は第2セットへ）
 const PRACTICE_Q=['野球の道具といえば？','クリスマスといえば？','白黒の動物といえば？','試合に勝ったときのポーズといえば？','９回裏に打ちたいものといえば？'];
 const PRACTICE_Q2=['好きな球場といえば？','パワプロで一番好きな変化球といえば？','栄冠ナインで一番うれしいイベントといえば？','試合の前に食べたいものといえば？','相方の第一印象といえば？'];
@@ -393,13 +396,13 @@ const KIND_NAME={main:'本番の問題',practice:'練習の問題'};
 const DEFAULT_COLORS={base:'#1A4FD6',match:'#E3142D',miss:'#111418'};
 const DEFAULT_TITLES={'10':'以心伝心DUO','8':'名コンビ','6':'名コンビ','4':'伸びしろDUO','2':'伸びしろDUO','0':'逆に奇跡'};
 function fresh(){return{names:{L:'左の監督',R:'右の監督'},questions:DEFAULT_Q.slice(),boards:{L:'',R:''},qIndex:-1,phase:'idle',lids:{L:true,R:true},ready:{L:false,R:false},
-  results:[null,null,null,null,null],adjust:0,titles:Object.assign({},DEFAULT_TITLES),logoOpacity:55,bgImage:true,wmOpacity:12,lidQ:true,colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfx:Object.assign({},SFX.DEF),sfxFile:{},sfxVol:.7,ctlSound:1,bgmMode:'none',bgmFile:'',bgmOn:true,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false,sets:[DEFAULT_Q.slice(),DEFAULT_Q.slice()],setNo:0,setLog:[]};}
+  results:[null,null,null,null,null],adjust:0,titles:Object.assign({},DEFAULT_TITLES),logoOpacity:55,bgImage:true,wmOpacity:12,lidQ:true,colors:{base:'#1A4FD6',match:'#E3142D',miss:'#111418'},stampStyle:'red',vol:{bgm:35},sfx:Object.assign({},SFX.DEF),sfxFile:{},sfxVol:.7,ctlSound:1,bgmMode:'none',bgmFile:'',bgmOn:true,drumroll:true,q5Seq:true,q5Gap:2,align:false,rehearsal:false,sets:[DEFAULT_Q.slice(),DEFAULT_Q.slice(),DEFAULT_Q.slice()],setNo:0,setLog:[]};}
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=load(K_STATE)||fresh();
 // 2026-12-15 第2セット対応：sets に第1・第2セットの問題を持ち、questions はいま出しているセットの写し。前からの端末の問題は第1セットに入れる
 function normSets(st){if(!Array.isArray(st.sets))st.sets=[(Array.isArray(st.questions)?st.questions:DEFAULT_Q),DEFAULT_Q];
-  st.sets=[0,1].map(i=>(Array.isArray(st.sets[i])?st.sets[i]:[]).map(q=>String(q||'')).concat(DEFAULT_Q).slice(0,5));
-  st.setNo=st.setNo===1?1:0;st.setLog=Array.isArray(st.setLog)?st.setLog:[];st.questions=st.sets[st.setNo].slice();return st;}
+  st.sets=[0,1,2].map(i=>(Array.isArray(st.sets[i])?st.sets[i]:[]).map(q=>String(q||'')).concat(DEFAULT_Q).slice(0,5));
+  st.setNo=[0,1,2].includes(st.setNo)?st.setNo:0;st.setLog=Array.isArray(st.setLog)?st.setLog:[];st.questions=st.sets[st.setNo].slice();return st;}
 const filled=a=>a.filter(q=>q&&String(q).trim()).length;
 // 2026-12-16 本番の問題と練習の問題を分ける：練習は K_PRAC、本番はふだん S.sets（リハーサル中は K_MAIN の控え）
 let PRAC=normSets({sets:(load(K_PRAC)||{}).sets||[PRACTICE_Q,PRACTICE_Q2]}).sets;
@@ -412,6 +415,10 @@ function storeSets(kind,sets){if(kind==='practice'){PRAC=clone(sets);save(K_PRAC
   else if(S.rehearsal){const m=mainBackup();m.sets=clone(sets);m.questions=m.sets[m.setNo].slice();save(K_MAIN,m);}
   return (kind==='practice')===!!S.rehearsal;}
 S=Object.assign(fresh(),normSets(S));
+// 2026-12-16 本番の第3セットに SET3_Q を一度だけ入れる（第3セットが空のときだけ。消したあとは入れ直さない）
+try{if(!localStorage.getItem('matchshow_set3V1')){const fill3=st=>{if(!filled(st.sets[2])){st.sets[2]=SET3_Q.slice();if(st.setNo===2)st.questions=st.sets[2].slice();}};
+  if(S.rehearsal){const m=load(K_MAIN);if(m){normSets(m);fill3(m);save(K_MAIN,m);}}else{fill3(S);save(K_STATE,S);}
+  localStorage.setItem('matchshow_set3V1','1');}}catch(e){}
 // 2026-12-15 お嬢「BGMはないほうがいい」：前から保存していた端末も一度だけ「なし」にする（自分の音を選んでいる場合はそのまま）
 try{if(!localStorage.getItem('matchshow_bgmNoneV1')){if(S.bgmMode!=='file')S.bgmMode='none';localStorage.setItem('matchshow_bgmNoneV1','1');}}catch(e){}
 let undo=load(K_UNDO)||[];
@@ -496,7 +503,7 @@ function mainInfo(){const q=S.qIndex,n=q+1;
     case'open':return{label:'判定を選んでください',disabled:true,msg:`第${n}問：答えが見えています。司会が読み上げたら［一致］［不一致］、迷ったら［協議中］。`};
     case'consult':return{label:'協議の結果を選んでください',disabled:true,msg:`第${n}問：協議中。結論が出たら［判定：一致！］か［判定：ズレ］。`};
     case'judged':return q<4?{label:`第${n+1}問を出す`,hold:false,msg:`第${n}問の判定が出ました。トークが落ち着いたら［第${n+1}問を出す］。`}:{label:'最終結果を発表',hold:false,msg:'5問終わりました。［最終結果を発表］でスコアと称号を出します。'};
-    case'final':return S.setNo===0?{label:'第2セットへ進む（スコアは0から）',hold:true,msg:`第1セットの最終結果：${total(S)}pt。トークが落ち着いたら［第2セットへ進む］を長押し。配信画面は第2セットのSTARTに戻ります。`}:{label:'おしまい（やり直すときは④設定）',disabled:true,msg:`${SET_NAMES[S.setNo]}の最終結果：${total(S)}pt。おつかれさまでした！`};
+    case'final':return S.setNo<NSET-1?{label:`${SET_NAMES[S.setNo+1]}へ進む（スコアは0から）`,hold:true,msg:`${SET_NAMES[S.setNo]}の最終結果：${total(S)}pt。トークが落ち着いたら［${SET_NAMES[S.setNo+1]}へ進む］を長押し。配信画面は${SET_NAMES[S.setNo+1]}のSTARTに戻ります。`}:{label:'おしまい（やり直すときは④設定）',disabled:true,msg:`${SET_NAMES[S.setNo]}の最終結果：${total(S)}pt。おつかれさまでした！`};
   }}
 let emptyWarnAt=0;
 function doMain(){const q=S.qIndex;
@@ -507,7 +514,7 @@ function doMain(){const q=S.qIndex;
   else if(S.phase==='writing'){const seqOpen=q===4&&S.q5Seq;
     act(`第${q+1}問：蓋を開ける`,()=>{S.phase='open';S.lids={L:false,R:false};},[{name:'reveal',sides:['L','R'],seq:seqOpen,gap:S.q5Gap,drum:S.drumroll?1.8:0}]);}
   else if(S.phase==='judged'&&q===4){act(`${SET_NAMES[S.setNo]}：最終結果を発表`,()=>{S.phase='final';},[{name:'final'}]);}
-  else if(S.phase==='final'&&S.setNo===0){switchSet(1);}
+  else if(S.phase==='final'&&S.setNo<NSET-1){switchSet(S.setNo+1);}
 }
 function judge(v){if(S.phase!=='open')return;act(`第${S.qIndex+1}問：${v==='o'?'一致':'不一致'}`,()=>{S.results[S.qIndex]=v;S.phase='judged';},[{name:v==='o'?'match':'miss'}]);}
 function consult(){if(S.phase!=='open')return;act(`第${S.qIndex+1}問：協議中`,()=>{S.phase='consult';},[{name:'consult'}]);}
@@ -538,7 +545,7 @@ function render(){const mi=mainInfo();
   $('sbMsg').textContent=(S.rehearsal?'【リハーサル中】':'')+mi.msg;
   {const lb=document.querySelector('#setBar .lb');lb.textContent=S.rehearsal?'【練習の問題】いまのセット':'【本番の問題】いまのセット';lb.classList.toggle('practice',!!S.rehearsal);}
   {const rb=$('btnRehQuick');rb.textContent=S.rehearsal?'練習をやめて本番の問題に戻す':'練習の問題で試す（リハーサル）';rb.classList.toggle('green',!S.rehearsal);}
-  [0,1].forEach(i=>{const b=$('setBtn'+i);b.classList.toggle('on',S.setNo===i);b.textContent=SET_NAMES[i]+(S.setNo===i?'（いま）':'')+(filled(S.sets[i])?'':'・問題なし');});
+  [0,1,2].forEach(i=>{const b=$('setBtn'+i);b.classList.toggle('on',S.setNo===i);b.textContent=SET_NAMES[i]+(S.setNo===i?'（いま）':'')+(filled(S.sets[i])?'':'・問題なし');});
   $('setNote').textContent=(S.setLog||[]).filter(l=>l.set!==S.setNo).slice(-1).map(l=>`${SET_NAMES[l.set]}：${l.total}pt${l.done?'':'（途中まで）'}`).join('');
   const stp=PH_STEP[S.phase];[...$('steps').children].forEach((e,i)=>{e.className=i===stp?'on':i<stp?'done':'';});
   const mb=$('mainBtn');$('mainLabel').textContent=mi.label;mb.disabled=!!mi.disabled;mb.classList.toggle('hold',!!mi.hold);
@@ -580,7 +587,7 @@ function fillContent(){$('nameL').value=S.names.L;$('nameR').value=S.names.R;$('
   $('qInputs').innerHTML=ES.map((qs,s)=>`<h3>${editKind==='practice'?'練習・':''}${SET_NAMES[s]}</h3>`+qs.map((q,i)=>`<label class="f">第${i+1}問 <span id="qc${s}_${i}"></span></label><input type="text" id="q${s}_${i}" value="${esc(q)}">`).join('')).join('');
   ES.forEach((qs,s)=>qs.forEach((_,i)=>{const id=s+'_'+i;const f=()=>{const n=[...$('q'+id).value].length;$('qc'+id).textContent=`${n}字${n>13?'（2行になります）':''}${n>27?'　※長いので文字が小さくなります':''}`;};$('q'+id).addEventListener('input',f);f();}));
   $('titleInputs').innerHTML=['10','8','6','4','2','0'].map(k=>`<div><label class="f">${k}pt</label><input type="text" id="t${k}" value="${esc(S.titles[k]||'')}"></div>`).join('');}
-function readContent(){const sets=[0,1].map(s=>[0,1,2,3,4].map(i=>$('q'+s+'_'+i).value.trim()));return{names:{L:$('nameL').value.trim()||'左の監督',R:$('nameR').value.trim()||'右の監督'},
+function readContent(){const sets=[0,1,2].map(s=>[0,1,2,3,4].map(i=>$('q'+s+'_'+i).value.trim()));return{names:{L:$('nameL').value.trim()||'左の監督',R:$('nameR').value.trim()||'右の監督'},
   sets,questions:sets[0],boards:{L:$('boardL').value.trim(),R:$('boardR').value.trim()},
   titles:Object.fromEntries(['10','8','6','4','2','0'].map(k=>[k,$('t'+k).value.trim()]))};}
 $('btnSaveContent').onclick=()=>{const c=readContent();const kind=editKind;const useNow=storeSets(kind,c.sets);
@@ -595,7 +602,7 @@ $('btnExport').onclick=()=>{const c=readContent();const b=new Blob([JSON.stringi
 $('btnImport').onclick=()=>$('fileImport').click();
 $('fileImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=JSON.parse(await f.text());
   const kind=editKind;const ns=clone(editSets());const put=(s,a)=>{ns[s]=a.map(q=>String(q||'').trim()).concat(DEFAULT_Q).slice(0,5);};
-  if(Array.isArray(c.sets))c.sets.slice(0,2).forEach((a,s)=>{if(Array.isArray(a)&&filled(a))put(s,a);});   // 空のセットは上書きしない（第2セットだけのファイルも読める）
+  if(Array.isArray(c.sets))c.sets.slice(0,3).forEach((a,s)=>{if(Array.isArray(a)&&filled(a))put(s,a);});   // 空のセットは上書きしない（第2セットだけのファイルも読める）
   else if(Array.isArray(c.questions))put(0,c.questions);   // 前の形のファイルは第1セットへ
   const useNow=storeSets(kind,ns);
   act(`${KIND_NAME[kind]}をファイルから読み込み`,()=>{if(c.names)S.names=Object.assign(S.names,c.names);if(useNow){S.sets=clone(ns);S.questions=S.sets[S.setNo].slice();}
@@ -686,10 +693,10 @@ function holdButton(btn,ms,fn,cond){let t=null,start=0,raf=null;let fill=btn.que
   const stop=()=>{cancelAnimationFrame(raf);raf=null;fill.style.width='0';};
   btn.addEventListener('pointerdown',e=>{e.preventDefault();go();});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{if(raf)stop();}));
   return{go,stop,active:()=>!!raf};}
-const mainHold=holdButton($('mainBtn'),500,()=>doMain(),()=>S.phase==='writing'||(S.phase==='final'&&S.setNo===0));
+const mainHold=holdButton($('mainBtn'),500,()=>doMain(),()=>S.phase==='writing'||(S.phase==='final'&&S.setNo<NSET-1));
 
 /* ================= ボタン ================= */
-$('setBtn0').onclick=()=>switchSet(0);$('setBtn1').onclick=()=>switchSet(1);
+$('setBtn0').onclick=()=>switchSet(0);$('setBtn1').onclick=()=>switchSet(1);$('setBtn2').onclick=()=>switchSet(2);
 $('readyL').onclick=()=>toggleReady('L');$('readyR').onclick=()=>toggleReady('R');
 $('jMatch').onclick=()=>judge('o');$('jMiss').onclick=()=>judge('x');$('jConsult').onclick=consult;
 $('vMatch').onclick=()=>verdict('o');$('vMiss').onclick=()=>verdict('x');
