@@ -95,6 +95,12 @@ input[type=file]{font:inherit}
 .monitorWrap.fitw{width:100%;height:auto;aspect-ratio:16/9}
 .monitorWrap.fitw iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
 .live>div{min-width:0}
+/* モニターの大きさ（小・中・大）。iPadで全体を見ながら操作できるよう、既定は小 */
+#monWrap{margin:0 auto}
+#monBox[data-size="s"] #monWrap{max-width:360px}
+#monBox[data-size="m"] #monWrap{max-width:560px}
+.monSize{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 0;font-size:14px;color:var(--sub)}
+.monSize button.on{background:#ffd54a;border-color:#d9a900;color:var(--ink);font-weight:700}
 .imgRow{display:grid;grid-template-columns:minmax(0,13em) 120px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .imgRow .thumb{width:120px;height:68px;border-radius:6px;background:repeating-conic-gradient(#e7ebef 0 25%,#fff 0 50%) 0 0/16px 16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .imgRow .thumb img{max-width:100%;max-height:100%}
@@ -244,9 +250,10 @@ input[type=file]{font:inherit}
         <h3>記録</h3><div id="log"></div>
       </div>
     </div>
-    <div>
+    <div id="monBox" data-size="s">
       <div class="monitorWrap fitw" id="monWrap"><iframe id="monitor" title="モニター"></iframe></div>
-      <p class="note" style="margin:6px 0 0">モニター（音なし・グレーの部分にCanvaが入ります）</p>
+      <div class="monSize">モニターの大きさ：<button class="small" data-ms="s">小</button><button class="small" data-ms="m">中</button><button class="small" data-ms="l">大</button></div>
+      <p class="note" style="margin:6px 0 0;text-align:center">モニター（音なし・グレーの部分にCanvaが入ります）</p>
     </div>
   </div>
 </section>
@@ -752,6 +759,7 @@ document.addEventListener('keyup',e=>{if(e.code==='Space'){spaceHeld=false;if(ma
   const h=DuoVdo.readHash(),sv=load(K_ROOM)||{};$('room').value=h.room||sv.room||'';$('pw').value=h.pw||sv.pw||'';
   if(location.hash)history.replaceState(null,'',location.pathname);   // アドレスから合言葉を消す
   const mw=$('monWrap');const fitMon=()=>{const w=mw.clientWidth;mw.style.height=(w*9/16)+'px';$('monitor').style.transform=`scale(${w/1920})`;};addEventListener('resize',fitMon);new ResizeObserver(fitMon).observe(mw);fitMon();
+  {const box=$('monBox');const setMs=v=>{if(!/^[sml]$/.test(v))v='s';box.dataset.size=v;box.querySelectorAll('[data-ms]').forEach(b=>b.classList.toggle('on',b.dataset.ms===v));try{localStorage.setItem('matchshow_monSize',v);}catch(e){}};let v0='s';try{v0=localStorage.getItem('matchshow_monSize')||'s';}catch(e){}setMs(v0);box.querySelectorAll('[data-ms]').forEach(b=>b.addEventListener('click',()=>setMs(b.dataset.ms)));}
   const mon=$('monitor');mon.src=OVERLAY_FILE+'?monitor';mon.onload=()=>{monitorWin=mon.contentWindow;setTimeout(()=>deliver(message(null,'clear')),300);};
   fillContent();fillSettings();render();log('操作画面を開いた');
   if(S.phase!=='idle'&&S.qIndex>=0)toast(`前回の続き（${SET_NAMES[S.setNo]}・第${S.qIndex+1}問）から再開しています。最初からにするときは④設定。`);
