@@ -383,11 +383,14 @@ const K_MAN='duomatch_assets_v1';           // 選んだ画像・音の一覧
 const K_STATE='duomatch_state_v1', K_UNDO='duomatch_undo_v1', K_MAIN='duomatch_main_backup_v1';
 const OVERLAY_FILE='display.html';
 const BOARD_FILE='board.html';
-const DEFAULT_Q=['','','','',''];   // 問題は公開のページに置かない。③内容で入れるか、ファイルから読み込む
+const DEFAULT_Q=['','','','',''];   // 空の5問。本番の問題は下の SET1_Q〜SET3_Q を端末に一度だけ入れる（2026-12-16 お嬢了承：公開ページから読める）
 const SET_NAMES=['第1セット','第2セット','第3セット'];   // 2026-12-15 第2セット対応、2026-12-16 第3セット対応
 const NSET=SET_NAMES.length;
 // 2026-12-16 お嬢：練習でできなかった5問を本番の第3セットへ（供養）。最終問題は「好きな球場といえば？」
 const SET3_Q=['パワプロで一番好きな変化球といえば？','栄冠ナインで一番うれしいイベントといえば？','試合の前に食べたいものといえば？','相方の第一印象といえば？','好きな球場といえば？'];
+// 2026-12-16 お嬢「初期設定で入ってて欲しい」：本番の第1・第2セットも最初から入れる（公開ページから読めることはお嬢了承済み）
+const SET1_Q=['卒業生で一番うれしい進路先といえば？','HRを打つために最も重要な青特といえば？','ヤクルトの歴代最強助っ人といえば？','Mr.スワローズといえば誰？','本大会、二人で達成したいことといえば？'];
+const SET2_Q=['かっこいい野球のポジションといえばどこ？','栄冠ナインで一番好きな性格は？','プロ野球史に残るムードメーカーといえば誰？','冬に食べたくなる料理といえば？','さなかなたを漢字一文字で表すと何？'];
 // リハーサル用の練習問題（2026-12-16 お嬢：やさしいほうを第1セットに。前の練習問題は第2セットへ）
 const PRACTICE_Q=['野球の道具といえば？','クリスマスといえば？','白黒の動物といえば？','試合に勝ったときのポーズといえば？','９回裏に打ちたいものといえば？'];
 const PRACTICE_Q2=['好きな球場といえば？','パワプロで一番好きな変化球といえば？','栄冠ナインで一番うれしいイベントといえば？','試合の前に食べたいものといえば？','相方の第一印象といえば？'];
@@ -419,6 +422,10 @@ S=Object.assign(fresh(),normSets(S));
 try{if(!localStorage.getItem('matchshow_set3V1')){const fill3=st=>{if(!filled(st.sets[2])){st.sets[2]=SET3_Q.slice();if(st.setNo===2)st.questions=st.sets[2].slice();}};
   if(S.rehearsal){const m=load(K_MAIN);if(m){normSets(m);fill3(m);save(K_MAIN,m);}}else{fill3(S);save(K_STATE,S);}
   localStorage.setItem('matchshow_set3V1','1');}}catch(e){}
+// 2026-12-16 本番の第1・第2セットに SET1_Q・SET2_Q を一度だけ入れる（そのセットが空のときだけ。自分で入れた問題は上書きしない。消したあとは入れ直さない）
+try{if(!localStorage.getItem('matchshow_set12V1')){const fill12=st=>{[SET1_Q,SET2_Q].forEach((q,i)=>{if(!filled(st.sets[i]))st.sets[i]=q.slice();});st.questions=st.sets[st.setNo].slice();};
+  if(S.rehearsal){const m=load(K_MAIN);if(m){normSets(m);fill12(m);save(K_MAIN,m);}else{const f=fresh();fill12(f);f.sets[2]=filled(f.sets[2])?f.sets[2]:SET3_Q.slice();save(K_MAIN,f);}}else{fill12(S);save(K_STATE,S);}
+  localStorage.setItem('matchshow_set12V1','1');}}catch(e){}
 // 2026-12-15 お嬢「BGMはないほうがいい」：前から保存していた端末も一度だけ「なし」にする（自分の音を選んでいる場合はそのまま）
 try{if(!localStorage.getItem('matchshow_bgmNoneV1')){if(S.bgmMode!=='file')S.bgmMode='none';localStorage.setItem('matchshow_bgmNoneV1','1');}}catch(e){}
 let undo=load(K_UNDO)||[];
