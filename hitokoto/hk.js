@@ -24,5 +24,7 @@
   const same=(a,b)=>a.n===b.n&&a.id===b.id;
   const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
-  window.HK={MAX,LINES,count,lines,tidy,fits,zero,read,newer,same,load,save};
+  // お試しページ（try.html）の中にいるときだけ、つながりの記録を渡す
+  const note=(who,d)=>{try{if(parent!==window&&parent.hkNote)parent.hkNote(who,d);}catch(e){}};
+  window.HK={note,MAX,LINES,count,lines,tidy,fits,zero,read,newer,same,load,save};
 })();

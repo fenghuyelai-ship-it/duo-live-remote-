@@ -2,24 +2,24 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ひとことボード 表示（OBS用）</title>
 <style>
 @font-face{font-family:"BIZ UDPGothic";src:url("../match-show/fonts/BIZUDPGothic-Bold.woff2") format("woff2");font-weight:700;}
-:root{--c:#c8372d}
+:root{--c:#b9a0ea;--paper:#fff8ea;--ink:#10142c}
 *{box-sizing:border-box}
 html,body{margin:0;background:transparent;overflow:hidden}
-/* マス1つ分。上の333がゲーム画面の高さ、下の108は顔と名前の帯なので何も出さない */
-#cell{position:absolute;left:0;top:0;width:592px;height:449px;font-family:"BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;font-weight:700}
+/* マスのゲーム画面の場所と同じ大きさ。立ち絵の映像は別のソースで重なる */
+#cell{position:absolute;left:0;top:0;width:592px;height:333px;font-family:"BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;font-weight:700}
 #area{position:absolute;top:12px;height:309px;width:300px;display:flex;align-items:center}
 [data-side="r"] #area{right:12px;justify-content:flex-start;padding-left:18px}
 [data-side="l"] #area{left:12px;justify-content:flex-end;padding-right:18px}
-#bub{position:relative;max-width:282px;background:#fffdf8;border:4px solid var(--c);border-radius:22px;padding:16px 18px;opacity:0;transform:scale(.94);transition:opacity .22s ease-out,transform .22s ease-out}
+#bub{position:relative;max-width:282px;background:var(--paper);border:5px solid var(--c);border-radius:14px;padding:16px 18px;opacity:0;transform:scale(.94);transition:opacity .22s ease-out,transform .22s ease-out}
 [data-side="r"] #bub{transform-origin:0 50%}[data-side="l"] #bub{transform-origin:100% 50%}
 #bub.on{opacity:1;transform:none}
 #bub svg{position:absolute;top:50%;margin-top:-14px;width:22px;height:28px;display:block}
-[data-side="r"] #bub svg{left:-21px}[data-side="l"] #bub svg{right:-21px;transform:scaleX(-1)}
-#txt{color:#1c1f24;line-height:1.36;white-space:pre-wrap;overflow-wrap:anywhere;word-break:auto-phrase;line-break:strict;text-wrap:balance;max-height:269px;overflow:hidden}
+[data-side="r"] #bub svg{left:-22px}[data-side="l"] #bub svg{right:-22px;transform:scaleX(-1)}
+#txt{color:var(--ink);line-height:1.36;white-space:pre-wrap;overflow-wrap:anywhere;word-break:auto-phrase;line-break:strict;text-wrap:balance;max-height:267px;overflow:hidden}
 #note{position:absolute;left:12px;top:12px;width:568px;background:#1c1f24;color:#fff;border-radius:12px;padding:14px 18px;font-size:20px;line-height:1.5}
 </style></head><body>
 <div id="cell" data-side="r">
-  <div id="area"><div id="bub"><svg viewBox="0 0 22 28" aria-hidden="true"><path d="M22 2 L3 14 L22 26 Z" fill="#fffdf8"/><path d="M20 2 L3 14 L20 26" fill="none" stroke="var(--c)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div id="txt"></div></div></div>
+  <div id="area"><div id="bub"><svg viewBox="0 0 22 28" aria-hidden="true"><path d="M22 2 L3 14 L22 26 Z" fill="var(--paper)"/><path d="M20 2 L3 14 L20 26" fill="none" stroke="var(--c)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg><div id="txt"></div></div></div>
   <div id="note" hidden></div>
 </div>
 <script src="../vdo_common.js"></script>
@@ -30,12 +30,11 @@ html,body{margin:0;background:transparent;overflow:hidden}
   addEventListener('hashchange',()=>location.reload());
   const q=new URLSearchParams((location.hash||'').replace(/^#/,''));
   $('cell').dataset.side=q.get('s')==='l'?'l':'r';
-  if(/^[0-9a-f]{6}$/i.test(q.get('c')||''))document.documentElement.style.setProperty('--c','#'+q.get('c'));
 
   // 枠に収まるいちばん大きい文字にする
   function fit(){
     const t=$('txt');
-    for(let s=46;s>=20;s-=2){t.style.fontSize=s+'px';if(t.scrollHeight<=269&&t.scrollWidth<=t.clientWidth+1)break;}
+    for(let s=46;s>=20;s-=2){t.style.fontSize=s+'px';if(t.scrollHeight<=267&&t.scrollWidth<=t.clientWidth+1)break;}
   }
   let shown=null,timer=0;
   function show(text){
@@ -65,7 +64,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
       if(m&&HK.newer(m,cur)){cur=m;keep();show(cur.text);}
       else if(cur.n&&Date.now()-savedAt>60000)keep();
       conn.send({kind:'hk-ack',state:cur,ping:Number(d.ping)||0});
-    });
+    },d=>HK.note('表示',d));
   }
   join();
   // 入力ページが長く見えないときは、部屋に入り直しておく（PCのスリープ明けなど）

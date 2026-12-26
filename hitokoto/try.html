@@ -11,14 +11,16 @@
   <div id="pv"><iframe id="fr" title="OBSに出る表示" tabindex="-1"></iframe></div>
   <button id="rl">表示だけ読み込み直す</button>
   <iframe id="wr" title="本人の入力ページ"></iframe>
+  <details><summary>つながりの記録</summary><div id="log" class="muted"></div></details>
 </main>
 <script src="../vdo_common.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id),q=new URLSearchParams(location.hash.slice(1));
   const h=DuoVdo.makeHash('hktry-'+DuoVdo.randomWord(10),DuoVdo.randomWord(16));
-  const look='&s='+(q.get('s')==='l'?'l':'r')+'&c='+(/^[0-9a-f]{6}$/i.test(q.get('c')||'')?q.get('c'):'c8372d');
+  const look='&s='+(q.get('s')==='l'?'l':'r');
   const scale=()=>$('fr').style.setProperty('--k',$('pv').clientWidth/592);addEventListener('resize',scale);scale();
+  window.hkNote=(who,d)=>{const e=document.createElement('div');e.textContent=new Date().toLocaleTimeString('ja-JP')+' '+who+'：'+d.action+(typeof d.value==='string'||typeof d.value==='boolean'?' '+String(d.value).slice(0,40):'');$('log').append(e);while($('log').children.length>80)$('log').firstChild.remove();};
   $('fr').src='display.html'+h+look;$('wr').src='write.html'+h;
   $('rl').onclick=()=>$('fr').contentWindow.location.reload();
 })();

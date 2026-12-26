@@ -55,7 +55,7 @@
     }
     paint();
   }
-  function join(){if(conn)conn.close();joinAt=Date.now();conn=DuoVdo.connect(room,pw,'hitokoto_write',onData);}
+  function join(){if(conn)conn.close();joinAt=Date.now();conn=DuoVdo.connect(room,pw,'hitokoto_write',onData,d=>HK.note('入力',d));}
 
   function paint(){
     const t=HK.tidy(box.value),n=HK.count(t),over=!HK.fits(t);
