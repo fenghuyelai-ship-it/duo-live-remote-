@@ -32,7 +32,7 @@
   const ID=typeof sv.me==='string'&&sv.me?sv.me:DuoVdo.randomWord(8);
   let cur=HK.read(sv.cur)||HK.zero();   // この端末が最後に出した（または配信画面から受け取った）文言
   let pending=!!sv.pending;             // 出したが、まだ配信画面に届いたと確かめていない
-  let live=null,ackAt=0,composing=false,deb=0,conn=null,joinAt=0,wait=20000;
+  let live=null,ackAt=0,composing=false,deb=0,conn=null,joinAt=0,wait=30000;
   const box=$('box');box.value=cur.text;$('auto').checked=sv.auto!==false;
   const keep=()=>HK.save(K,{me:ID,cur,pending,auto:$('auto').checked});
   const dirty=()=>HK.tidy(box.value)!==cur.text;
@@ -47,7 +47,7 @@
   function onData(d){
     if(!d||d.kind!=='hk-ack')return;
     const m=HK.read(d.state);if(!m)return;
-    ackAt=Date.now();wait=20000;live=m;
+    ackAt=Date.now();wait=30000;live=m;
     if(HK.same(m,cur)){if(pending){pending=false;keep();}}
     else if(HK.newer(m,cur)){
       if(pending){cur={n:m.n+1,id:ID,text:cur.text};keep();ping();}   // いま打ったほうを優先して出し直す
@@ -82,7 +82,7 @@
   setInterval(()=>{
     ping();paint();
     // しばらく返事がなければ入り直す（スマホの画面を消したあとなど）。間隔は少しずつ延ばす
-    if(!document.hidden&&Date.now()-Math.max(ackAt,joinAt)>wait){wait=Math.min(wait+20000,60000);join();}
+    if(!document.hidden&&Date.now()-Math.max(ackAt,joinAt)>wait){wait=Math.min(wait+15000,60000);join();}
   },2000);
 })();
 </script>

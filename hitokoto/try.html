@@ -22,6 +22,18 @@
   const scale=()=>$('fr').style.setProperty('--k',$('pv').clientWidth/592);addEventListener('resize',scale);scale();
   window.hkNote=(who,d)=>{const e=document.createElement('div');e.textContent=new Date().toLocaleTimeString('ja-JP')+' '+who+'：'+d.action+(typeof d.value==='string'||typeof d.value==='boolean'?' '+String(d.value).slice(0,40):'');$('log').append(e);while($('log').children.length>80)$('log').firstChild.remove();};
   $('fr').src='display.html?v=3'+h+look;$('wr').src='write.html?v=3'+h;
+  // この端末のブラウザが直接の通信（WebRTC）をできるか、ページの中だけで確かめる
+  (async()=>{
+    let r='できる',a,b;
+    try{
+      a=new RTCPeerConnection();b=new RTCPeerConnection();
+      a.onicecandidate=e=>e.candidate&&b.addIceCandidate(e.candidate).catch(()=>{});b.onicecandidate=e=>e.candidate&&a.addIceCandidate(e.candidate).catch(()=>{});
+      const ch=a.createDataChannel('t'),open=new Promise((ok,ng)=>{ch.onopen=ok;setTimeout(()=>ng(new Error('10秒待ってもつながらない（'+a.iceConnectionState+'）')),10000);});
+      await a.setLocalDescription();await b.setRemoteDescription(a.localDescription);await b.setLocalDescription();await a.setRemoteDescription(b.localDescription);await open;
+    }catch(e){r='できない '+(e&&e.message||e);}
+    try{a.close();b.close();}catch(e){}
+    window.hkNote('この端末',{action:'直接の通信',value:r});
+  })();
   $('rl').onclick=()=>$('fr').contentWindow.location.reload();
 })();
 </script>
