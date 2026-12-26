@@ -11,6 +11,7 @@
     <div class="pick"><span>枠の色</span><span class="sw" id="sw"></span><label for="c">細かく選ぶ</label><input type="color" id="c" value="#c8372d"></div>
     <div id="pv" data-side="r"><div class="ph av">3D立ち絵</div><div class="ph nm">顔と名前の帯</div><iframe id="fr" title="見本" tabindex="-1"></iframe></div>
     <p class="muted">点線の枠は場所の目安で、OBSには出ません。</p>
+    <p><a id="try" href="try.html" target="_blank" rel="noopener">OBSに入れる前に、打って試す</a></p>
   </section>
   <section>
     <h2>2. URLを渡す</h2>
@@ -39,7 +40,7 @@
   const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000);};
   const rgb=h=>'rgb('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ')+')';
   function paint(){
-    $('pv').dataset.side=side();$('fr').src='display.html#demo='+encodeURIComponent('ここに、本人が打った文言が出ます')+look();
+    $('pv').dataset.side=side();$('fr').src='display.html#demo='+encodeURIComponent('ここに、本人が打った文言が出ます')+look();$('try').href='try.html#'+look().slice(1);
     document.querySelectorAll('#sw button').forEach(b=>b.setAttribute('aria-pressed',b.style.background===rgb($('c').value)));
     const has=room&&pw;$('mk').hidden=has;$('urls').hidden=!has;
     if(has){$('uW').value=at('write.html')+DuoVdo.makeHash(room,pw);$('uD').value=at('display.html')+DuoVdo.makeHash(room,pw)+look();}
