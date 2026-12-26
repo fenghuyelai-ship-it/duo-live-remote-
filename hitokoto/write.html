@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ひとことボード</title>
+<link rel="stylesheet" href="hk.css"></head><body>
+<main>
+  <h1>ひとことボード</h1>
+  <p class="lead">ここに打った文言が、配信画面の立ち絵の横に出ます。</p>
+  <div class="warn" id="bad" hidden>このURLには、部屋の名前と合言葉が入っていません。途中で切れているかもしれないので、もう一度送ってもらってください。</div>
+  <div id="ui">
+    <section>
+      <label for="box">出したい文言</label>
+      <textarea id="box" rows="4" autocomplete="off" placeholder="例：いま応援席にいます！"></textarea>
+      <div class="under"><span id="msg" role="status"></span><span id="cnt"></span></div>
+      <div class="btns"><button class="pri" id="go">配信に出す</button><button id="clr">消す</button></div>
+      <label class="chk"><input type="checkbox" id="auto"><span>打ち終わったら自動で出す<small>外すと、［配信に出す］を押したときだけ出ます</small></span></label>
+    </section>
+    <section>
+      <div class="st" id="st" data-s="wait" role="status"><i></i><b id="stT"></b></div>
+      <div class="now" id="now"></div>
+    </section>
+    <p class="muted">このページのURLを知っている人は、誰でも書き込めます。配信やチャットには貼らないでください。</p>
+  </div>
+</main>
+<script src="../vdo_common.js"></script>
+<script src="hk.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  addEventListener('hashchange',()=>location.reload());
+  const {room,pw}=DuoVdo.readHash();
+  if(!room||!pw){$('bad').hidden=false;$('ui').hidden=true;return;}
+  const K='hitokoto_write_'+room,sv=HK.load(K)||{};
+  const ID=typeof sv.me==='string'&&sv.me?sv.me:DuoVdo.randomWord(8);
+  let cur=HK.read(sv.cur)||HK.zero();   // この端末が最後に出した（または配信画面から受け取った）文言
+  let pending=!!sv.pending;             // 出したが、まだ配信画面に届いたと確かめていない
+  let live=null,ackAt=0,composing=false,deb=0,conn=null,joinAt=0,wait=20000;
+  const box=$('box');box.value=cur.text;$('auto').checked=sv.auto!==false;
+  const keep=()=>HK.save(K,{me:ID,cur,pending,auto:$('auto').checked});
+  const dirty=()=>HK.tidy(box.value)!==cur.text;
+
+  function ping(){if(conn)conn.send({kind:'hk-state',state:cur,ping:Date.now()});}
+  function commit(){
+    clearTimeout(deb);const t=HK.tidy(box.value);
+    if(!HK.fits(t)){paint();return;}
+    if(t!==cur.text){cur={n:cur.n+1,id:ID,text:t};pending=true;keep();}
+    ping();paint();
+  }
+  function onData(d){
+    if(!d||d.kind!=='hk-ack')return;
+    const m=HK.read(d.state);if(!m)return;
+    ackAt=Date.now();wait=20000;live=m;
+    if(HK.same(m,cur)){if(pending){pending=false;keep();}}
+    else if(HK.newer(m,cur)){
+      if(pending){cur={n:m.n+1,id:ID,text:cur.text};keep();ping();}   // いま打ったほうを優先して出し直す
+      else{const d0=dirty();cur=m;keep();if(!d0&&!composing)box.value=m.text;}
+    }
+    paint();
+  }
+  function join(){if(conn)conn.close();joinAt=Date.now();conn=DuoVdo.connect(room,pw,'hitokoto_write',onData);}
+
+  function paint(){
+    const t=HK.tidy(box.value),n=HK.count(t),over=!HK.fits(t);
+    $('cnt').textContent=n+' / '+HK.MAX+'文字';$('cnt').className=over?'ng':'';
+    $('msg').textContent=!over?'':n>HK.MAX?(n-HK.MAX)+'文字多いので、まだ出していません':'改行が多いので、まだ出していません（'+HK.LINES+'行まで）';
+    $('msg').className='ng';$('go').disabled=over;
+    const ok=ackAt&&Date.now()-ackAt<8000,st=$('st');
+    if(!ok){st.dataset.s='wait';$('stT').textContent=pending?'配信画面を探しています。つながったら出します':'配信画面を探しています';$('now').hidden=true;return;}
+    $('now').hidden=!live.text;$('now').textContent=live.text;
+    if(pending){st.dataset.s='wait';$('stT').textContent='送っています';}
+    else{st.dataset.s='ok';$('stT').textContent=live.text?'いま配信画面に出ている文言':'配信画面とつながっています。文言は出ていません';}
+  }
+  // 変換の途中では送らない。打ち終わって少し待ってから出す
+  const later=()=>{clearTimeout(deb);paint();if($('auto').checked&&!composing)deb=setTimeout(commit,900);};
+  box.addEventListener('compositionstart',()=>{composing=true;clearTimeout(deb);});
+  box.addEventListener('compositionend',()=>{composing=false;later();});
+  box.addEventListener('input',later);
+  box.addEventListener('blur',()=>{composing=false;if($('auto').checked&&dirty())later();});
+  $('go').onclick=commit;
+  $('clr').onclick=()=>{box.value='';composing=false;commit();};
+  $('auto').onchange=()=>{keep();if($('auto').checked)later();else clearTimeout(deb);};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping();});
+  join();paint();
+  setInterval(()=>{
+    ping();paint();
+    // しばらく返事がなければ入り直す（スマホの画面を消したあとなど）。間隔は少しずつ延ばす
+    if(!document.hidden&&Date.now()-Math.max(ackAt,joinAt)>wait){wait=Math.min(wait+20000,60000);join();}
+  },2000);
+})();
+</script>
+</body></html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ひとことボード 表示（OBS用）</title>
+<style>
+@font-face{font-family:"BIZ UDPGothic";src:url("../match-show/fonts/BIZUDPGothic-Bold.woff2") format("woff2");font-weight:700;}
+:root{--c:#c8372d}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;overflow:hidden}
+/* マス1つ分。上の333がゲーム画面の高さ、下の108は顔と名前の帯なので何も出さない */
+#cell{position:absolute;left:0;top:0;width:592px;height:449px;font-family:"BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;font-weight:700}
+#area{position:absolute;top:12px;height:309px;width:300px;display:flex;align-items:center}
+[data-side="r"] #area{right:12px;justify-content:flex-start;padding-left:18px}
+[data-side="l"] #area{left:12px;justify-content:flex-end;padding-right:18px}
+#bub{position:relative;max-width:282px;background:#fffdf8;border:4px solid var(--c);border-radius:22px;padding:16px 18px;opacity:0;transform:scale(.94);transition:opacity .22s ease-out,transform .22s ease-out}
+[data-side="r"] #bub{transform-origin:0 50%}[data-side="l"] #bub{transform-origin:100% 50%}
+#bub.on{opacity:1;transform:none}
+#bub svg{position:absolute;top:50%;margin-top:-14px;width:22px;height:28px;display:block}
+[data-side="r"] #bub svg{left:-21px}[data-side="l"] #bub svg{right:-21px;transform:scaleX(-1)}
+#txt{color:#1c1f24;line-height:1.36;white-space:pre-wrap;overflow-wrap:anywhere;word-break:auto-phrase;line-break:strict;text-wrap:balance;max-height:269px;overflow:hidden}
+#note{position:absolute;left:12px;top:12px;width:568px;background:#1c1f24;color:#fff;border-radius:12px;padding:14px 18px;font-size:20px;line-height:1.5}
+</style></head><body>
+<div id="cell" data-side="r">
+  <div id="area"><div id="bub"><svg viewBox="0 0 22 28" aria-hidden="true"><path d="M22 2 L3 14 L22 26 Z" fill="#fffdf8"/><path d="M20 2 L3 14 L20 26" fill="none" stroke="var(--c)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div id="txt"></div></div></div>
+  <div id="note" hidden></div>
+</div>
+<script src="../vdo_common.js"></script>
+<script src="hk.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id),KEEP=12*3600*1000;
+  addEventListener('hashchange',()=>location.reload());
+  const q=new URLSearchParams((location.hash||'').replace(/^#/,''));
+  $('cell').dataset.side=q.get('s')==='l'?'l':'r';
+  if(/^[0-9a-f]{6}$/i.test(q.get('c')||''))document.documentElement.style.setProperty('--c','#'+q.get('c'));
+
+  // 枠に収まるいちばん大きい文字にする
+  function fit(){
+    const t=$('txt');
+    for(let s=46;s>=20;s-=2){t.style.fontSize=s+'px';if(t.scrollHeight<=269&&t.scrollWidth<=t.clientWidth+1)break;}
+  }
+  let shown=null,timer=0;
+  function show(text){
+    if(text===shown)return;
+    const first=shown===null;shown=text;clearTimeout(timer);const b=$('bub');
+    if(!text){b.classList.remove('on');return;}
+    const put=()=>{$('txt').textContent=text;fit();b.classList.add('on');};
+    if(first||!b.classList.contains('on'))put();else{b.classList.remove('on');timer=setTimeout(put,200);}
+  }
+  if(document.fonts){document.fonts.load('700 30px "BIZ UDPGothic"','あ').catch(()=>{});document.fonts.ready.then(fit);document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',fit);}
+
+  if(q.has('demo')){show(HK.tidy(q.get('demo'))||'ここに文言が出ます');return;}
+  const {room,pw}=DuoVdo.readHash();
+  if(!room||!pw){$('note').hidden=false;$('note').textContent='URLに部屋の名前と合言葉が入っていません。準備ページの［OBS用のURLをコピー］で作ったURLを貼ってください。';return;}
+
+  // 読み込み直しても文言が戻るよう覚えておく。12時間たったものは出さない
+  const K='hitokoto_show_'+room,sv=HK.load(K);
+  let cur=(sv&&Date.now()-sv.at<KEEP&&HK.read(sv))||HK.zero(),savedAt=0;
+  const keep=()=>{savedAt=Date.now();HK.save(K,Object.assign({at:savedAt},cur));};
+  if(cur.text)show(cur.text);
+  let conn=null,lastAt=0;
+  function join(){
+    if(conn)conn.close();lastAt=Date.now();
+    conn=DuoVdo.connect(room,pw,'hitokoto_show',d=>{
+      if(!d||d.kind!=='hk-state')return;lastAt=Date.now();
+      const m=HK.read(d.state);
+      if(m&&HK.newer(m,cur)){cur=m;keep();show(cur.text);}
+      else if(cur.n&&Date.now()-savedAt>60000)keep();
+      conn.send({kind:'hk-ack',state:cur,ping:Number(d.ping)||0});
+    });
+  }
+  join();
+  // 入力ページが長く見えないときは、部屋に入り直しておく（PCのスリープ明けなど）
+  setInterval(()=>{if(Date.now()-lastAt>300000)join();},10000);
+})();
+</script>
+</body></html>

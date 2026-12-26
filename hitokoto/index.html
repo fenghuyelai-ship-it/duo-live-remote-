@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ひとことボード 準備</title>
+<link rel="stylesheet" href="hk.css"></head><body>
+<main>
+  <h1>ひとことボードの準備</h1>
+  <p class="lead">配信をする人のページです。URLを2つ作って、1つは本人へ、1つはOBSへ入れます。</p>
+  <section>
+    <h2>1. 見た目を選ぶ</h2>
+    <div class="pick"><span>文言を出す側</span>
+      <label><input type="radio" name="s" value="r" checked> 立ち絵の右</label><label><input type="radio" name="s" value="l"> 立ち絵の左</label></div>
+    <div class="pick"><span>枠の色</span><span class="sw" id="sw"></span><label for="c">細かく選ぶ</label><input type="color" id="c" value="#c8372d"></div>
+    <div id="pv" data-side="r"><div class="ph av">3D立ち絵</div><div class="ph nm">顔と名前の帯</div><iframe id="fr" title="見本" tabindex="-1"></iframe></div>
+    <p class="muted">点線の枠は場所の目安で、OBSには出ません。</p>
+  </section>
+  <section>
+    <h2>2. URLを渡す</h2>
+    <button class="pri" id="mk">URLを作る</button>
+    <div id="urls" hidden>
+      <div class="url"><b>本人に渡すURL</b><button id="cpW">本人用のURLをコピー</button></div>
+      <div class="url"><b>OBSに入れるURL</b><button id="cpD">OBS用のURLをコピー</button><p class="muted">ブラウザソースに貼り、幅 592、高さ 449 にします。見た目を変えたら、貼り直してください。</p></div>
+      <details><summary>コピーできないとき</summary><label>本人用<input id="uW" readonly></label><label>OBS用<input id="uD" readonly></label></details>
+      <p class="muted">どちらのURLにも合言葉が入っています。知っている人は誰でも書き込めるので、配信やチャットには貼らないでください。作ったURLは、この端末のこのブラウザが覚えています。</p>
+      <button id="re">URLを作り直す</button><p class="ng" id="reT" hidden>もう一度押すと新しいURLになり、いまのURLどうしとはつながらなくなります。</p>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="../vdo_common.js"></script>
+<script src="hk.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id),K='hitokoto_setup';
+  const sv=HK.load(K)||{};let room=DuoVdo.clean(sv.room),pw=DuoVdo.cleanPw(sv.pw),tt=0,armed=0;
+  if(sv.side==='l')document.querySelector('[name=s][value=l]').checked=true;
+  if(/^#[0-9a-f]{6}$/i.test(sv.color||''))$('c').value=sv.color;
+  const side=()=>document.querySelector('[name=s]:checked').value;
+  const look=()=>'&s='+side()+'&c='+$('c').value.slice(1);
+  const at=f=>new URL(f,location.href.split(/[?#]/)[0]).href;
+  const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000);};
+  const rgb=h=>'rgb('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ')+')';
+  function paint(){
+    $('pv').dataset.side=side();$('fr').src='display.html#demo='+encodeURIComponent('ここに、本人が打った文言が出ます')+look();
+    document.querySelectorAll('#sw button').forEach(b=>b.setAttribute('aria-pressed',b.style.background===rgb($('c').value)));
+    const has=room&&pw;$('mk').hidden=has;$('urls').hidden=!has;
+    if(has){$('uW').value=at('write.html')+DuoVdo.makeHash(room,pw);$('uD').value=at('display.html')+DuoVdo.makeHash(room,pw)+look();}
+    HK.save(K,{room,pw,side:side(),color:$('c').value});
+  }
+  const make=()=>{room='hk-'+DuoVdo.randomWord(10);pw=DuoVdo.randomWord(16);paint();};
+  const cp=async(i,m)=>{try{await navigator.clipboard.writeText(i.value);toast(m);}catch(e){i.closest('details').open=true;i.focus();i.select();toast('自動でコピーできませんでした。出てきた欄の文を選んでコピーしてください');}};
+  $('mk').onclick=make;
+  $('re').onclick=()=>{if(armed){clearTimeout(armed);armed=0;$('reT').hidden=true;make();toast('新しいURLを作りました。2つとも渡し直してください');}
+    else{$('reT').hidden=false;armed=setTimeout(()=>{armed=0;$('reT').hidden=true;},6000);}};
+  $('cpW').onclick=()=>cp($('uW'),'本人用のURLをコピーしました');
+  $('cpD').onclick=()=>cp($('uD'),'OBS用のURLをコピーしました');
+  [['シアン','#00b7ce'],['深緑','#0b5d3b'],['蛍光イエローグリーン','#b4f000'],['緋色','#d3381c'],['ラベンダー','#a48fd8']].forEach(([n,c])=>{
+    const b=document.createElement('button');b.type='button';b.title=n;b.setAttribute('aria-label',n);b.style.background=c;b.onclick=()=>{$('c').value=c;paint();};$('sw').append(b);});
+  document.querySelectorAll('[name=s]').forEach(r=>r.onchange=paint);$('c').onchange=paint;
+  const scale=()=>$('fr').style.setProperty('--k',$('pv').clientWidth/592);addEventListener('resize',scale);scale();
+  paint();
+})();
+</script>
+</body></html>

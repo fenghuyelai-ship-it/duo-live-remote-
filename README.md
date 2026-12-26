@@ -10,6 +10,7 @@ DUO Live!! の配信で使うゲームを、iPad などから操作するため�
 | `shosuha-nerae/` | DUO MISSION!!「少数派を狙え!!」 | 準備中 |
 | `shosuha-hunter/` | 少数派ハンター | 準備中 |
 | `bunkiten-dash/` | DUO MISSION!!「分岐点ダッシュ!!」 | 本番用あり（3D・遠隔操作） |
+| `hitokoto/` | ひとことボード（立ち絵の横に本人が打った文言を出す。大会とは別の道具） | あり（OBS実機は未確認） |
 
 ## いまあるもの
 - 合図テスト：操作ページ `index.html`（トップ）／表示ページ `display.html`
