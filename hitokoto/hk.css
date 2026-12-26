@@ -24,9 +24,9 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-vi
 .warn{background:#fff4f3;border:2px solid var(--ng);border-radius:10px;padding:12px 14px}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-height:44px}.pick>span:first-child{font-weight:700}.pick label+label,.pick span~label{font-weight:400}
 input[type=radio]{width:20px;height:20px;vertical-align:-4px}
-#pv{position:relative;width:592px;max-width:100%;aspect-ratio:592/333;margin-top:12px;background:#33404d;border-radius:4px;overflow:hidden}
+#pv{position:relative;width:592px;max-width:100%;aspect-ratio:592/333;margin-top:12px;background:#f2edfc;overflow:hidden}
 #fr{position:absolute;left:0;top:0;width:592px;height:333px;border:0;transform-origin:0 0;transform:scale(var(--k,1));pointer-events:none}
-.ph{position:absolute;display:flex;align-items:center;justify-content:center;border:2px dashed #aebccb;color:#e6edf4;font-size:14px}
+.ph{position:absolute;display:flex;align-items:center;justify-content:center;border:2px dashed #8b83a3;color:#3d3652;font-size:14px}
 .av{top:4%;height:92%;width:43%;left:2%}[data-side=l] .av{left:55%}
 .url{margin-bottom:16px}.url b{display:block;margin-bottom:4px}.url button{width:100%}
 details{margin:8px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}

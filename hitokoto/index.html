@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>ひとことボード 準備</title>
-<link rel="stylesheet" href="hk.css"></head><body>
+<link rel="stylesheet" href="hk.css?v=3"></head><body>
 <main>
   <h1>ひとことボードの準備</h1>
   <p class="lead">配信をする人のページです。URLを2つ作って、1つは本人へ、1つはOBSへ入れます。</p>
@@ -26,7 +26,7 @@
 </main>
 <div id="toast" role="status"></div>
 <script src="../vdo_common.js"></script>
-<script src="hk.js"></script>
+<script src="hk.js?v=3"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id),K='hitokoto_setup';
@@ -37,7 +37,7 @@
   const at=f=>new URL(f,location.href.split(/[?#]/)[0]).href;
   const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000);};
   function paint(){
-    $('pv').dataset.side=side();$('fr').src='display.html#demo='+encodeURIComponent('ここに、本人が打った文言が出ます')+look();$('try').href='try.html#'+look().slice(1);
+    $('pv').dataset.side=side();$('fr').src='display.html?v=3#demo='+encodeURIComponent('ここに、本人が打った文言が出ます')+look();$('try').href='try.html#'+look().slice(1);
     const has=room&&pw;$('mk').hidden=has;$('urls').hidden=!has;
     if(has){$('uW').value=at('write.html')+DuoVdo.makeHash(room,pw);$('uD').value=at('display.html')+DuoVdo.makeHash(room,pw)+look();}
     HK.save(K,{room,pw,side:side()});
