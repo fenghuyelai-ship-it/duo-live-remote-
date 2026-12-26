@@ -22,7 +22,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-vi
 .now{margin-top:10px;padding:10px 14px;background:#f3f5f7;border-radius:10px;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 .muted{font-size:14px;color:var(--sub);margin:8px 0 0}
 .warn{background:#fff4f3;border:2px solid var(--ng);border-radius:10px;padding:12px 14px}
-.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-height:44px}.pick>span:first-child{font-weight:700}.pick label+label,.pick span~label{font-weight:400}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;min-height:44px}.pick label{font-weight:400}
 input[type=radio]{width:20px;height:20px;vertical-align:-4px}
 #pv{position:relative;width:592px;max-width:100%;aspect-ratio:592/333;margin-top:12px;background:#f2edfc;overflow:hidden}
 #fr{position:absolute;left:0;top:0;width:592px;height:333px;border:0;transform-origin:0 0;transform:scale(var(--k,1));pointer-events:none}
