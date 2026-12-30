@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>分岐点ダッシュ!! 表示ページ（前半戦・後半戦まとめ）</title>
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}#box iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0}
+#cover{position:absolute;inset:0;background:#10131a;color:#fff;display:flex;align-items:center;justify-content:center;font:900 72px "BIZ UDPGothic","Yu Gothic UI",sans-serif;transition:opacity .35s}#cover.off{opacity:0;pointer-events:none}
+#msg{position:absolute;left:24px;bottom:24px;background:rgba(0,0,0,.75);color:#fff;font:26px/1.5 "BIZ UDPGothic","Yu Gothic UI",sans-serif;padding:8px 20px;border-radius:10px}#msg:empty{display:none}</style></head><body>
+<div id="box"></div><div id="cover" class="off"></div><div id="msg">操作ページを待っています…</div>
+<script src="../../vdo_common.js"></script>
+<script>
+/* OBSのブラウザソースはこの1枚だけ。操作ページから届く合図の種類（bd＝前半戦、bd2＝後半戦）で、映す表示ページを入れ替える */
+(function(){
+const $=i=>document.getElementById(i),{room,pw}=DuoVdo.readHash();
+if(!room||!pw){$('msg').textContent='URLに部屋の名前と合言葉が入っていません（リンクを送り直してもらってください）';return}
+addEventListener('hashchange',()=>location.reload());
+const SRC={1:'../display.html',2:'../stage2/display.html'},seen={1:0,2:0};let now=0,f=null,at=0;
+function show(n){const first=!now;now=n;at=Date.now();$('msg').textContent='';$('cover').textContent=first?'':(n===1?'前半戦へ…':'後半戦へ…');$('cover').classList.remove('off');
+  setTimeout(()=>{if(now!==n)return;if(f)f.remove();f=document.createElement('iframe');f.allow='autoplay';f.src=SRC[n]+DuoVdo.makeHash(room,pw);$('box').append(f)},first?0:380)}
+setInterval(()=>{if(!now||$('cover').classList.contains('off'))return;let ok=false;try{ok=!!f.contentDocument.querySelector('iframe.sq.on')}catch(e){}if((ok&&Date.now()-at>900)||Date.now()-at>20000)$('cover').classList.add('off')},200);
+DuoVdo.connect(room,pw,'bdall-display',d=>{const k=d&&d.kind,n=k==='bd-ping'||k==='bd'?1:k==='bd2-ping'||k==='bd2'||k==='bd2-dir'?2:0;if(!n)return;
+  const t=Date.now();seen[n]=t;if(n!==now&&(!now||t-seen[now]>3000))show(n)});   // もう片方の操作ページがまだ動いているあいだは替えない
+addEventListener('obsSourceVisibleChanged',e=>{try{f.contentWindow.dispatchEvent(new f.contentWindow.CustomEvent('obsSourceVisibleChanged',{detail:e.detail}))}catch(_){}});
+})();
+</script></body></html>

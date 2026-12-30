@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>分岐点ダッシュ!! 操作ページ（前半戦・後半戦まとめ）</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#14181f;color:#fff;font:17px/1.5 "Hiragino Sans","BIZ UDPGothic","Yu Gothic UI",sans-serif}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+button{font:inherit;min-height:46px;padding:4px 18px;border-radius:10px;border:2px solid #4a5361;background:#232a35;color:#fff;cursor:pointer}
+.st{font-weight:700;min-width:130px}.st.on{background:#fff;color:#14181f;border-color:#fff}.sp{flex:1}
+#box{flex:1;min-height:0;background:#fff}#box iframe{width:100%;height:100%;border:0;display:block}
+#t{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;border-radius:10px;padding:10px 20px;font-size:16px;opacity:0;pointer-events:none;max-width:92vw;z-index:9}#t.on{opacity:1}
+</style></head><body>
+<div class="bar"><button class="st" id="s1">前半戦</button><button class="st" id="s2">後半戦</button><span class="sp"></span><button id="obs">OBSへ入れるページ</button><button id="give">視点主さん用リンクをコピー</button><button id="ipad">操作用リンクをコピー</button></div>
+<div id="box"></div><div id="t" role="status"></div>
+<script src="../../vdo_common.js"></script>
+<script>
+/* 前半戦と後半戦の操作ページを1枚にまとめる。開いている方だけを読み込むので、配信側（all/display.html）は合図の種類を見て自動で切り替わる。
+   問題はアドレスの # より後ろ（qs1＝前半戦、qs2＝後半戦）か、それぞれの［問題］タブで入れる。このリポジトリには置かない */
+(function(){
+const $=i=>document.getElementById(i),RK='duoLiveRemote_v1',SK='bdall_stage',PK='bdall_qs2';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let tt;const say=m=>{$('t').textContent=m;$('t').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('t').classList.remove('on'),3000)};
+let q1='';const pick=k=>{const m=location.hash.match(new RegExp('[#&]'+k+'=([^&]+)'));return m?m[1]:''};
+function readIn(){const h=DuoVdo.readHash();if(h.room&&h.pw)ls.set(RK,JSON.stringify({room:h.room,pw:h.pw}));q1=pick('qs1');const q2=pick('qs2');if(q2)ls.set(PK,q2);if(location.hash)history.replaceState(null,'',location.pathname)}
+readIn();
+const roomNow=()=>{let s={};try{s=JSON.parse(ls.get(RK)||'{}')||{}}catch(e){}return {room:DuoVdo.clean(s.room),pw:DuoVdo.cleanPw(s.pw)}};
+let now=0;
+function open(n){now=n;ls.set(SK,String(n));$('s1').classList.toggle('on',n===1);$('s2').classList.toggle('on',n===2);
+  let h='';if(n===1&&q1){h='#qs='+q1;q1=''}if(n===2){const q=ls.get(PK);if(q){h='#qs='+q;ls.del(PK)}}
+  $('box').textContent='';const f=document.createElement('iframe');f.allow='autoplay;clipboard-write;fullscreen';f.title=n===1?'前半戦の操作':'後半戦の操作';f.src=(n===1?'../index.html':'../stage2/index.html')+h;$('box').append(f)}
+const go=n=>{if(n===now)return;if(!confirm((n===1?'前半戦':'後半戦')+'に切り替えますか？\n配信の画面も数秒で切り替わります。'))return;open(n)};
+$('s1').onclick=()=>go(1);$('s2').onclick=()=>go(2);
+const need=()=>{const r=roomNow();if(!r.room||!r.pw){say('先に下の［準備］で部屋の名前と合言葉を入れて［入る］を押してください');return null}return DuoVdo.makeHash(r.room,r.pw)};
+const url=p=>location.origin+location.pathname.replace(/[^/]*$/,'')+p;
+const cp=async(u,m)=>{try{await navigator.clipboard.writeText(u);say(m)}catch(e){prompt('このリンクをコピーしてください',u)}};
+$('obs').onclick=()=>{const h=need();if(h)window.open(url('obs.html')+h,'_blank','noopener')};
+$('give').onclick=()=>{const h=need();if(h)cp(url('obs.html')+h,'視点主さん用リンクをコピーしました（問題は入っていません）')};
+$('ipad').onclick=()=>{const h=need();if(h)cp(url('')+h,'操作用リンクをコピーしました（問題は入っていません）')};
+addEventListener('hashchange',()=>{if(location.hash.length>1){readIn();open(now||1)}});
+open(ls.get(SK)==='2'?2:1);
+})();
+</script></body></html>

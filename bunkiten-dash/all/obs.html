@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>分岐点ダッシュ!! OBSへの入れ方（視点主さん用）</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#1c1f24;font:18px/1.7 "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}main{max-width:900px;margin:0 auto;padding:24px 16px 64px}h1{font-size:28px;margin:0 0 8px;line-height:1.4}h2{font-size:21px;margin:0 0 8px}.card{background:#fff;border:2px solid #cfd3d9;border-radius:16px;padding:18px 24px;margin:16px 0}.warn{background:#fff7dc;border-color:#e0a800}.drag{display:block;border-radius:16px;padding:26px 28px;margin:12px 0;color:#fff;background:#1d3f7a;text-decoration:none;font-size:27px;font-weight:700;cursor:grab;user-select:none}.drag small{display:block;font-size:15px;font-weight:400}button{font:inherit;min-height:48px;padding:8px 20px;border-radius:10px;border:2px solid #cfd3d9;background:#fff;color:#1c1f24;cursor:pointer}.sm{font-size:15px;color:#555}#t{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1f24;color:#fff;border-radius:10px;padding:10px 20px;font-size:16px;opacity:0;pointer-events:none}#t.on{opacity:1}</style></head><body><main>
+<h1>分岐点ダッシュ!!　OBSへの入れ方</h1>
+<div class="card warn" id="no" hidden>このリンクには、部屋の名前と合言葉が入っていません。送ってくれた人に、もう一度リンクを送ってもらってください。</div>
+<div id="body" hidden><div class="card warn"><b>このページは配信に映さないでください。</b>下のボタンに合言葉が入っています。</div>
+<div class="card"><h2>1　ボタンをOBSへ落とす</h2><p>使うシーンを開き、下のボタンを<b>つかんで</b>、OBSの画面（プレビュー）の上で<b>はなします</b>。追加してよいか聞かれたら「はい」を押します。</p>
+<a class="drag" id="d" draggable="true">分岐点ダッシュ（前半戦・後半戦）<small>つかんで OBS へ。1920×1080 で入ります。前半戦と後半戦は自動で切り替わります</small></a></div>
+<div class="card"><h2>2　確かめる</h2><ul><li>位置が左上（0 , 0）で、画面いっぱいになっている</li><li>プロパティの「<b>表示されていないときにソースをシャットダウン</b>」のチェックが外れている</li></ul></div>
+<div class="card"><h2>落とせないとき</h2><p class="sm">OBSを「管理者として実行」していると、落とせないことがあります。OBSのソースの［＋］→「ブラウザ」にURLを貼り、幅1920・高さ1080にしてください。</p><button id="c">URLをコピー</button></div></div></main><div id="t"></div>
+<script src="../../vdo_common.js"></script><script>
+(function(){const $=i=>document.getElementById(i);let tt;const say=m=>{$('t').textContent=m;$('t').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('t').classList.remove('on'),2800)};
+function build(){const {room,pw}=DuoVdo.readHash(),ok=!!(room&&pw);$('no').hidden=ok;$('body').hidden=!ok;if(!ok)return;
+const h=DuoVdo.makeHash(room,pw),b=location.origin+location.pathname.replace(/[^/]*$/,'')+'display.html',u=b+h,q=b+'?layer-name='+encodeURIComponent('分岐点ダッシュ')+'&layer-width=1920&layer-height=1080'+h,a=$('d');
+a.href=q;a.onclick=e=>{e.preventDefault();say('クリックではなく、つかんでOBSの上ではなしてください')};a.ondragstart=e=>{e.dataTransfer.setData('text/uri-list',q);e.dataTransfer.setData('text/plain',q);e.dataTransfer.effectAllowed='copyLink'};
+$('c').onclick=async()=>{try{await navigator.clipboard.writeText(u);say('コピーしました')}catch(e){prompt('コピーしてください',u)}}}
+addEventListener('hashchange',build);build()})();
+</script></body></html>
