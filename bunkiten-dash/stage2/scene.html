@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>分岐点ダッシュ!! 後半戦の演出（表示ページの中で使います）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Barlow+Condensed:ital,wght@1,800&display=swap">
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#gl,#stage{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#stage{overflow:hidden;color:#1a1a1a;font:400 16px 'Noto Sans JP',sans-serif}
+.abs{position:absolute}
+.num{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800}
+/* 始まる前：文字は何も出さない ／ 次の問題を出す前：ポイント枠だけ出す */
+body.off #stage{visibility:hidden}
+body.wait #qband,body.wait #panA,body.wait #panB{visibility:hidden}
+body.in #panA{animation:inA .75s cubic-bezier(.2,.8,.2,1) backwards}
+body.in #panB{animation:inB .75s cubic-bezier(.2,.8,.2,1) backwards}
+body.in #qband{animation:inQ .75s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes inA{from{translate:-980px 0}}
+@keyframes inB{from{translate:980px 0}}
+@keyframes inQ{from{translate:0 -260px}}
+</style>
+</head>
+<body class="off">
+<div id="gl"></div><div id="stage"></div>
+<script type="module">
+const p = new URLSearchParams(location.search), g = parent.S2_FEED ? parent.S2_FEED(p.get('k')) : null;
+try {
+  if (!g) throw new Error('表示ページから開いてください');
+  window.S2_Q = g.q;
+  window.S2_DIR = await Promise.all((g.dirs || []).map((u) => u ? new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; }) : null));
+  // 看板の絵を描く前に、使う字の書体を用意する（つながらないときは4秒であきらめて別の書体で進む）
+  const text = 'AB?!0123456789＋÷◯✕…／「」（）' + 'あいうかがきくぐこしすせただちっつづてでとなにのはばぱふへぽまみやよりるれをイケコシダットドホポマミムメュルロンー下不中先全八再出分切取品商問喫場奥子安屋岐店得思択最杯正気洋測湯火炊点焼物獲球発百監目直督第終線花茶菓落街解路返途道選金銭開雑題駄！（）／？' + g.q.q + g.q.a + g.q.b;
+  await Promise.race([Promise.all(["400 16px 'Noto Sans JP'", "700 16px 'Noto Sans JP'", "900 16px 'Noto Sans JP'", "italic 800 16px 'Barlow Condensed'"].map((f) => document.fonts.load(f, text))), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+  const q = +p.get('q');
+  await import(p.get('v') === 'town' ? './scene/town.js' : q === 5 ? './scene/cave_final.js' : './scene/cave_road.js');
+  window.S2_READY = true;
+} catch (e) { console.error(e); window.S2_ERR = String(e && e.message || e).slice(0, 200); }
+</script>
+</body>
+</html>

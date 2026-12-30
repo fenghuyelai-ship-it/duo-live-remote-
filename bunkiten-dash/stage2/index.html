@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>分岐点ダッシュ!! 後半戦の操作（本番）</title>
+<style>
+/* 後半戦の操作ページ。前半戦（../index.html）と同じ並び
+   VOICE: 本番の進行台。いま押すボタンは1つだけ大きく。正解はこのiPadにだけ出す
+   LAYOUT: 上に固定の帯（つながり・音量／いまの問題とポイント）→ タブ（本番／問題／準備）→ 本番は場面ごとに画面が替わる */
+:root{--bg:#f3f5f4;--pn:#fff;--ink:#141716;--sub:#5d6662;--line:#dfe4e1;--red:#e3142d;--grn:#088a4c;--yel:#f2b705;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding-bottom:40px}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font:inherit;font-weight:700;min-height:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--pn);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45}
+.top{position:sticky;top:0;z-index:5;background:var(--pn);border-bottom:4px solid var(--red);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.bar{display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+.lamp{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:0 12px;min-height:44px;border-radius:22px;border:2px solid var(--line);background:var(--bg);flex:1 1 260px}
+.lamp i{width:14px;height:14px;border-radius:50%;background:#9aa5a0;flex:none}
+.lamp.ok{border-color:var(--grn)}.lamp.ok i{background:var(--grn)}
+.lamp.warn{border-color:var(--yel)}.lamp.warn i{background:var(--yel)}
+.lamp.ng i{background:var(--red)}
+.vol{display:flex;align-items:center;gap:6px;font-weight:700}
+.vol button{min-height:44px;width:48px;padding:0;font-size:22px}
+.vol b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;gap:14px;padding:0 16px 8px;flex-wrap:wrap;font-weight:700}
+.score .qn{font-size:18px}
+.score .pt{font-size:18px}.score .pt b{font-size:26px;font-variant-numeric:tabular-nums}
+.marks{display:flex;gap:6px}
+.marks span{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid var(--line);color:var(--sub)}
+.marks .o{background:var(--grn);border-color:var(--grn);color:#fff}.marks .x{background:#b3121f;border-color:#b3121f;color:#fff}.marks .c{border-color:var(--yel);background:#fff6d6;color:#141716}
+.tabs{display:flex;gap:6px;padding:0 16px 10px}
+.tabs button{min-height:44px;padding:4px 18px;font-size:15px;border-radius:22px}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 8px;font-size:19px}
+.card label{display:block;font-weight:700;margin:10px 0 4px}
+.card input,.card textarea{font:inherit;font-size:18px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.card textarea{resize:vertical;min-height:86px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.row>button{flex:1 1 220px}
+button.big{background:var(--grn);color:#fff;border-color:var(--grn)}
+.warn{font-size:15px;line-height:1.6;border:2px solid var(--red);border-radius:12px;padding:8px 12px;margin-top:12px;background:#fff5f6}
+.note{font-size:14px;color:var(--sub);margin:6px 0 0}
+/* 本番 */
+.stage-h{font-size:15px;font-weight:700;color:var(--sub);margin:0 0 6px}
+.qtext{font-size:24px;font-weight:900;line-height:1.4;margin:0 0 12px;white-space:pre-line}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ab{min-height:150px;border-width:4px;border-radius:18px;font-size:22px;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;white-space:pre-line;position:relative;padding:12px}
+.ab .L{font-size:44px;line-height:1;font-style:italic}
+.ab.A{border-color:var(--red)}.ab.A .L{color:var(--red)}
+.ab.B{border-color:var(--grn)}.ab.B .L{color:var(--grn)}
+.ab.sel.A{background:#fde8eb;box-shadow:0 0 0 4px var(--red) inset}.ab.sel.B{background:#e3f4eb;box-shadow:0 0 0 4px var(--grn) inset}
+.ab .tag{position:absolute;top:8px;right:10px;font-size:13px;padding:2px 10px;border-radius:12px;background:var(--ink);color:#fff}
+.ab .cor{position:absolute;top:8px;left:10px;font-size:13px;padding:2px 10px;border-radius:12px;background:var(--grn);color:#fff}
+.go{width:100%;min-height:84px;font-size:23px;margin-top:16px;line-height:1.3}
+.go.red{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 5px 0 #9c0d1f}
+.go.red:active{transform:translateY(2px);box-shadow:0 3px 0 #9c0d1f}
+.go.grn{background:var(--grn);border-color:var(--grn);color:#fff;box-shadow:0 5px 0 #05592f}
+.go.wait{background:#e9edeb;color:var(--sub)}
+.what{margin-top:10px;font-size:16px;font-weight:700;padding:10px 14px;border-radius:12px;background:var(--bg)}
+.what.ok{background:#e3f4eb;color:#05592f}.what.ng{background:#fde8eb;color:#8c0a1b}
+.flow{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.flow li{font-size:14px;padding:4px 12px;border-radius:16px;background:var(--bg);color:var(--sub);font-weight:700}
+.flow li.now{background:var(--red);color:#fff}.flow li.done{background:#e3f4eb;color:var(--grn)}
+.sub2{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.sub2 button{flex:1 1 260px;min-height:52px;font-size:15px}
+details.more{margin-top:16px}details.more>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(227,20,45,.18);pointer-events:none}
+.qcard .qh{display:flex;align-items:center;gap:10px}
+.qcard .qh h3{flex:1;margin:0}
+.qcard .st{font-size:14px;font-weight:700;padding:2px 12px;border-radius:14px}
+.qcard .st.ok{background:#e3f4eb;color:var(--grn)}.qcard .st.ng{background:#fde8eb;color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cor-pick{display:flex;gap:10px;margin-top:6px}
+.cor-pick button{flex:1;min-height:52px}
+.cor-pick button.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.ck{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.ck input{width:28px;height:28px}
+.mon{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:12px;overflow:hidden;margin-top:12px;display:none}
+.mon iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;display:none;z-index:9;max-width:90vw}
+.pts-fix{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pts-fix b{font-size:24px;min-width:3em;text-align:center}
+.pts-fix button{width:64px}
+.ver{display:inline-flex;align-items:center;font-size:15px;padding:2px 14px;border-radius:16px;background:#fff6d6;border:2px solid var(--yel);color:#141716}
+.pickver{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.pickver button{min-height:72px;font-size:18px}.pickver button.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.dir{border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:12px;align-items:center;background:var(--bg)}
+.dir img,.dir .no{width:72px;height:112px;object-fit:contain;object-position:50% 100%;border-radius:8px;background:repeating-conic-gradient(#dfe4e1 0 25%,#fff 0 50%) 0 0/16px 16px;flex:none}
+.dir .no{display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sub);background:var(--line)}
+.dir div.r{flex:1;display:grid;gap:8px}.dir button{min-height:44px;font-size:15px}
+</style></head><body>
+<div class="top">
+  <div class="bar">
+    <div class="lamp" id="lamp"><i></i><span id="lampT">まだ部屋に入っていません</span></div>
+    <div class="vol"><span>音量</span><button id="vdown" aria-label="音量を下げる">－</button><b id="vnum">80%</b><button id="vup" aria-label="音量を上げる">＋</button></div>
+  </div>
+  <div class="score"><span class="qn">後半戦</span><span class="ver" id="sVer"></span><span class="qn" id="sQ">始まる前</span><span class="marks" id="sMarks"></span><span class="pt">いま <b id="sPt">0</b> pt</span></div>
+  <nav class="tabs"><button data-tab="live">本番</button><button data-tab="qs">問題</button><button data-tab="prep">準備</button></nav>
+</div>
+<main>
+  <section class="tab" id="tab-live"><div id="live"></div><div class="mon" id="mon"></div></section>
+  <section class="tab" id="tab-qs"><div id="qs"></div></section>
+  <section class="tab" id="tab-prep"><div id="prep"></div></section>
+</main>
+<div class="toast" id="toastEl" role="status"></div>
+<script src="../../vdo_common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const toastEl=$('toastEl');const tmsg=t=>{toastEl.textContent=t;toastEl.style.display='block';clearTimeout(tmsg.t);tmsg.t=setTimeout(()=>toastEl.style.display='none',3200)};
+const store=(k,v)=>{try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));return true}catch(e){return false}};
+const load=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+function hold(btn,ms,fn){let t=0,raf=0,st=0,done=false;const bar=document.createElement('i');btn.classList.add('hold');btn.append(bar);
+  const end=()=>{clearTimeout(t);t=0;cancelAnimationFrame(raf);bar.style.width='0'};
+  const step=()=>{bar.style.width=Math.min(100,(performance.now()-st)/ms*100)+'%';raf=requestAnimationFrame(step)};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();done=false;st=performance.now();step();t=setTimeout(()=>{done=true;end();fn()},ms)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{if(t&&!done)tmsg('長押し（'+(ms/1000)+'秒）で動きます');end()}));}
+
+/* ---- 版（洞窟版／街並み版）と画質 ---- */
+const VERS={town:'街並み版',cave:'洞窟版'};
+let CF=Object.assign({ver:'town',scale:1},load('bd2_conf_v2')||{});if(!VERS[CF.ver])CF.ver='town';   // はじめは街並み版。v1（はじめが洞窟版だったころ）の記憶は使わない
+const saveC=()=>store('bd2_conf_v2',CF);
+
+/* ---- 問題（この端末のブラウザの中だけに保存。公開のページには入れない） ---- */
+const QK='bd2_qs_v1';
+let QD={q:[0,1,2,3,4].map(()=>({text:'',a:'',b:'',ans:''}))};
+{const s=load(QK);if(s&&s.q&&s.q.length===5)QD=s}
+const saveQ=()=>store(QK,QD);
+/* 問題を入れるリンク（…/stage2/#qs=…）：アドレスの # より後ろはサーバーに送られない。開くとこの端末に保存して、アドレスから消す */
+let QFILLED=0;
+try{const m=location.hash.match(/[#&]qs=([^&]+)/);if(m){
+  const b=atob(decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array([...b].map(c=>c.charCodeAt(0)));
+  const L=JSON.parse(new TextDecoder().decode(u));
+  (L.q||[]).forEach((q,i)=>{if(q&&i<5){['text','a','b','ans'].forEach(k=>{if(typeof q[k]==='string')QD.q[i][k]=q[k]});QFILLED++}});saveQ();
+  history.replaceState(null,'',location.pathname+location.hash.replace(/[#&]qs=[^&]+/,'').replace(/^&/,'#'));}}catch(e){}
+const qsForGame=()=>QD.q.map(q=>({text:q.text.trim(),a:q.a.trim(),b:q.b.trim(),ans:q.ans}));
+function missing(){const m=[];QD.q.forEach((q,i)=>{const n='第'+(i+1)+'問';if(!q.text.trim())m.push(n+'の問題文');if(!q.a.trim())m.push(n+'のA');if(!q.b.trim())m.push(n+'のB');if(!q.ans)m.push(n+'の正解')});return m}
+
+/* ---- 監督の立ち絵（この端末の中だけに保存。小さくして部屋を通して表示ページへ送る） ---- */
+const DK='bd2_dirs_v1';let DIR=load(DK)||{id:'',list:['','']};
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length.toString(36)};
+function setDir(i,url){DIR.list[i]=url;DIR.id=DIR.list.some(Boolean)?hash(DIR.list.join('|')):'';if(!store(DK,DIR))tmsg('この端末に保存できませんでした（ページを開き直すと消えます）');sendDirs();renderPrep()}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('画像として開けませんでした'))};
+  im.onload=()=>{URL.revokeObjectURL(u);
+    // 透明なふちを切り落としてから、縦600・横384に収まる大きさにする
+    const k0=Math.min(1,1200/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k0)),H=Math.max(1,Math.round(im.height*k0)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let i=0;i<W;i++)if(d[(y*W+i)*4+3]>12){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}
+    if(x1<0){rej(new Error('何も写っていない画像です'));return}
+    const w=x1-x0+1,h=y1-y0+1,opaque=w===W&&h===H&&d[3]>250&&d[(W-1)*4+3]>250;
+    let k=Math.min(1,384/w,600/h),url='';
+    for(let n=0;n<6;n++){const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*k));o.height=Math.max(1,Math.round(h*k));o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,o.width,o.height);
+      url=o.toDataURL('image/webp',.86);if(!/^data:image\/webp/.test(url))url=o.toDataURL('image/png');if(url.length<260000)break;k*=.8}
+    res({url,opaque})};im.src=u})}
+
+/* ---- ゲームの進み具合（この端末に保存。読み込み直しても続きから） ----
+   before（始まる前）→ ask（回答待ち）→ play（演出中）→ wait（次の問題を出す前）→ ask … → done */
+const GK='bd2_game_v1';
+const fresh=()=>({phase:'before',qi:0,pts:0,hist:[],snap:[],tent:null,pick:null});
+let GS=Object.assign(fresh(),load(GK)||{});
+if(GS.phase==='play'){GS.phase='ask';GS.pick=null}   // 演出の途中で閉じたときは、その問題の回答待ちから
+const saveG=()=>store(GK,GS);
+const inGame=()=>GS.phase!=='before'&&GS.phase!=='done';
+function predict(qi,pick){const ok=pick===QD.q[qi].ans,before=GS.pts;return {ok,before,after:ok?before+2:qi<4?Math.round(before/2):before,final:qi===4}}
+const gameFor=()=>({ver:CF.ver,scale:CF.scale,qs:qsForGame(),qi:GS.qi,pts:GS.pts,marks:GS.hist.map(x=>x?'o':'x').join('')});
+
+/* ---- 効果音：前半戦と同じ（同じ端末の「効果音 聞き比べ」で選んだ音） ---- */
+const ORDER=['rumble','clack','pick','go','crumble','ah','fall','land','wrong','half','glow','ok','coin','creak','feint','catch','dash','brake','next','drum','gate','light','crash','clear','over','count','stamp'];
+const selSnd=()=>load('bd_audition_v1')||{};
+const sounds=()=>{const s=selSnd(),o={};ORDER.forEach(k=>{const f=s[k];o[k]=f?{mode:'file',file:f,vol:1}:{mode:'synth',vol:1}});return o};
+let VOL=.8;{const v=parseFloat(load('bd_live_vol'));if(v>=0&&v<=1)VOL=v}
+
+/* ---- VDO.Ninja の部屋で表示ページ（OBS）とつながる。部屋と合言葉は前半戦と共通、合図の種類だけ別 ---- */
+const RK='duoLiveRemote_v1';const SID=DuoVdo.randomWord(6);let SEQN=0,lastPost=0;
+let conn=null,lastHello=0,unlocked=false,rtt=null,joined=false,room='',pw='',DST={};
+{const h=DuoVdo.readHash();const sv=load(RK)||{};room=h.room||sv.room||'';pw=h.pw||sv.pw||'';if(location.hash)history.replaceState(null,'',location.pathname)}
+function join(r,p){
+  r=DuoVdo.clean(r.trim());p=DuoVdo.cleanPw(p.trim());
+  if(!r||!p){tmsg('部屋の名前と合言葉の両方を入れてください');return false}
+  room=r;pw=p;store(RK,{room,pw});
+  if(conn)conn.close();lastHello=0;joined=false;lamp();
+  conn=DuoVdo.connect(room,pw,'bd2-control',onMsg);conn.iframe.onload=()=>{joined=true;lamp()};return true;
+}
+const live=()=>Date.now()-lastHello<6000;
+const monPost=o=>{const ov=$('ov');try{ov&&ov.contentWindow&&ov.contentWindow.postMessage(o,'*')}catch(e){}};
+function post(m){
+  const full=Object.assign({sounds:sounds(),volume:VOL,sid:SID,dirs:DIR.id,seq:++SEQN},m);lastPost=Date.now();
+  monPost({app:'bd2',m:full});if(conn)conn.send({kind:'bd2',m:full});
+}
+/* 立ち絵を小さく分けて送る。表示ページが持っているものと違うときだけ送り直す */
+let sendT=0;
+function sendDirs(){
+  clearTimeout(sendT);const id=DIR.id,out=[];
+  if(!id)out.push({id:'',total:0});else{const s=JSON.stringify(DIR.list),n=Math.ceil(s.length/9000);for(let i=0;i<n;i++)out.push({id,n:i,total:n,s:s.slice(i*9000,(i+1)*9000)})}
+  let i=0;const step=()=>{for(let k=0;k<2&&i<out.length;k++,i++){monPost({app:'bd2-dir',d:out[i]});if(conn)conn.send(Object.assign({kind:'bd2-dir'},out[i]))}sendT=i<out.length?setTimeout(step,40):0};step();
+}
+function onMsg(d){
+  if(!d||!d.kind)return;
+  if(d.kind==='bd2-hello'){lastHello=Date.now();unlocked=!!d.unlocked;if(d.ping)rtt=Date.now()-d.ping;
+    if(d.dirs!==DIR.id&&!sendT)sendDirs();
+    if(!d.has)resync();else onState(d);lamp();return}
+  if(d.kind==='bd2-state'){lastHello=Date.now();onState(d)}
+}
+addEventListener('message',e=>{const ov=$('ov');if(!ov||e.source!==ov.contentWindow)return;const d=e.data||{};if(d.app==='bd2-mon'&&!live())onState(d.st)});
+function lamp(){
+  const L=$('lamp'),T=$('lampT');const on=live();
+  L.className='lamp '+(on?(DST.err?'ng':unlocked?'ok':'warn'):'ng');if(on)joined=true;
+  T.textContent=!conn?'まだ部屋に入っていません（準備のタブで入ってください）':!joined?'部屋に入っています…':!on?'後半戦の表示ページ（OBS）が見つかりません':DST.err?DST.err:!unlocked?'OBSとつながりました（音はまだオフ）':'OBSとつながっています・音オン'+(DST.fps?'（'+DST.fps+'コマ/秒）':'');
+}
+setInterval(()=>{lamp();if(conn)conn.send({kind:'bd2-ping',ping:Date.now()})},2000);
+let lastResync=0;
+function resync(){   // 表示ページが読み込み直されたら、いまの問題の回答待ち（または次の問題を出す前）から出し直す
+  if(Date.now()-lastResync<4000)return;lastResync=Date.now();
+  if(GS.phase==='play'){GS.phase='ask';GS.pick=null;saveG();tmsg('表示ページが読み込み直されたので、第'+(GS.qi+1)+'問の回答待ちに戻しました');render()}
+  post({cmd:'sync',game:gameFor(),hide:GS.phase!=='ask'});
+}
+
+/* ---- 表示ページの「いま」 ---- */
+let seen='';
+function onState(st){
+  DST=st||{};
+  if(GS.phase==='play'){
+    if(DST.qi===GS.qi+1&&DST.mode==='idle'){commit();return}          // 演出が終わって、次の問題を出す前に進んだ
+    if(GS.qi===4&&DST.qi===4&&DST.mode==='play'&&DST.ended){commit();return}
+  }
+  // 合図が届いていなかったときは、2.5秒おいて送り直す
+  if(!DST.loading&&!DST.err&&Date.now()-lastPost>2500){
+    if(GS.phase==='ask'&&(DST.mode!=='idle'||DST.hide||DST.qi!==GS.qi))post({cmd:'ask',game:gameFor(),intro:true});
+    else if(GS.phase==='play'&&DST.mode==='idle'&&DST.qi===GS.qi)post({cmd:'pick',game:gameFor(),pick:GS.pick});
+  }
+  const k=JSON.stringify([DST.mode,DST.held,DST.loading,DST.err,DST.ver,DST.ended,DST.hide]);if(k!==seen){seen=k;renderLive()}
+}
+function commit(){const P=predict(GS.qi,GS.pick);GS.snap[GS.qi]=P.before;GS.hist[GS.qi]=P.ok;GS.pts=P.after;GS.tent=GS.pick=null;
+  if(GS.qi===4)GS.phase='done';else{GS.qi++;GS.phase='wait'}saveG();render()}
+
+/* ---- 押したときの動き ---- */
+let lock=0;const busy=()=>{const n=Date.now();if(n-lock<800)return true;lock=n;return false};
+function askNow(){GS.phase='ask';GS.tent=GS.pick=null;saveG();post({cmd:'ask',game:gameFor(),intro:true});render()}
+function startGame(){if(busy())return;if(missing().length){tmsg('まだ入っていないところがあります');showTab('qs');return}GS=fresh();askNow()}
+function nextQuestion(){if(busy()||GS.phase!=='wait')return;askNow()}
+function setTent(p){GS.tent=p;saveG();renderLive()}
+function decide(){if(busy()||!GS.tent||GS.phase!=='ask')return;GS.pick=GS.tent;GS.phase='play';DST.held=null;saveG();post({cmd:'pick',game:gameFor(),pick:GS.pick});render()}
+function pressCue(){if(busy()||!DST.held)return;post({cmd:'cue',n:DST.held});DST.held=null;renderLive()}
+function redo(msg){GS.phase='ask';GS.tent=GS.pick=null;saveG();post({cmd:'ask',game:gameFor()});render();tmsg(msg)}
+function undecide(){redo('決定を取り消しました（配信の「監督の選択」を消しました）')}
+function redoQuestion(){
+  if(!inGame())return;
+  if(GS.phase==='wait'){GS.qi--;GS.pts=GS.snap[GS.qi];GS.hist.length=GS.qi}   // 次の問題を出す前なら、いま終わった問題をやり直す
+  redo('第'+(GS.qi+1)+'問を回答待ちからやり直します')}
+function resetGame(){GS=fresh();saveG();post({cmd:'ask',game:gameFor(),hide:true});render();tmsg('最初に戻しました（配信には問題が出ていない状態です）')}
+function sendHidden(){if(GS.phase==='before'||GS.phase==='wait')post({cmd:'ask',game:gameFor(),hide:true})}   // 出す前の画面を、いまの設定で用意し直す
+function setVer(v){
+  if(inGame()){tmsg('ゲームの途中では切り替えられません');return}
+  CF.ver=v;saveC();if(GS.phase==='done')GS=fresh(),saveG();sendHidden();render();tmsg(VERS[v]+'に切り替えます（表示ページの用意ができるまで少し待ってください）')}
+
+/* ---- 上の帯 ---- */
+function renderTop(){
+  $('sVer').textContent='いま：'+VERS[CF.ver];
+  $('sQ').textContent=GS.phase==='before'?'始まる前':GS.phase==='done'?'終わりました':'第'+(GS.qi+1)+'問'+(GS.phase==='wait'?'を出す前':'／全5問');
+  $('sPt').textContent=GS.pts;const M=$('sMarks');M.innerHTML='';
+  for(let i=0;i<5;i++)M.append(el('span',i<GS.hist.length?(GS.hist[i]?'o':'x'):i===GS.qi&&inGame()?'c':'',i<GS.hist.length?(GS.hist[i]?'◯':'✕'):String(i+1)));
+}
+
+/* ---- 本番のタブ ---- */
+function qCard(c,qi,showSel){
+  const q=QD.q[qi];c.append(el('p','stage-h','後半戦 第'+(qi+1)+'問'+(qi===4?'（最終問題）':'')));c.append(el('p','qtext',q.text||'（問題文がまだありません）'));
+  const g=el('div','ans');
+  ['A','B'].forEach(L=>{const b=el('button','ab '+L+(showSel&&GS.tent===L?' sel':''));b.append(el('span','L',L),el('span','',L==='A'?q.a:q.b));
+    if(q.ans===L)b.append(el('span','cor','正解'));if(showSel&&GS.tent===L)b.append(el('span','tag','仮の選択'));
+    if(showSel)b.onclick=()=>setTent(L);else b.disabled=GS.pick!==L;g.append(b)});
+  c.append(g);
+}
+const ptText=(P,qi)=>P.ok?P.before+' → '+P.after+'pt':qi===4?P.after+'pt のまま':P.before===0?'0pt のまま':P.before+' → '+P.after+'pt（÷2）';
+function renderLive(){
+  renderTop();const L=$('live');L.innerHTML='';const c=el('div','card');L.append(c);
+  if(DST.err)c.append(el('div','warn',DST.err+'。OBSの表示ページを読み込み直すか、準備のタブで画質を「軽い」にしてください。'));
+  if(GS.phase==='before'){
+    c.append(el('h3','','始まる前（'+VERS[CF.ver]+'）'));const m=missing();
+    if(m.length){c.append(el('div','warn','まだ入っていないところがあります：'+m.join('、')));const b=el('button','go','問題を入れる');b.onclick=()=>showTab('qs');c.append(b);}
+    else c.append(el('p','note','5問ぶんそろっています。下のボタンで、配信に第1問が出ます。それまでは、問題の出ていない走る画だけが映ります。'));
+    if(!live()&&!$('ov'))c.append(el('div','warn','後半戦の表示ページ（OBS）とつながっていません。準備のタブで部屋に入り、上のランプが緑になってから始めてください。'));
+    const b=el('button','go grn',DST.loading?'表示ページが'+VERS[CF.ver]+'を用意しています…':'▶ 第1問を出す（配信に問題が出ます）');b.disabled=m.length>0||!!DST.loading;b.onclick=startGame;c.append(b);
+    const s2=el('div','sub2');const o=CF.ver==='cave'?'town':'cave';const v=el('button','',VERS[o]+'に切り替える（長押し1秒）');hold(v,1000,()=>setVer(o));s2.append(v);c.append(s2);
+    return}
+  if(GS.phase==='wait'){
+    const i=GS.qi-1;c.append(el('p','stage-h','第'+GS.qi+'問は '+(GS.hist[i]?'◯ 正解':'✕ 不正解')+'　'+GS.snap[i]+' → '+GS.pts+'pt'));
+    c.append(el('p','qtext','次は 第'+(GS.qi+1)+'問：'+QD.q[GS.qi].text));
+    const b=el('button','go grn',DST.loading?'次の画を用意しています…':'▶ 第'+(GS.qi+1)+'問を出す（配信に問題が出ます）');b.disabled=!!DST.loading;b.onclick=nextQuestion;c.append(b);
+    trouble(L);return}
+  if(GS.phase==='ask'){
+    qCard(c,GS.qi,true);const w=el('div','what');
+    if(!GS.tent)w.textContent='監督が答えたら、A か B を押してください（何度でも押し直せます。配信にはまだ出ません）';
+    else{const P=predict(GS.qi,GS.tent);w.className='what '+(P.ok?'ok':'ng');w.textContent='仮の選択：'+GS.tent+'（配信にはまだ出ていません）　→ '+(P.ok?'正解':'不正解')+'・'+ptText(P,GS.qi)}
+    c.append(w);
+    const b=el('button','go red',DST.loading?'表示ページが用意しています…':GS.tent?'▶ '+GS.tent+' で決定（配信に「監督の選択」を出す）':'▶ 決定（先に A か B を押してください）');b.disabled=!GS.tent||!!DST.loading;b.onclick=decide;c.append(b);
+    trouble(L);return}
+  if(GS.phase==='play'){
+    qCard(c,GS.qi,false);const P=predict(GS.qi,GS.pick);
+    c.append(el('div','what '+(P.ok?'ok':'ng'),'監督の選択：'+GS.pick+'　→ '+(P.ok?'正解':'不正解')+'　'+ptText(P,GS.qi)));
+    const h=DST.mode==='play'?DST.held:null,lb=h==='go'?'▶ 発進':h==='end'?'▶ 結末を見せる':'';
+    const b=el('button','go '+(lb?'red':'wait'),lb||'演出中…（止まるところまで自動で進みます）');b.disabled=!lb;b.onclick=pressCue;c.append(b);
+    const ol=el('ul','flow');[['go','発進']].concat(GS.qi===1||GS.qi===4?[['end','結末']]:[],GS.qi===4?[['','結果カード']]:[['','次の問題を出す前へ（自動）']]).forEach(([k,l])=>ol.append(el('li',h&&h===k?'now':'',l)));c.append(ol);
+    if(h==='go'){const s2=el('div','sub2');const u=el('button','','決定を取り消す（長押し1秒・配信の「監督の選択」を消す）');hold(u,1000,undecide);s2.append(u);c.append(s2)}
+    trouble(L);return}
+  c.append(el('h3','','後半戦が終わりました'));c.append(el('p','qtext','獲得ポイント '+GS.pts+'pt'+(GS.pts>=10?'（PERFECT!!）':'')));
+  c.append(el('p','note','配信には結果のカードが出ています。'));
+  const s2=el('div','sub2');const r=el('button','','もう一度 第1問から（長押し1.5秒）');hold(r,1500,resetGame);
+  const r3=el('button','','最終問題をやり直す（長押し1.5秒）');hold(r3,1500,()=>{GS.pts=GS.snap[4];GS.hist.length=4;GS.qi=4;redo('最終問題を回答待ちからやり直します')});s2.append(r,r3);c.append(s2);
+}
+let openT=false;
+function trouble(L){
+  const d=el('details','more card');d.open=openT;d.ontoggle=()=>{openT=d.open};d.append(el('summary','','困ったとき'));
+  const n=GS.phase==='wait'?GS.qi:GS.qi+1,s2=el('div','sub2');const r1=el('button','','第'+n+'問を回答待ちからやり直す（長押し1.5秒）');hold(r1,1500,redoQuestion);
+  const r2=el('button','','ゲームを最初に戻す（長押し2秒）');hold(r2,2000,resetGame);s2.append(r1,r2);d.append(s2);
+  if(GS.phase==='wait'){   // ポイントは、次の問題を出す前だけ直せる（出したあとの画の数字とずれないように）
+    d.append(el('p','note','ポイントを直す（配信のポイント枠も出し直します）'));const pf=el('div','pts-fix');const mn=el('button','','－');const v=el('b','',GS.pts);const pl=el('button','','＋');
+    const ch=x=>{GS.pts=Math.max(0,Math.min(10,GS.pts+x));saveG();v.textContent=GS.pts;renderTop();clearTimeout(trouble.t);trouble.t=setTimeout(sendHidden,900)};mn.onclick=()=>ch(-1);pl.onclick=()=>ch(1);pf.append(mn,v,pl);d.append(pf)}
+  L.append(d);
+}
+
+/* ---- 問題のタブ ---- */
+function renderQs(){
+  const Q=$('qs');Q.innerHTML='';const lk=inGame();
+  const info=el('div','card');info.append(el('h3','','後半戦の問題'));
+  info.append(el('p','note','入れた問題と答えは、この端末のブラウザの中にだけ保存されます（公開されているページには入りません）。洞窟版でも街並み版でも同じ問題を使います。正解はこの操作画面にだけ出て、配信には出ません。'));
+  if(lk)info.append(el('div','warn','ゲームの途中は直せません。直すときは「ゲームを最初に戻す」を押してください。'));Q.append(info);
+  let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!missing().length)sendHidden()},1200)};
+  QD.q.forEach((q,i)=>{
+    const c=el('div','card qcard');const h=el('div','qh');h.append(el('h3','','第'+(i+1)+'問'+(i===4?'（最終問題）':'')));const st=el('span','st');h.append(st);c.append(h);
+    const upd=first=>{const ok=q.text.trim()&&q.a.trim()&&q.b.trim()&&q.ans;st.className='st '+(ok?'ok':'ng');st.textContent=ok?'そろっています':'まだ入っていないところがあります';if(!first){saveQ();if(GS.phase==='before'){renderLive();later()}}};
+    c.append(el('label','','問題文'));const t=el('textarea');t.value=q.text;t.disabled=lk;t.oninput=()=>{q.text=t.value;upd()};c.append(t);
+    const two=el('div','two');['a','b'].forEach(k=>{const w=el('div');w.append(el('label','',k==='a'?'A（左）':'B（右）'));const x=el('input');x.value=q[k];x.disabled=lk;x.oninput=()=>{q[k]=x.value;upd()};w.append(x);two.append(w)});c.append(two);
+    c.append(el('label','','正解'));const cp=el('div','cor-pick');
+    ['A','B'].forEach(L=>{const b=el('button',q.ans===L?'on':'',L+' が正解');b.disabled=lk;b.onclick=()=>{q.ans=L;[...cp.children].forEach(x=>x.classList.toggle('on',x===b));upd()};cp.append(b)});c.append(cp);
+    upd(true);Q.append(c)});
+}
+
+/* ---- 準備のタブ ---- */
+function renderPrep(){
+  const P=$('prep');P.innerHTML='';
+  const c=el('div','card');c.append(el('h3','','部屋（VDO.Ninja）'));c.append(el('p','note','前半戦と同じ部屋の名前と合言葉が使えます。同じ端末なら、はじめから入っています。'));
+  c.append(el('label','','部屋の名前（英数字）'));const ri=el('input');ri.value=room;ri.autocomplete='off';ri.spellcheck=false;ri.setAttribute('autocapitalize','off');c.append(ri);
+  c.append(el('label','','合言葉（英数字・大文字小文字を区別）'));const pi=el('input');pi.type='password';pi.value=pw;pi.autocomplete='off';pi.setAttribute('autocapitalize','off');c.append(pi);
+  const r1=el('div','row');const jb=el('button','big','入る');jb.onclick=()=>{if(join(ri.value,pi.value)){tmsg('部屋に入りました');setTimeout(()=>showTab('live'),900)}};
+  const sb=el('button','','合言葉を見る');sb.onclick=()=>{pi.type=pi.type==='password'?'text':'password';sb.textContent=pi.type==='password'?'合言葉を見る':'合言葉をかくす'};r1.append(jb,sb);c.append(r1);
+  const r2=el('div','row');const base=location.origin+location.pathname.replace(/[^/]*$/,'');
+  const cp=async(url,msg)=>{const r=DuoVdo.clean(ri.value),p=DuoVdo.cleanPw(pi.value);if(!r||!p){tmsg('先に部屋の名前と合言葉を入れてください');return}const full=url+DuoVdo.makeHash(r,p);try{await navigator.clipboard.writeText(full);tmsg(msg)}catch(e){prompt('このリンクをコピーしてください',full)}};
+  const ob=el('button','','OBSに入れる表示ページのURLをコピー（後半戦用）');ob.onclick=()=>cp(base+'display.html','後半戦の表示ページのURLをコピーしました（幅1920・高さ1080で入れてください）');
+  const pb=el('button','','操作する人に渡すリンクをコピー');pb.onclick=()=>cp(base,'操作する人に渡すリンクをコピーしました（問題は入っていません）');r2.append(ob,pb);c.append(r2);
+  c.append(el('div','warn','どちらのリンクにも部屋の名前と合言葉が入っています。DMなど決まった人だけに渡してください。配信画面やチャットには貼らないでください。'));P.append(c);
+
+  const vc=el('div','card');vc.append(el('h3','','洞窟版と街並み版'));vc.append(el('p','note',inGame()?'ゲームの途中では切り替えられません。「ゲームを最初に戻す」のあとに押してください。':'OBSのURLはそのままで切り替わります。問題は同じものを使います。'));
+  const pv=el('div','pickver');Object.keys(VERS).forEach(v=>{const b=el('button',CF.ver===v?'on':'',VERS[v]+(CF.ver===v?'（いまはこちら）':'に切り替える'));b.disabled=inGame()||CF.ver===v;b.onclick=()=>setVer(v);pv.append(b)});vc.append(pv);
+  vc.append(el('label','','画質'));const pq=el('div','pickver');[[1,'ふつう'],[.5,'軽い（カクつくとき）']].forEach(([s,n])=>{const b=el('button',CF.scale===s?'on':'',n);b.disabled=inGame()||CF.scale===s;b.onclick=()=>{CF.scale=s;saveC();sendHidden();renderPrep()};pq.append(b)});vc.append(pq);P.append(vc);
+
+  const dc=el('div','card');dc.append(el('h3','','トロッコに乗る監督の立ち絵'));dc.append(el('p','note','背景が透明のPNGがおすすめです。画像はこの端末の中にだけ保存し、小さくして部屋を通して表示ページへ送ります。入れないときは仮の板のままです。'));
+  const two=el('div','two');['監督1（左）','監督2（右）'].forEach((n,i)=>{const w=el('div','dir');if(DIR.list[i]){const im=el('img');im.src=DIR.list[i];im.alt=n+'の立ち絵';w.append(im)}else w.append(el('span','no','仮の板'));
+    const r=el('div','r');r.append(el('b','',n));const f=el('input');f.type='file';f.accept='image/*';f.hidden=true;f.onchange=async()=>{const x=f.files[0];if(!x)return;try{const o=await shrink(x);setDir(i,o.url);tmsg(o.opaque?'入れました。背景が透明ではないので、四角いまま乗ります':'立ち絵を入れました')}catch(e){tmsg(e.message)}};
+    const b=el('button','','画像を選ぶ');b.disabled=inGame();b.onclick=()=>f.click();r.append(f,b);if(DIR.list[i]){const x=el('button','','はずす');x.disabled=inGame();x.onclick=()=>setDir(i,'');r.append(x)}w.append(r);two.append(w)});dc.append(two);
+  if(DIR.list[0]||DIR.list[1]){const s=el('button','','左右を入れ替える');s.style.marginTop='12px';s.disabled=inGame();s.onclick=()=>{DIR.list.reverse();setDir(0,DIR.list[0])};dc.append(s)}
+  if(inGame())dc.append(el('p','note','ゲームの途中では替えられません。'));P.append(dc);
+
+  const m=el('div','card');m.append(el('h3','','モニター（OBSなしで試すとき）'));const mk=el('label','ck');const mc=el('input');mc.type='checkbox';mc.checked=!!$('ov');const mon=$('mon');
+  const mount=()=>{mon.style.display='block';const f=el('iframe');f.id='ov';f.src='display.html?monitor';f.title='モニター（音なし）';mon.append(f);new ResizeObserver(()=>{if(mon.clientWidth)f.style.transform='scale('+mon.clientWidth/1920+')'}).observe(mon);
+    f.onload=()=>setTimeout(()=>{sendDirs();post({cmd:'ask',game:gameFor(),hide:GS.phase!=='ask'})},800)};
+  mc.onchange=()=>{if(mc.checked)mount();else{mon.innerHTML='';mon.style.display='none'}};
+  mk.append(mc,'この画面の中に表示ページを出す（［本番］タブの下に出ます。音なし。3Dなので重くなります）');m.append(mk);P.append(m);
+  const s=el('div','card');s.append(el('h3','','効果音'));s.append(el('p','note','前半戦と同じ音を使います（この端末で選んである音：'+Object.keys(selSnd()).length+'場面。選んでいない場面は、ページの中で作る音が鳴ります）。花火の音はありません。'));P.append(s);
+}
+function render(){renderTop();renderLive();if(curTab==='qs')renderQs();if(curTab==='prep')renderPrep()}
+let curTab='live';
+function showTab(name){curTab=name;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+name));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  if(name==='qs')renderQs();if(name==='prep')renderPrep();if(name==='live')renderLive();scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+const vol=()=>{$('vnum').textContent=Math.round(VOL*100)+'%'};const setVol=x=>{VOL=Math.max(0,Math.min(1,Math.round((VOL+x)*10)/10));store('bd_live_vol',String(VOL));vol();post({cmd:'vol'})};
+$('vdown').onclick=()=>setVol(-.1);$('vup').onclick=()=>setVol(.1);vol();
+addEventListener('hashchange',()=>{if(/[#&]qs=/.test(location.hash))location.reload()});   // 開いたままのページで問題のリンクを開いたとき
+lamp();
+if(QFILLED)setTimeout(()=>tmsg('問題を'+QFILLED+'問、この端末に入れました。内容を確かめてください'),400);
+if(room&&pw){join(room,pw);showTab(QFILLED||missing().length?'qs':'live')}else showTab(QFILLED?'qs':'prep');
+}
+</script>
+</body></html>
